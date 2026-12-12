@@ -18,9 +18,9 @@ export default function HartaHook({ songId, chorus }: { songId: string; chorus: 
   if (rows === null) return null
   if (!rows.length) {
     return (
-      <section className="ps-harta">
-        <h2>Harta hook-ului</h2>
-        <p className="ps-muted">Niciun clip recunoscut încă pe piesa asta (<code>sincron.py recunoaste --supabase</code>).</p>
+      <section className="pl-glass ps-card ps-harta" aria-labelledby="ps-harta-title">
+        <h3 id="ps-harta-title" className="ps-h3">Hook map, second by second</h3>
+        <p className="ps-muted">No clip matched to this track yet (<code>sincron.py recunoaste --supabase</code>).</p>
       </section>
     )
   }
@@ -34,23 +34,23 @@ export default function HartaHook({ songId, chorus }: { songId: string; chorus: 
   const W = 600, H = 140, bw = W / durata
 
   return (
-    <section className="ps-harta">
-      <h2>Harta hook-ului</h2>
-      <p className="ps-sub">
-        <strong>{rows.length}</strong> clipuri pe piesa asta. Cele mai multe telefoane ({max}) filmează la secunda{' '}
-        <strong>{varf}</strong>{chorus != null && Math.abs(varf - chorus) <= 4 ? ', chiar la refren' : ''}.
+    <section className="pl-glass ps-card ps-harta" aria-labelledby="ps-harta-title">
+      <h3 id="ps-harta-title" className="ps-h3">Hook map, second by second</h3>
+      <p className="ps-muted">
+        <strong>{rows.length}</strong> clips on this track. Most phones ({max}) are filming at second{' '}
+        <strong>{varf}</strong>{chorus != null && Math.abs(varf - chorus) <= 4 ? ', right at the chorus' : ''}.
       </p>
-      <svg viewBox={`0 0 ${W} ${H + 22}`} role="img" aria-label={`Clipuri pe secundă; vârf ${max} la secunda ${varf}`}>
+      <svg viewBox={`0 0 ${W} ${H + 22}`} role="img" aria-label={`Clips per second of the track; peak of ${max} at second ${varf}${chorus != null ? `, chorus at second ${Math.round(chorus)}` : ''}`}>
         {chorus != null && chorus < durata && (
           <g>
             <line x1={chorus * bw} x2={chorus * bw} y1={0} y2={H} className="ps-h-refren" />
-            <text x={chorus * bw + 4} y={12} className="ps-h-eticheta">refren</text>
+            <text x={chorus * bw + 4} y={12} className="ps-h-eticheta">chorus</text>
           </g>
         )}
         {pe.map((n, s) => (
           <rect key={s} x={s * bw + 0.5} width={Math.max(1, bw - 1)} y={H - (n / max) * (H - 18)} height={(n / max) * (H - 18)}
             className={s === varf ? 'ps-h-varf' : 'ps-h-bara'}>
-            <title>{`secunda ${s}: ${n} clipuri`}</title>
+            <title>{`second ${s}: ${n} clips`}</title>
           </rect>
         ))}
         <line x1={0} x2={W} y1={H} y2={H} className="ps-h-axa" />

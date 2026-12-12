@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { Icon } from '../feed/ui'
 import HartaHook from './HartaHook'
 import './studio.css'
 
@@ -8,16 +9,25 @@ type Clip = { id: string; handle: string | null; zone: string | null; e_score: n
 type Job = { id: string; song_id: string; hook_clip_id: string | null; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; created_at: string }
 type Ad = { id: string; variant: 'A' | 'B' | 'C'; hook_emotion: string | null; file_url: string | null; thumb_url: string | null; is_test: boolean | null; clip_ids: string[] | null }
 
-const EMOTIE: Record<string, string> = { explozie: 'Explozie', energie: 'Energie', atmosfera: 'Atmosferă' }
-const STARE: Record<Job['status'], string> = { queued: 'În coadă', running: 'Se montează', done: 'Gata', failed: 'A eșuat' }
+// DB values stay in Romanian (contract); only the labels are English.
+const EMOTIE: Record<string, string> = { explozie: 'Explosion', energie: 'Energy', atmosfera: 'Atmosphere' }
+const DESCHIDE: Record<string, string> = { explozie: 'opens with an explosion', energie: 'opens with energy', atmosfera: 'opens with atmosphere' }
+const STARE: Record<Job['status'], string> = { queued: 'Queued', running: 'Rendering', done: 'Done', failed: 'Failed' }
+
+const minSec = (s: number) => {
+  const t = Math.round(s)
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
+}
 
 export default function Studio() {
   const [songs, setSongs] = useState<Song[]>([])
   const [clips, setClips] = useState<Clip[]>([])
   const [songId, setSongId] = useState('')
   const [hookId, setHookId] = useState('')
+  const [alegClip, setAlegClip] = useState(false)
   const [job, setJob] = useState<Job | null>(null)
   const [ads, setAds] = useState<Ad[]>([])
+  const [varianta, setVarianta] = useState<Ad['variant']>('A')
   const [recent, setRecent] = useState<(Job & { songs?: { title: string | null } | null })[]>([])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,7 +47,7 @@ export default function Studio() {
           .eq('approved', true).eq('hidden', false).eq('status', 'ready')
           .order('e_score', { ascending: false }).limit(50),
       ])
-      if (s.error) setErr(`Nu pot citi piesele: ${s.error.message}`)
+      if (s.error) setErr(`Could not load the tracks: ${s.error.message}`)
       setSongs(s.data ?? [])
       setSongId((id) => id || s.data?.[0]?.id || '')
       setClips(c.data ?? [])
@@ -76,7 +86,7 @@ export default function Studio() {
     const { data, error } = await supabase.from('jobs')
       .insert({ song_id: songId, hook_clip_id: hookId || null }).select().single()
     setBusy(false)
-    if (error) return setErr(`Nu pot crea job-ul: ${error.message}`)
+    if (error) return setErr(`Could not create the job: ${error.message}`)
     pornit.current = Date.now()
     setJob(data as Job)
   }
@@ -87,96 +97,186 @@ export default function Studio() {
     setJob(j)
   }
 
+  function modDeschidere(clip: boolean) {
+    setAlegClip(clip)
+    if (!clip) setHookId('')
+  }
+
   const inLucru = job && (job.status === 'queued' || job.status === 'running')
   const secunde = inLucru ? Math.max(0, Math.round((now - pornit.current) / 1000)) : 0
   const song = songs.find((s) => s.id === songId)
+  const ad = ads.find((a) => a.variant === varianta) ?? ads[0]
+  const handle = (id: string) => clips.find((c) => c.id === id)?.handle ?? 'clip'
 
   return (
     <main className="ps-root">
-      <h1 className="ps-title">Studio</h1>
-      <p className="ps-sub">Alegi piesa, apeși „Generează reclame” și primești 3 variante de 15 s, fiecare cu alt început.</p>
+      <div className="ps-layout">
+        <aside className="ps-side">
+          <section className="pl-glass ps-panel" aria-labelledby="ps-title">
+            <div>
+              <h1 id="ps-title" className="ps-title">Studio</h1>
+              <p className="ps-sub">Pick a track, press Generate and get 3 ads of 15 s, each with a different opening.</p>
+            </div>
 
-      <section className="ps-card">
-        <label className="ps-field">
-          <span>Piesa</span>
-          <select value={songId} onChange={(e) => setSongId(e.target.value)} disabled={!songs.length}>
-            {!songs.length && <option>Nu există piese în baza de date</option>}
-            {songs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title ?? 'Fără titlu'}{s.artist ? ` · ${s.artist}` : ''}
-              </option>
-            ))}
-          </select>
-          {song && (
-            <small>Refrenul începe la {song.chorus_s ?? '?'} s{song.bpm ? ` · ${Math.round(song.bpm)} BPM` : ''}</small>
-          )}
-        </label>
+            <div className="ps-group" role="group" aria-labelledby="ps-track-label">
+              <span id="ps-track-label" className="ps-label">Track</span>
+              {!songs.length && <p className="ps-muted">No tracks in the database.</p>}
+              <div className="ps-tracks">
+                {songs.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`ps-track${s.id === songId ? ' is-on' : ''}`}
+                    aria-pressed={s.id === songId}
+                    onClick={() => setSongId(s.id)}
+                  >
+                    <b>{s.title ?? 'Untitled'}{s.artist ? ` · ${s.artist}` : ''}</b>
+                    <small>
+                      chorus {s.chorus_s != null ? minSec(s.chorus_s) : '?'}{s.bpm ? ` · ${Math.round(s.bpm)} BPM` : ''}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <label className="ps-field">
-          <span>Primul plan (hook)</span>
-          <select value={hookId} onChange={(e) => setHookId(e.target.value)}>
-            <option value="">Automat: fiecare variantă începe cu eticheta ei</option>
-            {clips.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.handle ?? 'anonim'} · {c.zone ?? '?'} · scor {c.e_score?.toFixed(2) ?? '?'}
-              </option>
-            ))}
-          </select>
-          <small>{clips.length} clipuri aprobate pot intra în montaj</small>
-        </label>
-
-        <button className="ps-go" onClick={genereaza} disabled={!songId || busy || !!inLucru}>
-          {inLucru ? `${STARE[job!.status]}… ${secunde} s` : 'Generează reclame'}
-        </button>
-        {err && <p className="err">{err}</p>}
-      </section>
-
-      {job && (
-        <section className="ps-status">
-          <span className={`ps-pill ps-${job.status}`}>{STARE[job.status]}</span>
-          <span className="ps-muted">job {job.id.slice(0, 8)}</span>
-          {job.status === 'queued' && secunde > 15 && (
-            <p className="ps-hint">Job-ul stă în coadă. Montajul rulează pe laptopul lui David: <code>montaj/worker.py</code>.</p>
-          )}
-          {job.status === 'failed' && <p className="err">{job.error ?? 'Eroare necunoscută'}</p>}
-        </section>
-      )}
-
-      {ads.length > 0 && (
-        <section className="ps-grid">
-          {ads.map((a) => (
-            <figure key={a.id} className="ps-ad">
-              <video src={a.file_url ?? undefined} poster={a.thumb_url ?? undefined} controls playsInline preload="metadata" />
-              <figcaption>
-                <strong>Varianta {a.variant}</strong>
-                <span>începe cu {EMOTIE[a.hook_emotion ?? ''] ?? a.hook_emotion}</span>
-                {a.is_test && <span className="ps-test">date de test</span>}
-                {a.file_url && <a href={a.file_url} download target="_blank" rel="noreferrer">Descarcă</a>}
-              </figcaption>
-            </figure>
-          ))}
-        </section>
-      )}
-      {ads.length > 0 && <p className="ps-muted ps-note">Montaj generat automat de PULSE din filmările publicului.</p>}
-
-      {songId && <HartaHook songId={songId} chorus={song?.chorus_s ?? null} />}
-
-      {recent.length > 0 && (
-        <section className="ps-recent">
-          <h2>Ultimele generări</h2>
-          <ul>
-            {recent.map((j) => (
-              <li key={j.id}>
-                <button onClick={() => deschide(j)} className={job?.id === j.id ? 'ps-active' : ''}>
-                  <span className={`ps-dot ps-${j.status}`} />
-                  {j.songs?.title ?? 'piesă'} · {new Date(j.created_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
-                  <span className="ps-muted"> · {STARE[j.status]}</span>
+            <div className="ps-group">
+              <span id="ps-open-label" className="ps-label">Opening shot</span>
+              <div className="ps-seg" role="group" aria-labelledby="ps-open-label">
+                <button type="button" className={!alegClip ? 'is-on' : ''} aria-pressed={!alegClip} onClick={() => modDeschidere(false)}>
+                  By emotion
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                <button type="button" className={alegClip ? 'is-on' : ''} aria-pressed={alegClip} onClick={() => modDeschidere(true)}>
+                  Pick a clip
+                </button>
+              </div>
+              {alegClip ? (
+                <label className="ps-field">
+                  <span className="ps-sr">Opening clip</span>
+                  <select value={hookId} onChange={(e) => setHookId(e.target.value)}>
+                    <option value="">Automatic: each variant opens with its emotion</option>
+                    {clips.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.handle ?? 'anonymous'} · {c.zone ?? '?'} · score {c.e_score?.toFixed(2) ?? '?'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <small className="ps-muted">Each variant opens with its own emotion: explosion, energy, atmosphere.</small>
+              )}
+            </div>
+
+            <p className="ps-muted ps-count">{clips.length} approved clips can go into the cut.</p>
+
+            <button className="pl-btn ps-go" onClick={genereaza} disabled={!songId || busy || !!inLucru}>
+              {inLucru ? `${STARE[job!.status]}… ${secunde} s` : 'Generate 3 ads'}
+            </button>
+            {err && <p className="err" role="alert">{err}</p>}
+          </section>
+
+          {recent.length > 0 && (
+            <section className="pl-glass ps-panel ps-recent" aria-labelledby="ps-recent-title">
+              <h2 id="ps-recent-title" className="ps-label">Recent runs</h2>
+              <ul>
+                {recent.map((j) => (
+                  <li key={j.id}>
+                    <button type="button" onClick={() => deschide(j)} className={job?.id === j.id ? 'is-on' : ''} aria-current={job?.id === j.id || undefined}>
+                      <span className={`ps-dot ps-${j.status}`} aria-hidden />
+                      <span className="ps-recent-name">
+                        {j.songs?.title ?? 'track'} · {new Date(j.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <span className="ps-muted">{STARE[j.status]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+
+        <div className="ps-main">
+          {job && (
+            <section className="pl-glass ps-status" aria-live="polite">
+              <span className={`ps-pill ps-${job.status}`}>{STARE[job.status]}</span>
+              <span className="ps-muted">job {job.id.slice(0, 8)}</span>
+              {job.status === 'queued' && secunde > 15 && (
+                <p className="ps-hint">The job is waiting in the queue. Rendering runs on David's laptop: <code>montaj/worker.py</code>.</p>
+              )}
+              {job.status === 'failed' && <p className="err">{job.error ?? 'Unknown error'}</p>}
+            </section>
+          )}
+
+          {ad ? (
+            <div className="ps-result">
+              <figure className="pl-glass ps-preview">
+                <div className="ps-video">
+                  <video
+                    key={ad.id}
+                    src={ad.file_url ?? undefined}
+                    poster={ad.thumb_url ?? undefined}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    aria-label={`Variant ${ad.variant}`}
+                  />
+                  <span className="ps-video-tag">
+                    {ad.variant} · {DESCHIDE[ad.hook_emotion ?? ''] ?? `opens with ${ad.hook_emotion ?? '?'}`}
+                  </span>
+                </div>
+                <figcaption>
+                  {ad.is_test ? <span className="pl-test">Test data</span> : <span />}
+                  {ad.file_url && (
+                    <a className="pl-btn pl-btn-ghost ps-dl" href={ad.file_url} download target="_blank" rel="noreferrer">
+                      <Icon name="download" size={16} /> Download
+                    </a>
+                  )}
+                </figcaption>
+              </figure>
+
+              <div className="ps-detail">
+                <h2 className="ps-h2">{ads.length} {ads.length === 1 ? 'variant' : 'variants'} ready</h2>
+                <div className="ps-tiles" role="group" aria-label="Variants">
+                  {ads.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className={`ps-tile ps-emo-${a.hook_emotion ?? 'none'}${a.id === ad.id ? ' is-on' : ''}`}
+                      aria-pressed={a.id === ad.id}
+                      onClick={() => setVarianta(a.variant)}
+                    >
+                      <b>{a.variant}</b>
+                      <span className={`pl-emo pl-emo-${a.hook_emotion ?? ''}`}>{EMOTIE[a.hook_emotion ?? ''] ?? a.hook_emotion ?? '?'}</span>
+                      {a.is_test && <span className="pl-test">Test</span>}
+                    </button>
+                  ))}
+                </div>
+
+                {!!ad.clip_ids?.length && (
+                  <section className="pl-glass ps-card">
+                    <h3 className="ps-h3">Variant {ad.variant}, clips in order</h3>
+                    <ol className="ps-cut">
+                      {ad.clip_ids.map((id, i) => (
+                        <li key={`${id}-${i}`}>{handle(id)}</li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
+
+                <p className="ps-muted ps-note">Edited automatically by PULSE from audience footage.</p>
+              </div>
+            </div>
+          ) : (
+            !job && (
+              <section className="pl-glass ps-empty">
+                <Icon name="film" size={28} />
+                <p><b>No ads yet.</b> Pick a track and press Generate 3 ads. The 3 variants appear here.</p>
+              </section>
+            )
+          )}
+
+          {songId && <HartaHook songId={songId} chorus={song?.chorus_s ?? null} />}
+        </div>
+      </div>
     </main>
   )
 }
