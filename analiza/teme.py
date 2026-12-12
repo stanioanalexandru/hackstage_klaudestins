@@ -65,11 +65,12 @@ def _model():
 
 
 def _cadre(path, n):
-    """Un cadru la mijlocul fiecărei secunde, RGB 256x456 (proxy-ul e 720x1280)."""
+    """Un cadru pe secundă, întâi micșorat la 64 px lățime și blurat (ca în montaj/scena.py): nicio față nu mai poate
+    fi recunoscută înainte să ajungă la model (Art. 9.5). Apoi mărit la 256x456, cât cere modelul."""
     from analyze import tool
     w, h = 256, 456
     out = subprocess.run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-i", path, "-vf",
-                          f"select='lt(mod(t\\,1)\\,1/30)',scale={w}:{h}", "-fps_mode", "vfr", "-frames:v", str(n),
+                          f"select='lt(mod(t\\,1)\\,1/30)',scale=64:-2:flags=area,gblur=sigma=0.9,scale={w}:{h}:flags=bicubic", "-fps_mode", "vfr", "-frames:v", str(n),
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(out, np.uint8).reshape(-1, h, w, 3)
 
