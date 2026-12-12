@@ -61,3 +61,21 @@ def deseneaza(handles: list[str], iesire: Path, eticheta: str = "montaj automat 
     iesire.parent.mkdir(parents=True, exist_ok=True)
     img.save(iesire)
     return iesire
+
+
+def text_ecran(text: str, iesire: Path, y_rel: float = 0.64, marime: int = 50) -> Path:
+    """Textul scurt de pe ecran, ca în TikTok-urile festivalului: alb, bold, contur negru subțire."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f = _font(marime)
+    linii = text.split("\n")
+    y = int(H * y_rel) - len(linii) * (marime + 10) // 2
+    for linie in linii:
+        w = d.textlength(linie, font=f)
+        d.text(((W - w) / 2 + 2, y + 4), linie, font=f, fill=(0, 0, 0, 150), stroke_width=4,
+               stroke_fill=(0, 0, 0, 150))                                                  # umbră
+        d.text(((W - w) / 2, y), linie, font=f, fill="white", stroke_width=4, stroke_fill=(0, 0, 0, 230))
+        y += marime + 10
+    iesire.parent.mkdir(parents=True, exist_ok=True)
+    img.save(iesire)
+    return iesire

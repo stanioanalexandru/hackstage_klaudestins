@@ -21,3 +21,17 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
 - `media-local/piese/piese.json`: aceleași câmpuri ca tabelul `songs` (`id`, `title`, `artist`, `file_name`, `chorus_s`, `bpm`).
 - Clipurile și piesele din `date_test.py` sunt sintetice. Se înlocuiesc cu cele reale, cu aceleași fișiere JSON.
+
+## Stilul reclamelor
+
+Reclamele imită TikTok-urile festivalului (două clipuri primite de la organizatori, folosite doar ca referință; nu intră în reclame și nici în git):
+
+| Ce am văzut în referințe | Ce face motorul (`config.STIL`) |
+| --- | --- |
+| Început foarte rapid: o tăietură la ~0,5 s în primele secunde, apoi 1–2 s | `ritm`: primele 4 tăieturi pe câte un beat, apoi la 2 beat-uri, apoi la o măsură |
+| Un mesaj scurt, alb, bold, pe 2 rânduri, la ~2/3 din ecran, tot clipul | `TEXT_VARIANTE`: alt mesaj pentru A / B / C, până la cadrul de final |
+| Lumină caldă de apus, culori saturate | `culoare`: contrast, saturație, balans cald, vignetă ușoară |
+| Cadre care se mișcă tot timpul (dronă, pan) | `zoom`: 7% înăuntru / în afară pe fiecare cadru, alternativ |
+| Sunet tare, ca pe TikTok | `lufs`: -14 LUFS |
+
+`reclame.py --fara-stil` face montajul vechi, fără efecte. Trei variante se randează în paralel în ~10 s.

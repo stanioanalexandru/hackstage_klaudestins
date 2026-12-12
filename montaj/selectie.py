@@ -26,7 +26,7 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list
     surse = din_clip or momente
     hook = next((m for m in surse if m["emotion"] == emotie_hook), surse[0])
     ales = [hook]
-    zone = {hook["clip"]["zone"]: 1}
+    zone = {hook["clip"]["zone"]: {hook["cheie"][0]}}   # zonă → clipurile distincte folosite
     clipuri = {hook["cheie"][0]}
 
     def ia(conditie):
@@ -36,15 +36,18 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list
             if m in ales or not conditie(m):
                 continue
             ales.append(m)
-            zone[m["clip"]["zone"]] = zone.get(m["clip"]["zone"], 0) + 1
+            zone.setdefault(m["clip"]["zone"], set()).add(m["cheie"][0])
             clipuri.add(m["cheie"][0])
 
-    zona_ok = lambda m: zone.get(m["clip"]["zone"], 0) < MAX_PE_ZONA
+    # „maximum 2 clipuri pe zonă”: un alt moment dintr-un clip deja ales nu consumă locul
+    zona_ok = lambda m: (m["cheie"][0] in zone.get(m["clip"]["zone"], set())
+                         or len(zone.get(m["clip"]["zone"], set())) < MAX_PE_ZONA)
     clip_nou = lambda m: m["cheie"][0] not in clipuri
     ia(lambda m: clip_nou(m) and zona_ok(m))   # clip nou, zonă cu loc
     ia(zona_ok)                                 # alt moment din același clip
-    ia(clip_nou)                                # prea puține zone: relaxăm limita
-    ia(lambda m: True)
+    if len({m["clip"]["zone"] for m in momente}) < 3:   # aproape totul dintr-o zonă: limita n-are sens
+        ia(clip_nou)
+        ia(lambda m: True)
     baza = list(ales)
     i = 1 if len(baza) > 1 else 0
     while len(ales) < n:                        # prea puține momente: repetăm
@@ -54,17 +57,20 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list
 
 
 def ordoneaza(rest: list[dict]) -> list[dict]:
-    explozii = [m for m in rest if m["emotion"] == "explozie"]
-    final = explozii[0] if explozii else None
-    varfuri = [m for m in rest if m["emotion"] != "atmosfera" and m is not final]
-    calme = [m for m in rest if m["emotion"] == "atmosfera"]
-    mijloc = []
+    """Lucrează pe poziții, nu pe obiecte: același moment poate apărea de mai multe ori."""
+    idx = list(range(len(rest)))
+    final = next((i for i in idx if rest[i]["emotion"] == "explozie"), None)
+    varfuri = [i for i in idx if rest[i]["emotion"] != "atmosfera" and i != final]
+    calme = [i for i in idx if rest[i]["emotion"] == "atmosfera"]
+    ordine = []
     while varfuri or calme:
         if varfuri:
-            mijloc.append(varfuri.pop(0))
+            ordine.append(varfuri.pop(0))
         if calme:
-            mijloc.append(calme.pop(0))
-    out = mijloc + ([final] if final else [])
+            ordine.append(calme.pop(0))
+    if final is not None:
+        ordine.append(final)
+    out = [rest[i] for i in ordine]
     # evităm același clip de două ori la rând
     for i in range(1, len(out)):
         if out[i]["cheie"][0] == out[i - 1]["cheie"][0]:
