@@ -16,7 +16,7 @@ PULSE adună filmările publicului și ale festivalului, găsește momentele cu 
 | Pentru cine | Ce primește |
 | --- | --- |
 | **Publicul** | Își urcă filmările, votează ce îi place și poate ajunge în reclama oficială a festivalului. |
-| **Festivalul** | Trei reclame de 15 s gata de postat, făcute din propriul public, în mai puțin de un minut. |
+| **Festivalul** | Câte reclame de 15 s vrea (1–9), gata de postat, făcute din propriul public, în mai puțin de un minut pentru fiecare trei. |
 | **Marketingul** | Știe ce început ține oamenii atenți înainte să plătească pentru o campanie. |
 
 ## Cum funcționează
@@ -25,7 +25,7 @@ PULSE adună filmările publicului și ale festivalului, găsește momentele cu 
 2. **PULSE analizează clipul.** Măsoară energia fiecărei secunde din mișcare și sunet, alege momentul cel mai puternic și îl etichetează: *explozie*, *energie* sau *atmosferă*. Clipurile neclare, întunecate, arse sau zguduite sunt lăsate deoparte automat, cu motivul scris.
 3. **Echipa festivalului aprobă.** Nimic nu apare public fără aprobarea organizatorului.
 4. **Feed-ul.** Clipurile aprobate apar unul sub altul, ca pe TikTok. Oricine poate vota. Un vot dat cu codul de festival cântărește mai mult decât unul dat de acasă, iar primele locuri aflate in clasamentul clipurilor primesc premii stabilite de producție (ex: backstage access, merch, etc).
-5. **Studio: reclamele.** Echipa alege piesa (sau o lasă pe PULSE să aleagă), apasă „Generate” și primește trei variante, A, B și C, fiecare cu alt început. Filmările votate de public intră mai des în reclame.
+5. **Studio: reclamele.** Echipa alege piesa (sau o lasă pe PULSE să aleagă), alege câte reclame vrea (de la 1 la 9), apasă „Generate” și le primește, fiecare cu alt început (A, B, C, apoi o nouă rundă). Dacă publicul a filmat artistul chiar pe piesa aleasă, un model de decizie stabilește câte reclame încep cu artistul cântând live. Filmările votate de public intră mai des în reclame.
 6. **Testarea.** Reclamele nu se votează. Le măsurăm după cât timp le privește lumea: o vizionare de peste 3 secunde contează ca succes. Un algoritm de testare A/B (Thompson Sampling) arată ce variantă câștigă și cu ce probabilitate, de exemplu „Varianta B e cea mai bună cu 78%”.
 7. **Ads maker (pentru echipă).** Festivalul urcă un lot întreg de filmări de pe camerele lui și primește reclamele fără alt pas. Fiecare variantă spune o mică poveste: drop-ul; scena și publicul; de la zi până la ultimul drop.
 
@@ -41,6 +41,12 @@ Fiecare reclamă are 15 secunde, e verticală (9:16), are sunet și urmează ace
 | **13 – 15** | Imaginea se blurează și se întunecă. Apare îndemnul: **BUY YOUR TICKET NOW**, cu numele festivalului. |
 
 **Reclamele nu seamănă între ele.** Textele vin dintr-o bibliotecă scrisă de noi: 40 de cârlige, 16 cuvinte pentru drop și 18 îndemnuri. Le-am construit după tiparele care țin oamenii atenți în primele două secunde: curiozitate, FOMO, POV, contrast. Un model AI alege, pentru fiecare variantă, textul potrivit cu ce se vede în ea (noapte, apus, mulțime, scenă). Modelul nu scrie text nou, deci tot ce apare pe ecran e un text verificat de noi. Cele trei variante au mereu texte diferite, iar cârligele folosite recent nu se repetă la loturile următoare. Nu folosim cifre sau mesaje de tip „sold out” pe care nu le putem dovedi.
+
+**Câte reclame încep live: un model de decizie.** Dacă cineva din public a filmat artistul chiar pe piesa aleasă, reclama poate începe cu vocea lui din telefon, iar piesa de studio intră exact pe beat, din secunda la care ajunsese cântarea. Nu toate reclamele încep așa. Modelul (`montaj/decizie_live.py`, local, ~1 ms) decide câte:
+
+- **ce se poate:** fiecare început live are nevoie de alt clip filmat pe piesă, deci nu sunt mai multe decât clipurile diferite;
+- **ce a mers:** din feed știm câte vizionări au ținut peste 3 secunde la reclamele care au început live și la cele care au început cu scena. Thompson Sampling dă probabilitatea ca începutul live să țină mai bine;
+- **decizia:** proporția urmează acea probabilitate, dar măcar o reclamă începe live. Fără date, la început, jumătate pornesc live. Motivul se vede în Studio și în Ads maker, lângă reclame.
 
 ### Exemplu
 

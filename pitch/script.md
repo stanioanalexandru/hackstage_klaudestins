@@ -19,7 +19,7 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 
 **1:20–2:10 · Slide 4, reclama**
 - David apasă „Generează reclame” în `/studio`.
-> Din momentele cu cea mai multă energie, PULSE taie trei reclame de 15 secunde pe beat, cu piesa la calitate de studio. Fiecare începe altfel: A cu explozie, B cu energie, C cu atmosferă.
+> Din momentele cu cea mai multă energie, PULSE taie câte reclame de 15 secunde cere echipa, pe beat, cu piesa la calitate de studio. Fiecare începe altfel: A cu explozie, B cu energie, C cu atmosferă. Dacă publicul a filmat artistul pe piesă, un model de decizie alege câte încep cu el cântând live, apoi intră beat-ul.
 - **Generarea durează 45–55 s** (măsurat azi): David apasă „Generează” încă de la primul slide, cu piesa „Main Stage Drop” (ElevenLabs) aleasă manual, nu „Automatic”. Dacă nu e gata la timp, pornește reclamele pre-randate și spunem asta: „ca să nu vă ținem, iată varianta randată acum o oră”.
 
 **2:10–2:40 · Clasamentul, live**
@@ -33,7 +33,7 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 
 ## Varianta scurtă, 60 de secunde (evaluarea de noapte, Art. 5.6)
 
-> PULSE transformă filmările de la festival în reclame de 15 secunde. Publicul urcă clipuri cu codul de pe brățară *(arată `/urca`)*. Algoritmul găsește momentele cu cea mai multă energie din mișcare și sunet, fără să analizeze fețe *(arată un clip cu bara de energie în feed)*. Montajul face trei reclame pe beat, fiecare cu alt început, iar filmările votate de public intră mai des în ele *(arată o reclamă din feed)*. Reclamele nu se votează: clasamentul arată ce început ține publicul peste 3 secunde *(arată `/clasament`)*. Festivalul primește reclame din propriul public, testate înainte să plătească pentru ele.
+> PULSE transformă filmările de la festival în reclame de 15 secunde. Publicul urcă clipuri cu codul de pe brățară *(arată `/urca`)*. Algoritmul găsește momentele cu cea mai multă energie din mișcare și sunet, fără să analizeze fețe *(arată un clip cu bara de energie în feed)*. Montajul face câte reclame cere echipa, pe beat, fiecare cu alt început (unele cu artistul cântând live, câte decide modelul), iar filmările votate de public intră mai des în ele *(arată o reclamă din feed)*. Reclamele nu se votează: clasamentul arată ce început ține publicul peste 3 secunde *(arată `/clasament`)*. Festivalul primește reclame din propriul public, testate înainte să plătească pentru ele.
 
 ## Ce verificăm înainte de 20:00
 

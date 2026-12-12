@@ -39,7 +39,7 @@ Prezentare PowerPoint: [`pitch/PULSE_Pitch_Prejurizare.pptx`](./PULSE_Pitch_Prej
 > „Cum merge: clipul se urcă, analiza măsoară local energia mulțimii din mișcare și sunet, echipa aprobă, motorul montează 3 reels pe beat, iar feed-ul le testează. **Nu analizăm fețe și nu trimitem nicio imagine la vreo unealtă AI** (Art. 9.5): judecătorul AI vede doar cifre și costă sub o zecime de cent pe lot.”
 
 ### Slide 6 · Din reels, reclamă (1:30 – 1:45)
-> „Fiecare reel începe altfel: **A** cu explozie, **B** cu energie, **C** cu atmosferă. Reels-urile nu se votează: intră în feed și contează cât timp le privesc oamenii. Fiecare vizionare de peste 3 secunde e un succes, iar **Thompson Sampling** ne spune care variantă câștigă. Aceea devine reclama plătită, deja validată de public.”
+> „Echipa alege câte reels vrea. Fiecare începe altfel: **A** cu explozie, **B** cu energie, **C** cu atmosferă, iar dacă publicul a filmat artistul pe piesă, un model de decizie alege câte încep cu el cântând live, apoi intră beat-ul. Reels-urile nu se votează: intră în feed și contează cât timp le privesc oamenii. Fiecare vizionare de peste 3 secunde e un succes, iar **Thompson Sampling** ne spune care variantă câștigă. Aceea devine reclama plătită, deja validată de public.”
 - Procentele de pe slide sunt un exemplu; în demo arătați cifrele reale.
 
 ### Slide 7 · DEMO LIVE, din ambele părți (1:45 – 2:40)

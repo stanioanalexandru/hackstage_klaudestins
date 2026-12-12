@@ -63,13 +63,19 @@ Reglajele sunt în `config.POTRIVIRE`. `reclame.py --fara-potrivire` face montaj
 
 ## Live → piesa originală (`sunet.py`)
 
-Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama începe cu el și cu sunetul din telefon (~4,5 s, rotunjit la măsură). Dacă refrenul (`songs.chorus_s`) e în clip, schimbarea cade fix pe el, la toate variantele. Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
+Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama poate începe cu el și cu sunetul din telefon (~4,5 s, rotunjit la măsură). Dacă refrenul (`songs.chorus_s`) e în clip, schimbarea cade fix pe el. Câte variante încep așa decide `decizie_live.py` (mai jos). Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
 
 - Worker-ul ascultă singur clipurile aprobate și scrie `clips.song_id` + `song_offset_s` (recunoașterea din `sincron.py`). Recunoaște doar piesele din tabelul `songs`.
 - La intrarea piesei și la drop-uri: bas întărit o măsură, o lovitură joasă și sunet înfundat cu un beat înainte. Reglajele sunt în `config.SUNET`.
 - Fără niciun clip pe piesa aleasă, reclama pornește de la refren, ca înainte, cu aceleași efecte la drop.
 - Schimbarea se ancorează pe atacul real al basului de lângă `chorus_s` (`beat.atac_bas`), deci refrenul poate fi trecut cu aproximație de ±0,3 s.
 - Verificat pe o filmare reală din public: piesa recunoscută (scor 0,48; prag 0,38), aliniere de ~3 ms. Dacă artistul cântă live în alt tempo sau altă tonalitate decât pe disc, piesa poate să nu fie recunoscută sau să alunece față de imagine.
+
+### Câte reclame și câte încep live (`decizie_live.py`)
+
+- **Câte reclame:** omul alege în Studio (1–9) sau în Ads maker (1–3). Un job face 1–3 variante, în ordinea A, B, C (`jobs.ads_count`, `batches.ads_count`, implicit 3); peste 3, Studio pornește mai multe job-uri. `reclame.genereaza(reclame=n)`.
+- **Câte încep live:** k = round(n × P), cel puțin 1 când există un clip live, cel mult numărul de clipuri live distincte (același clip nu deschide două variante). P = probabilitatea ca începutul live să țină publicul peste 3 s mai bine decât scena, din Thompson Sampling pe Beta(1 + ținute, 1 + pierdute) din `ad_scores` (doar reclame reale), grupate după `jobs.plan.variants.*.opening`. Fără date, P = 0,5. Restul variantelor încep cu scena, ca înainte.
+- Decizia și motivul se scriu la fiecare job în `jobs.plan.live_decision` și apar în Studio și Ads maker. Verificat: pe „Doar Noi” (4 clipuri live, 3 distincte), 3 cerute → 2 live + 1 scenă, 2 cerute → 1 + 1; toate 15 s, 9:16, H.264, cu sunet, `qa.py` PASS. `python decizie_live.py` rulează verificările modelului.
 
 ## Tranziții (`tranzitii.py`)
 

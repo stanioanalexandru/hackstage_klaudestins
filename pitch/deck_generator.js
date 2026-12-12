@@ -134,7 +134,7 @@ async function icon(name, color, px = 256) {
       { text: " și reclame de 15 s, testate de public.", options: { color: C.background1 } },
     ], { x: M, y: 3.15, w: 6.6, h: 1.3, fontSize: 22, lineSpacingMultiple: 1.15, valign: "top", objectName: "Promisiune" });
 
-    const stats = [["< 1 min", "3 reels 9:16, pe beat"], ["1 click", "aprobarea echipei"], ["0 fețe", "analizate sau trimise la AI"]];
+    const stats = [["< 1 min", "reels 9:16, pe beat"], ["1 click", "aprobarea echipei"], ["0 fețe", "analizate sau trimise la AI"]];
     stats.forEach(([n, l], i) => {
       const x = M + i * 2.4;
       tb(s, n, { x, y: 4.85, w: 2.1, h: 0.55, fontFace: HEAD, fontSize: 24, color: C.background1, objectName: "Cifra " + (i + 1) });
@@ -223,7 +223,7 @@ async function icon(name, color, px = 256) {
     const items = [
       ["LuInbox", "Conținut deja triat", "Clipuri notate: energie, momentul ales, eticheta. Cele proaste, respinse automat."],
       ["LuShieldCheck", "Control total", "Aprobă cu un click sau o tastă. Nimic nu apare public fără echipă."],
-      ["LuScissors", "Reels în sub un minut", "3 variante de 15 s, 9:16, pe beat, din clipurile fanilor sau din camerele festivalului."],
+      ["LuScissors", "Reels în sub un minut", "Câte vrea echipa, 15 s, 9:16, pe beat; un model decide câte încep cu artistul cântând live."],
       ["LuTrendingUp", "Reclama aleasă de public", "Feed-ul arată ce variantă ține oamenii peste 3 s. Ea merge în ads."],
     ];
     const gap = 0.3, cw = (W - 2 * M - 3 * gap) / 4, y = 2.6, ch = 3.4;
@@ -235,7 +235,7 @@ async function icon(name, color, px = 256) {
       tb(s, d, { x: x + 0.35, y: y + 2.15, w: cw - 0.6, h: 1.15, fontSize: 14, color: C.background2, valign: "top", lineSpacingMultiple: 1.1, objectName: "Echipa text " + (i + 1) });
     }
     tb(s, "Pentru label: Harta Hook-ului, secunda din piesă pe care o filmează cei mai mulți oameni.", { x: M, y: 6.25, w: W - 2 * M, h: 0.3, fontSize: 12, color: C.accent6, objectName: "Nota label" });
-    s.addNotes("TIMP: 0:55–1:15\n„Pentru organizatori: primesc un flux de conținut deja triat. Fiecare clip vine cu scorul de energie, momentul ales și eticheta, iar clipurile negre, neclare sau zguduite sunt respinse automat. Echipa aprobă cu un click și nimic nu apare public fără ea. Din clipurile aprobate sau din camerele festivalului ies 3 reels de 15 secunde, pe beat, în sub un minut. Iar feed-ul le spune ce variantă ține oamenii: aceea devine reclama plătită.”");
+    s.addNotes("TIMP: 0:55–1:15\n„Pentru organizatori: primesc un flux de conținut deja triat. Fiecare clip vine cu scorul de energie, momentul ales și eticheta, iar clipurile negre, neclare sau zguduite sunt respinse automat. Echipa aprobă cu un click și nimic nu apare public fără ea. Din clipurile aprobate sau din camerele festivalului ies câte reels de 15 secunde cere echipa, pe beat, în sub un minut pentru fiecare trei; dacă publicul a filmat artistul pe piesă, un model de decizie alege câte încep cu el cântând live. Iar feed-ul le spune ce variantă ține oamenii: aceea devine reclama plătită.”");
   }
 
   // =============== 5 · CUM MERGE ===============
