@@ -209,7 +209,7 @@ async function icon(name, color, px = 256) {
       tb(s, desc, { x: cx - colW / 2 + 0.2, y: cy + 1.95, w: colW - 0.4, h: 0.75, fontSize: 13, color: C.background2, align: "center", valign: "top", objectName: "Pas text " + (i + 1) });
     }
     const modes = [
-      ["MOD FAN", "Codul de pe brățară, un clip de max. 45 s. Publicul votează filmările în feed."],
+      ["MOD FAN", "Codul de pe brățară, un clip de max. 45 s. Topul votat intră în reclame."],
       ["MOD ECHIPĂ", "Un lot de pe camerele festivalului în /admin/ads: 3 reclame, aprobate cu un click."],
     ];
     const mw = (W - 2 * M - 0.4) / 2;
@@ -219,7 +219,7 @@ async function icon(name, color, px = 256) {
       tb(s, k, { x: x + 0.3, y: y + 0.15, w: 2, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Mod eticheta " + (i + 1) });
       tb(s, t, { x: x + 0.3, y: y + 0.43, w: mw - 0.6, h: 0.4, fontSize: 13, color: C.background1, objectName: "Mod text " + (i + 1) });
     });
-    s.addNotes("TIMP: 0:35–0:55\n„Cu PULSE, telefonul din mâna fanului devine senzorul, zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în /admin/ads. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în 10 secunde. Publicul votează filmările în feed, iar reclamele le testăm după cât timp le privește lumea.”");
+    s.addNotes("TIMP: 0:35–0:55\n„Cu PULSE, telefonul din mâna fanului devine senzorul, zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în /admin/ads. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în 10 secunde. Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele le testăm după cât timp le privește lumea.”");
   }
 
   // =============== 4 · TEHNOLOGIE ===============
@@ -285,14 +285,14 @@ async function icon(name, color, px = 256) {
     const pts = [
       ["Reclamele nu se votează: contează cât timp le privește publicul în feed."],
       ["Thompson Sampling: fiecare vizionare de peste 3 s e un succes."],
-      ["Votul e pentru filmări: 60% festival, cu codul de pe brățară, 40% acasă."],
+      ["Votul e pentru filmări: clipurile din top intră mai des în reclame."],
     ];
     pts.forEach(([t], i) => {
       const py = y + 1.9 + i * 0.67;
       s.addShape(pres.shapes.OVAL, { x: rx + 0.02, y: py + 0.09, w: 0.13, h: 0.13, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Punct " + (i + 1) });
       tb(s, t, { x: rx + 0.35, y: py, w: rw - 0.35, h: 0.6, fontSize: 14, color: C.background1, valign: "top", objectName: "Regula " + (i + 1) });
     });
-    s.addNotes("TIMP: 1:15–1:35\n„Generăm 3 variante cu începuturi diferite: A explozie, B energie, C atmosferă. Sunetul pornește live din telefon și intră sincronizat sub 25 ms pe master-ul de studio. Reclamele nu se votează: le măsurăm după retenție. Fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling ne spune matematic care variantă câștigă. Votul publicului rămâne pentru filmări: 60% festival, 40% acasă. În plus, pentru label generăm Harta Hook-ului: exact ce secundă din piesă filmează fanii cel mai mult.”\n\nProcentele de pe slide sunt un exemplu; în demo arătăm cifrele reale din /clasament.");
+    s.addNotes("TIMP: 1:15–1:35\n„Generăm 3 variante cu începuturi diferite: A explozie, B energie, C atmosferă. Sunetul pornește live din telefon și intră sincronizat sub 25 ms pe master-ul de studio. Reclamele nu se votează: le măsurăm după retenție. Fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling ne spune matematic care variantă câștigă. Votul publicului rămâne pentru filmări: 60% festival, 40% acasă, iar clipurile din top primesc un bonus când montajul alege momentele. Fiecare variantă începe totuși cu alt clip, ca reclamele să nu iasă la fel. În plus, pentru label generăm Harta Hook-ului: exact ce secundă din piesă filmează fanii cel mai mult.”\n\nProcentele de pe slide sunt un exemplu; în demo arătăm cifrele reale din /clasament.");
   }
 
   // =============== 6 · DEMO ===============

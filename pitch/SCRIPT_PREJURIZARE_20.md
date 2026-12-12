@@ -10,7 +10,7 @@ Prezentare PowerPoint: [`pitch/PULSE_Pitch_Prejurizare.pptx`](./PULSE_Pitch_Prej
 
 - **Categoria aleasă:** `Live & Festivals`
 - **Ideea în două fraze (gata de copy-paste):**
-  > **PULSE** transformă filmările fanilor (urcate cu codul de pe brățară) și ale camerelor de festival în 3 variante de reclamă verticală de 15 secunde, tăiate automat pe beat pe master-ul de studio, folosind analiza locală a energiei mulțimii (fără recunoaștere facială). Publicul votează filmările în feed; reclamele nu se votează, ci se testează după retenție: fiecare vizionare de peste 3 secunde contează, iar Thompson Sampling alege hook-ul câștigător înainte ca festivalul, casa de discuri sau sponsorul să cheltuie un euro pe paid ads.
+  > **PULSE** transformă filmările fanilor (urcate cu codul de pe brățară) și ale camerelor de festival în 3 variante de reclamă verticală de 15 secunde, tăiate automat pe beat pe master-ul de studio, folosind analiza locală a energiei mulțimii (fără recunoaștere facială). Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele nu se votează, ci se testează după retenție: fiecare vizionare de peste 3 secunde contează, iar Thompson Sampling alege hook-ul câștigător înainte ca festivalul, casa de discuri sau sponsorul să cheltuie un euro pe paid ads.
 
 ---
 
@@ -25,19 +25,19 @@ Prezentare PowerPoint: [`pitch/PULSE_Pitch_Prejurizare.pptx`](./PULSE_Pitch_Prej
 > „La un festival ca Beach, Please! sau NIBIRU, 150.000 de oameni filmează non-stop cele mai tari drop-uri — dar 99% din clipurile astea mor în galeria telefonului. Între timp, festivalul plătește o agenție zile întregi să facă reclame din câteva camere și apoi arde mii de euro pe Meta și TikTok ghicind care hook de 3 secunde oprește scroll-ul.”
 
 ### Slide 3 · Soluția (0:35 – 0:55)
-> „Cu PULSE, telefonul din mâna fanului devine senzorul — zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în `/admin/ads`. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în 10 secunde. Publicul votează filmările în feed, iar reclamele le testăm după cât timp le privește lumea.”
+> „Cu PULSE, telefonul din mâna fanului devine senzorul — zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în `/admin/ads`. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în 10 secunde. Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele le testăm după cât timp le privește lumea.”
 
 ### Slide 4 · Tehnologie & Privacy (0:55 – 1:15)
 > „Important: **nu analizăm fețe și nu trimitem clipuri în cloud** (Art. 9.5). Măsurăm local energia mulțimii din mișcare, sunet, creștere bruscă și claritate. Avem poartă de calitate automată, filtru de brand-safety local și un judecător AI care vede **doar cifre** — costă sub **0,001 dolari pe lot**.”
 
 ### Slide 5 · Hook-uri & Validare (1:15 – 1:35)
-> „Generăm 3 variante cu începuturi diferite: **A — explozie**, **B — energie**, **C — atmosferă**. Sunetul pornește live din telefon și intră sincronizat sub 25 ms pe master-ul de studio. Reclamele nu se votează: le măsurăm după retenție. Fiecare vizionare de peste 3 secunde e un succes, iar **Thompson Sampling** ne spune matematic care variantă câștigă. Votul publicului rămâne pentru filmări: 60% festival, 40% acasă. În plus, pentru label generăm **Harta Hook-ului**: exact ce secundă din piesă filmează fanii cel mai mult.”
+> „Generăm 3 variante cu începuturi diferite: **A — explozie**, **B — energie**, **C — atmosferă**. Sunetul pornește live din telefon și intră sincronizat sub 25 ms pe master-ul de studio. Reclamele nu se votează: le măsurăm după retenție. Fiecare vizionare de peste 3 secunde e un succes, iar **Thompson Sampling** ne spune matematic care variantă câștigă. Votul publicului rămâne pentru filmări: 60% festival, 40% acasă, iar clipurile din top primesc un bonus când montajul alege momentele. Fiecare variantă începe totuși cu alt clip, ca reclamele să nu iasă la fel. În plus, pentru label generăm **Harta Hook-ului**: exact ce secundă din piesă filmează fanii cel mai mult.”
 
 ### Slide 6 · DEMO LIVE (1:35 – 2:15)
 > „Hai să vă arătăm că merge live acum, nu e mockup.”
 - **Marian** arată în `/admin` un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.
 - **David** apasă „Generează reclame” în `/studio` (dacă trece de 15 secunde, pornește imediat varianta pre-randată și spuneți transparent: *„ca să nu vă ținem, iată varianta randată de același motor”*).
-- **Alex** arată feed-ul 9:16 și `/clasament`: voturile reale pe filmări și procentul Thompson Sampling pe reclame (din retenție).
+- **Alex** arată feed-ul 9:16 și `/clasament`: voturile reale pe filmări (topul intră mai des în reclame) și procentul Thompson Sampling pe reclame (din retenție).
 
 ### Slide 7 & 8 · Business & Unit Economics (2:15 – 2:45)
 > „De ce are sens ca business? Avem **3 clienți direcți pe aceeași infrastructură**:
