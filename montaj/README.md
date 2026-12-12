@@ -76,6 +76,12 @@ Fiecare moment primește un tip: `artist`, `multime`, `distractie`, `peisaj` sau
 
 `worker.py --piese` urcă piesele din `media-local/piese/piese.json` în bucket-ul privat `piese` și scrie rândul în `songs`. Nu au link public; le descarcă doar worker-ul, cu cheia secretă.
 
+## Alegerea cadrelor cu d1.3 (`decizie.py`)
+
+Dacă în `.env` există `OPENROUTER_API_KEY`, cadrele de după început le alege `liquid/d1.3-ultra`. Primește doar cifre și etichete (mișcare, energie, claritate, tipul scenei), fără imagini, sunet sau handle-uri. Fără cheie, fără internet sau la eroare rămâne alegerea locală. Costă ~0,004 $ pentru 3 reclame.
+
+Când sunt cel puțin 5 clipuri reale aprobate (job din /studio; loturile din /admin/ads folosesc doar clipurile lotului), worker-ul nu mai folosește clipurile de test (`is_test`). Reclamele cu început live nu au text pe ecran.
+
 ## Povești pe teme (`povesti.py`, ads maker)
 
 Când clipurile au tema fiecărei secunde (`analiza/teme.py`, model local MobileCLIP2-S0: scenă, mulțime, artificii, lumini, parc, plajă, apus, zi), fiecare variantă spune o idee:

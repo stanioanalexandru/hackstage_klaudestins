@@ -233,7 +233,7 @@ export default function Urca() {
                 ) : (
                   <span id="pu-file-text" className="pu-drop-text">
                     <strong>Choose your clip</strong>
-                    <small>Up to 30 s and 50 MB, vertical if you can</small>
+                    <small>Up to {MAX_SECONDS} s and 50 MB, vertical if you can</small>
                   </span>
                 )}
               </span>

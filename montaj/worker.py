@@ -117,7 +117,11 @@ def clipuri_aprobate(sb, batch_id: str | None = None) -> list[dict]:
             raise
         rows = (sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s, song_id, song_offset_s")
                 .eq("approved", True).eq("hidden", False).eq("status", "ready").execute().data)
-    return [r for r in rows if r.get("proxy_url") and r.get("moments") and trece_poarta(r)]
+    rows = [r for r in rows if r.get("proxy_url") and r.get("moments") and trece_poarta(r)]
+    if batch_id:
+        return rows
+    reale = [r for r in rows if not r.get("is_test")]
+    return reale if len(reale) >= 5 else rows        # destule clipuri reale: cele sintetice de test nu se amestecă
 
 
 _fara_piesa: set = set()       # clipuri ascultate deja, în care nu se aude nicio piesă din bibliotecă

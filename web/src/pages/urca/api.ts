@@ -7,7 +7,7 @@ import type { Zone } from '../feed/types'
 const LIVE = true
 
 export const MAX_BYTES = 50 * 1024 * 1024
-export const MAX_SECONDS = 30
+export const MAX_SECONDS = 45
 
 export const ZONES: { value: Zone; label: string }[] = [
   { value: 'main_stage', label: 'Main stage' },
