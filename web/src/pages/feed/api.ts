@@ -17,10 +17,10 @@ export function getDeviceId(): string {
   return id
 }
 
-// Codurile au 8 caractere, fără 0/O și 1/l (PLAN.md, Securitate).
-const CODE_RE = /^[A-HJ-NP-Z2-9a-km-z]{8}$/
+// Codurile au 8 caractere din alfabetul din schema M2: fără 0, O, 1, I, L.
+const CODE_RE = /^[A-HJKMNP-Z2-9]{8}$/
 export function looksLikeCode(code: string): boolean {
-  return CODE_RE.test(code.trim())
+  return CODE_RE.test(code.trim().toUpperCase())
 }
 
 export function getSavedCode(): string | null {

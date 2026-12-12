@@ -1,0 +1,33 @@
+/* /urca · clasele încep cu pu- ca să nu se lovească de restul aplicației. */
+
+.pu-root h1 { margin: 0.5rem 0 0.25rem; font-size: 1.6rem; }
+.pu-sub { margin: 0 0 1.25rem; opacity: 0.75; }
+
+.pu-form { display: grid; gap: 1.1rem; }
+.pu-field { display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.pu-field > span { font-weight: 600; font-size: 0.95rem; }
+.pu-field small { opacity: 0.7; }
+.pu-field small.err { opacity: 1; }
+.pu-field input { width: 100%; box-sizing: border-box; font-size: 16px; } /* 16px: iPhone nu mai face zoom */
+
+.pu-code { letter-spacing: 0.25em; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; font-size: 20px !important; }
+
+.pu-zones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pu-chip { border-radius: 999px; padding: 0.5rem 0.9rem; }
+.pu-chip.is-on { background: #ff3d7f; border-color: #ff3d7f; color: #fff; font-weight: 600; }
+
+.pu-file input[type='file'] { padding: 0.8rem; background: #15151c; border: 1px dashed #444; }
+
+.pu-consent { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.9rem; line-height: 1.4; }
+.pu-consent input { width: 1.3rem; height: 1.3rem; margin-top: 0.1rem; flex: none; padding: 0; accent-color: #ff3d7f; }
+
+.pu-primary {
+  width: 100%; padding: 0.95rem; border: 0; border-radius: 12px;
+  background: #ff3d7f; color: #fff; font-weight: 700; font-size: 1.05rem;
+}
+.pu-primary:disabled { opacity: 0.4; cursor: default; }
+
+.pu-done { text-align: center; display: grid; gap: 0.9rem; padding-top: 3rem; }
+.pu-done-icon { font-size: 3.5rem; }
+.pu-done p { opacity: 0.8; line-height: 1.45; margin: 0; }
+.pu-link { color: #aaa; }
