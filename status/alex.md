@@ -1,5 +1,7 @@
-# Alex · 14:50
-- În lucru: nimic nou; următoarea îmbunătățire de produs
+# Alex · 15:29
+- În lucru: Ads maker pentru echipă (`/admin/ads`), cu acordul lui Marian și David: urci un lot de filmări, poarta de calitate respinge ce e negru, neclar, ars sau zguduit, reclamele se fac automat doar din momentele bune, iar fiecare reclamă e verificată la final. Pe `alex/feed`, încă nu pe main
+- Pentru Marian: am scris în `analiza/` (poarta în `analyze.py` + `gate()`, loturi în `worker.py`), în `admin/index.tsx` (un rând „quality check” în detaliu) și `App.tsx` (ruta `/admin/ads`). Migrarea `20261212_1520_alex_ads_maker.sql` NU e rulată încă
+- Pentru David: am scris în `montaj/`: `qa.py` (nou), `worker.py` (doar clipuri trecute de poartă, job pe lot, QA la final), `reclame.py` (repetarea rămâne în moment), `endcard.py` (fără „filmat de” gol)
 - Gata, pe main: A1, A2, A3, A4, ecranul de după upload, /clasament?ecran=1, README, pitch/ fără QR, kit Magenta, `TabBar` (bara de jos nouă pe feed, /urca, /clasament), A8 (Thompson sampling: feed-ul pune mai sus varianta care ține publicul; /clasament și ecranul mare arată „Varianta B e cea mai bună cu X%”); /urca: drumul clipului (momentul redat în buclă, aprobat, locul în clasament, „ești în reclama B, 78% șanse”) și „Clipurile tale”; feed: clipul se vede întreg, la raportul lui (9:16 rămâne 9:16), și nimic nu mai stă peste el (pe telefon barele sunt deasupra și dedesubt; pe laptop navigarea e un dock în stânga, info în stânga clipului, Vote în dreapta)
 - Blocat: nimic
 - De știut: serverul vechi de pe :5180 (pornit la 11:42) nu vede cheile noi din `.env` și arată datele de test; trebuie repornit (`npm run dev` în `web/`)
