@@ -20,6 +20,7 @@ Echipa: Marian (analiza și platforma), David (montajul), Alex (aplicația și c
 4. **Feed-ul (`/`)**: clipurile și reclamele una sub alta, ca pe TikTok. Votul cu cod de festival contează ca vot de festival, fără cod ca vot de acasă.
 5. **`/studio`**: alegi piesa, apeși „Generează reclame” și primești trei variante. A începe cu `explozie`, B cu `energie`, C cu `atmosfera`.
 6. **`/clasament`**: scorul se actualizează singur după fiecare vot.
+7. **`/admin/ads`** (ads maker pentru echipă): urci un lot de filmări ale festivalului și primești reclamele fără alt pas. O poartă de calitate lasă deoparte ce e negru, neclar, ars sau zguduit și spune de ce. Un judecător AI notează momentele rămase doar după cifre (fără imagini) și alege începutul fiecărei variante. Fiecare reclamă e verificată la final (15 s, 9:16, se aude, fără ecran negru); ce pică nu se publică.
 
 ### Scorul
 
@@ -76,3 +77,4 @@ Analiza și montajul au instrucțiunile lor în [`analiza/README.md`](analiza/RE
 **Unelte AI**
 - Codul a fost scris cu ajutorul Claude Code (Anthropic), folosit ca asistent de programare de toți trei membrii echipei.
 - Produsul în sine nu trimite imagini sau sunet către modele AI: analiza și montajul rulează local, cu reguli pe semnale.
+- În `/admin/ads`, judecătorul (`montaj/judecator.py`) trimite către `liquid/d1.3-ultra` (API-ul de decizii OpenRouter) doar numere și etichete pe moment: zona, secundele, sunetul, mișcarea mulțimii, creșterea bruscă și calitatea imaginii, între 0 și 1. Nu trimite imagini, sunet, fețe, handle-uri sau nume. Modelul notează momentele și alege începuturile; dacă nu răspunde, decid regulile. Reclamele astfel alese sunt marcate pe cadrul de final: „montaj automat, ales cu AI” (Art. 9.2). Cost: sub 0,001 $ pe lot.
