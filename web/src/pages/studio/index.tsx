@@ -6,7 +6,7 @@ import './studio.css'
 
 type Song = { id: string; title: string | null; artist: string | null; bpm: number | null; chorus_s: number | null }
 type Clip = { id: string; handle: string | null; zone: string | null; e_score: number | null }
-type Job = { id: string; song_id: string; hook_clip_id: string | null; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; created_at: string }
+type Job = { id: string; song_id: string | null; hook_clip_id: string | null; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; created_at: string }
 type Ad = { id: string; variant: 'A' | 'B' | 'C'; hook_emotion: string | null; file_url: string | null; thumb_url: string | null; is_test: boolean | null; clip_ids: string[] | null }
 
 // DB values stay in Romanian (contract); only the labels are English.
@@ -49,7 +49,6 @@ export default function Studio() {
       ])
       if (s.error) setErr(`Could not load the tracks: ${s.error.message}`)
       setSongs(s.data ?? [])
-      setSongId((id) => id || s.data?.[0]?.id || '')
       setClips(c.data ?? [])
       incarcaRecente()
     })()
@@ -84,7 +83,7 @@ export default function Studio() {
     setAds([])
     setBusy(true)
     const { data, error } = await supabase.from('jobs')
-      .insert({ song_id: songId, hook_clip_id: hookId || null }).select().single()
+      .insert({ song_id: songId || null, hook_clip_id: hookId || null }).select().single()
     setBusy(false)
     if (error) return setErr(`Could not create the job: ${error.message}`)
     pornit.current = Date.now()
@@ -115,13 +114,24 @@ export default function Studio() {
           <section className="pl-glass ps-panel" aria-labelledby="ps-title">
             <div>
               <h1 id="ps-title" className="ps-title">Studio</h1>
-              <p className="ps-sub">Pick a track, press Generate and get 3 ads of 15 s, each with a different opening.</p>
+              <p className="ps-sub">Press Generate and get 3 ads of 15 s. The track comes from your clips: if a fan filmed an artist, the ad opens with them.</p>
             </div>
 
             <div className="ps-group" role="group" aria-labelledby="ps-track-label">
               <span id="ps-track-label" className="ps-label">Track</span>
               {!songs.length && <p className="ps-muted">No tracks in the database.</p>}
               <div className="ps-tracks">
+                {songs.length > 0 && (
+                  <button
+                    type="button"
+                    className={`ps-track${!songId ? ' is-on' : ''}`}
+                    aria-pressed={!songId}
+                    onClick={() => setSongId('')}
+                  >
+                    <b>Automatic</b>
+                    <small>the song heard in your approved clips; with several artists, each run takes the next one</small>
+                  </button>
+                )}
                 {songs.map((s) => (
                   <button
                     key={s.id}
@@ -168,7 +178,7 @@ export default function Studio() {
 
             <p className="ps-muted ps-count">{clips.length} approved clips can go into the cut.</p>
 
-            <button className="pl-btn ps-go" onClick={genereaza} disabled={!songId || busy || !!inLucru}>
+            <button className="pl-btn ps-go" onClick={genereaza} disabled={!songs.length || busy || !!inLucru}>
               {inLucru ? `${STARE[job!.status]}… ${secunde} s` : 'Generate 3 ads'}
             </button>
             {err && <p className="err" role="alert">{err}</p>}
@@ -183,7 +193,7 @@ export default function Studio() {
                     <button type="button" onClick={() => deschide(j)} className={job?.id === j.id ? 'is-on' : ''} aria-current={job?.id === j.id || undefined}>
                       <span className={`ps-dot ps-${j.status}`} aria-hidden />
                       <span className="ps-recent-name">
-                        {j.songs?.title ?? 'track'} · {new Date(j.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                        {j.songs?.title ?? 'Automatic'} · {new Date(j.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <span className="ps-muted">{STARE[j.status]}</span>
                     </button>
@@ -198,7 +208,9 @@ export default function Studio() {
           {job && (
             <section className="pl-glass ps-status" aria-live="polite">
               <span className={`ps-pill ps-${job.status}`}>{STARE[job.status]}</span>
-              <span className="ps-muted">job {job.id.slice(0, 8)}</span>
+              <span className="ps-muted">
+                job {job.id.slice(0, 8)} · {job.song_id ? (songs.find((s) => s.id === job.song_id)?.title ?? 'track') : 'finding the track'}
+              </span>
               {job.status === 'queued' && secunde > 15 && (
                 <p className="ps-hint">The job is waiting in the queue. Rendering runs on David's laptop: <code>montaj/worker.py</code>.</p>
               )}
