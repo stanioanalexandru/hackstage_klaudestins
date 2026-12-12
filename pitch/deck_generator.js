@@ -307,7 +307,7 @@ async function icon(name, color, px = 256) {
     const st = [
       ["Marian", "/admin", "Clipul analizat: scorul de energie, momentul ales, eticheta. Îl aprobă.", "LuActivity"],
       ["David", "/studio", "Apasă „Generează” la început: 3 reclame 9:16, tăiate pe beat, în sub un minut.", "LuScissors"],
-      ["Alex", "Feed + /clasament", "Feed-ul 9:16, voturile pe filmări și șansele Thompson pentru fiecare reclamă.", "LuTrophy"],
+      ["Alex", "Feed + /clasament", "Feed-ul 9:16, topul filmărilor și, pentru echipă, șansele Thompson pe fiecare reclamă.", "LuTrophy"],
     ];
     const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.75, ch = 3.0;
     for (const [i, [who, page, d, ico]] of st.entries()) {
@@ -320,7 +320,7 @@ async function icon(name, color, px = 256) {
       tb(s, who.toUpperCase(), { x: x + 0.35, y: y + ch - 0.48, w: cw - 0.7, h: 0.28, fontFace: "Manrope ExtraBold", fontSize: 10, color: C.accent6, charSpacing: 2, objectName: "Demo cine " + (i + 1) });
     }
     tb(s, "React + TypeScript + Supabase  ·  Python: OpenCV, librosa, ffmpeg  ·  rulează pe telefon", { x: M, y: 6.1, w: W - 2 * M, h: 0.35, fontSize: 13, color: C.background2, objectName: "Stack" });
-    s.addNotes("TIMP: 1:35–2:15 (DEMO LIVE)\n„Hai să vă arătăm că merge live acum, nu e mockup.”\n- Marian arată în /admin un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.\n- David apasă „Generează reclame” în /studio încă de la slide-ul 1 (un job durează 45–55 s), cu piesa de test aleasă manual. Dacă nu e gata la demo, pornește imediat varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”.\n- Alex arată feed-ul 9:16 și /clasament: voturile reale pe filmări și procentul Thompson Sampling pe reclame (din retenție).");
+    s.addNotes("TIMP: 1:35–2:15 (DEMO LIVE)\n„Hai să vă arătăm că merge live acum, nu e mockup.”\n- Marian arată în /admin un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.\n- David apasă „Generează reclame” în /studio încă de la slide-ul 1 (un job durează 45–55 s), cu piesa „Main Stage Drop” (ElevenLabs) aleasă manual, nu „Automatic”. Dacă nu e gata la demo, pornește imediat varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”.\n- Alex arată feed-ul 9:16 și /clasament (topul filmărilor), apoi, logat cu contul echipei, clasamentul reclamelor din bara Crew (/clasament?crew=1): procentul Thompson Sampling pe fiecare variantă, din retenție.");
   }
 
   // =============== 7 · BUSINESS ===============

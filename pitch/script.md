@@ -18,12 +18,12 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 **1:20–2:10 · Slide 4, reclama**
 - David apasă „Generează reclame” în `/studio`.
 > Din momentele cu cea mai multă energie, PULSE taie trei reclame de 15 secunde pe beat, cu piesa la calitate de studio. Fiecare începe altfel: A cu explozie, B cu energie, C cu atmosferă.
-- **Generarea durează 45–55 s** (măsurat azi): David apasă „Generează” încă de la primul slide, cu piesa de test aleasă manual. Dacă nu e gata la timp, pornește reclamele pre-randate și spunem asta: „ca să nu vă ținem, iată varianta randată acum o oră”.
+- **Generarea durează 45–55 s** (măsurat azi): David apasă „Generează” încă de la primul slide, cu piesa „Main Stage Drop” (ElevenLabs) aleasă manual, nu „Automatic”. Dacă nu e gata la timp, pornește reclamele pre-randate și spunem asta: „ca să nu vă ținem, iată varianta randată acum o oră”.
 
 **2:10–2:40 · Clasamentul, live**
 - Deschide `/clasament` → Reclame.
 > Reclamele nu se votează. Le testăm după cât timp le privește lumea: fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling arată ce început câștigă. Votul rămâne pentru filmări, iar cel de la festival, cu codul de pe brățară, cântărește mai mult decât cel de acasă. Filmările din top intră mai des în reclame, dar fiecare variantă începe cu alt clip, ca reclamele să nu iasă la fel.
-- Arată procentul Thompson pe reclame și spune numărul real de votanți pe filmări (A5: ținta e minimum 20).
+- Spune numărul real de votanți pe filmări (A5: ținta e minimum 20). Procentul Thompson pe reclame se vede doar logat cu contul echipei: bara Crew → clasamentul reclamelor (`/clasament?crew=1`).
 
 **2:40–3:00 · Slide 5, business și final**
 > Festivalul plătește pe ediție, label-ul pe campanie, sponsorul pe varianta cu logo. Prețurile sunt ipoteze pe care le validăm cu primii clienți.
