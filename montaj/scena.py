@@ -107,7 +107,18 @@ def eticheteaza(momente: list[dict], cale_clip) -> None:
         if pus in TIPURI:
             m["tip"] = pus
         elif s := semnale(Path(cale_clip(m["clip"]))):
-            m["tip"] = tip(masura(s, m["start_s"], m["end_s"]))
+            x = masura(s, m["start_s"], m["end_s"])
+            m["tip"] = tip(x)
+            # clasificatorul din macOS aproape nu vede scena; dacă analiza are teme pe secundă (analiza/teme.py,
+            # model local), ele decid ce se vede: cântat + scenă = artist; cântat peste mulțime = publicul cântă
+            tema = ((m["clip"].get("quality") or {}).get("sec") or {}).get("tema")
+            if tema and m["tip"] in ("artist", "multime", "peisaj"):
+                bucata = [t for t in tema[int(m["start_s"]):max(int(m["start_s"]) + 1, round(m["end_s"]))] if t]
+                pe_scena = bucata.count("scena") / max(1, len(bucata))
+                if x["cantat"] >= 0.35 and pe_scena >= 0.5:
+                    m["tip"] = "artist"
+                elif m["tip"] == "artist" and pe_scena < 0.2:
+                    m["tip"] = "multime" if bucata.count("multime") >= len(bucata) / 2 else "peisaj"
 
 
 def potrivite(momente: list[dict], piesa_id, minim: int = 3) -> list[dict]:
@@ -117,7 +128,9 @@ def potrivite(momente: list[dict], piesa_id, minim: int = 3) -> list[dict]:
     se renunță: dacă rămân mai puțin de `minim` clipuri, reintră întâi „altceva”, apoi toate.
     """
     pe_piesa = lambda m: m["clip"].get("song_id") is not None and m["clip"]["song_id"] == piesa_id
-    alt_artist = lambda m: not pe_piesa(m) and (m.get("tip") == "artist" or m["clip"].get("song_id") is not None)
+    # un artist într-un moment = tot clipul afară: celelalte momente din el au de obicei același artist cântând
+    cu_artist = {m["cheie"][0] for m in momente if m.get("tip") == "artist"}
+    alt_artist = lambda m: not pe_piesa(m) and (m["cheie"][0] in cu_artist or m["clip"].get("song_id") is not None)
     fara_artist = [m for m in momente if not alt_artist(m)]
     curat = [m for m in fara_artist if m.get("tip") != "altceva" or pe_piesa(m)]
     for lista in (curat, fara_artist):
