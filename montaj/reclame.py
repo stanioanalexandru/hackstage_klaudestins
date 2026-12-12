@@ -59,7 +59,13 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             start = selectie.fereastra(m, d, info[f]["durata"])
             k = folosit.get(id(m), 0)                    # același moment din nou: următoarea bucată din clip
             if k:
-                start = (start + k * d) % max(0.01, info[f]["durata"] - d)
+                lung = m["end_s"] - m["start_s"]
+                if m["clip"].get("quality") and lung >= d + 0.5:
+                    # clip trecut prin poarta de calitate: în afara momentelor poate fi neclar sau zguduit,
+                    # deci repetarea rămâne în interiorul momentului
+                    start = m["start_s"] + (start - m["start_s"] + k * d) % (lung - d)
+                else:
+                    start = (start + k * d) % max(0.01, info[f]["durata"] - d)
             folosit[id(m)] = k + 1
             if potrivire:
                 start = pe_beat(f, m, start, d, [b - t for b in beats if t - 0.02 <= b < t + d - 0.1], k)

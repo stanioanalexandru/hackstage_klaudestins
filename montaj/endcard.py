@@ -27,7 +27,7 @@ def deseneaza(handles: list[str], iesire: Path, eticheta: str = "montaj automat 
 
     mare, mic = _font(42), _font(26)
     latime = W - 80
-    linii, curent = [], "filmat de"
+    linii, curent = [], "filmat de" if unice else ""   # filmări ale festivalului fără @handle: doar eticheta
     for i, h in enumerate(unice):
         incercare = f"{curent} {h}," if curent else f"{h},"
         if d.textlength(incercare.rstrip(","), font=mare) <= latime:

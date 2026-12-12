@@ -17,7 +17,10 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python sincron.py recunoaste --supabase # D6: scrie clips.song_id și song_offset_s
 .venv/bin/python sincron.py montaj --supabase     # D6: montaj din mai multe unghiuri, piesa curge continuu
 .venv/bin/python selftest.py    # verifică potrivirea clipurilor cu piesa, pe date generate
+.venv/bin/python qa.py reclama_A.mp4             # poarta de la final: 15 s, 9:16, H.264, se aude, fără negru sau imagine înghețată
 ```
+
+**Ads maker (/admin/ads).** Montajul folosește doar clipurile care au trecut poarta de calitate (`clips.quality.ok`, scrisă de analiza). Un job cu `batch_id` ia clipurile lotului, fără aprobare manuală. Fiecare reclamă trece prin `qa.py`: ce pică nu se urcă, iar motivul rămâne în `jobs.error`. La un clip trecut prin poartă, repetarea unui moment rămâne în interiorul momentului.
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
 - `media-local/piese/piese.json`: aceleași câmpuri ca tabelul `songs` (`id`, `title`, `artist`, `file_name`, `chorus_s`, `bpm`).

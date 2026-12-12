@@ -2,6 +2,9 @@
 
 Ia job-urile `queued` din `jobs`, folosește doar clipurile aprobate și gata,
 randează variantele A/B/C, le urcă în bucket-ul `media` și scrie 3 rânduri în `ads`.
+Ads maker (/admin/ads): un job cu `batch_id` folosește clipurile lotului care au trecut poarta de calitate
+(`clips.quality.ok`), fără aprobare manuală. Orice job sare peste clipurile respinse de poartă, iar o reclamă care
+pică verificarea de la final (`qa.py`) nu se publică.
 
     .venv/bin/python worker.py                   # rulează continuu (verifică la 3 s)
     .venv/bin/python worker.py --o-data          # procesează ce e în coadă și se oprește
@@ -28,6 +31,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
+import qa
 import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
 
@@ -86,12 +90,24 @@ def fisier_piesa(sb, piesa: dict) -> Path:
     return descarca(url, CACHE / "piese" / piesa["file_name"])
 
 
-def clipuri_aprobate(sb) -> list[dict]:
-    rows = (sb.table("clips")
-            .select("id, handle, zone, proxy_url, moments, is_test, duration_s")
-            .eq("approved", True).eq("hidden", False).eq("status", "ready")
-            .execute().data)
-    return [r for r in rows if r.get("proxy_url") and r.get("moments")]
+def trece_poarta(c: dict) -> bool:
+    """`clips.quality` scris de analiza; null = clip analizat înainte de poartă, tratat ca bun."""
+    return (c.get("quality") or {}).get("ok", True)
+
+
+def clipuri_aprobate(sb, batch_id: str | None = None) -> list[dict]:
+    """Fără lot: clipurile aprobate din /admin. Cu lot: clipurile lotului (aprobarea e poarta de calitate).
+    În ambele cazuri, doar cele care au trecut poarta."""
+    q = sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s, quality")
+    q = q.eq("batch_id", batch_id) if batch_id else q.eq("approved", True)
+    try:
+        rows = q.eq("hidden", False).eq("status", "ready").execute().data
+    except Exception as e:  # migrarea cu `quality` nu e rulată încă: ca înainte
+        if batch_id or "quality" not in str(e):
+            raise
+        rows = (sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s")
+                .eq("approved", True).eq("hidden", False).eq("status", "ready").execute().data)
+    return [r for r in rows if r.get("proxy_url") and r.get("moments") and trece_poarta(r)]
 
 
 def proceseaza(sb, job: dict):
@@ -102,9 +118,10 @@ def proceseaza(sb, job: dict):
     piesa = piese[0]
     cale_piesa = fisier_piesa(sb, piesa)
 
-    clipuri = clipuri_aprobate(sb)
+    clipuri = clipuri_aprobate(sb, job.get("batch_id"))
     if not clipuri:
-        raise RuntimeError("nu există clipuri aprobate cu momente")
+        raise RuntimeError("nu există clipuri bune în lot" if job.get("batch_id")
+                           else "nu există clipuri aprobate cu momente")
     for c in clipuri:
         c["file"] = f"{c['id']}.mp4"
         descarca(c["proxy_url"], CACHE / "clipuri" / c["file"])
@@ -114,6 +131,16 @@ def proceseaza(sb, job: dict):
                             cale_clip=lambda c: CACHE / "clipuri" / c["file"],
                             hook_clip=job.get("hook_clip_id"))
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
+
+    # poarta de la final: ce pică nu se urcă și nu apare în feed
+    picate = {r["variant"]: qa.verifica(str(r["file"])) for r in rez}
+    picate = {v: p for v, p in picate.items() if p}
+    rez = [r for r in rez if r["variant"] not in picate]
+    if picate:
+        print("QA: " + "; ".join(f"{v}: {', '.join(p)}" for v, p in picate.items()), flush=True)
+    if not rez:
+        raise RuntimeError("toate variantele au picat verificarea: "
+                           + "; ".join(f"{v}: {', '.join(p)}" for v, p in picate.items()))
 
     t_up = time.time()
     with ThreadPoolExecutor(max_workers=6) as ex:                     # 6 fișiere urcate în paralel
@@ -131,8 +158,10 @@ def proceseaza(sb, job: dict):
         "thumb_url": urls[(r["variant"], "thumb")],
         "is_test": test,
     } for r in rez]).execute()
-    print(f"job {job['id'][:8]}: 3 reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
+    print(f"job {job['id'][:8]}: {len(rez)} reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
+    # variantele picate rămân scrise la job, ca /admin/ads să arate de ce lipsesc
+    return "; ".join(f"Variant {v} failed the final check: {', '.join(p)}" for v, p in picate.items()) or None
 
 
 def ruleaza_o_data(sb) -> int:
@@ -149,8 +178,8 @@ def ruleaza_o_data(sb) -> int:
         if not luat:
             continue
         try:
-            proceseaza(sb, job)
-            sb.table("jobs").update({"status": "done"}).eq("id", job["id"]).execute()
+            nota = proceseaza(sb, job)
+            sb.table("jobs").update({"status": "done", "error": nota}).eq("id", job["id"]).execute()
         except Exception as e:
             traceback.print_exc()
             sb.table("jobs").update({"status": "failed", "error": str(e)[:500]}).eq("id", job["id"]).execute()
