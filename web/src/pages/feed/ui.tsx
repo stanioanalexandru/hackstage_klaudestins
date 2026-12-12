@@ -169,7 +169,10 @@ export function StaffShell({ children, onSignOut }: { children: ReactNode; onSig
             <NavLink to="/studio" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
               <Icon name="film" size={16} /> Ads
             </NavLink>
-            <NavLink to="/admin" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
+            <NavLink to="/admin/ads" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
+              <Icon name="upload" size={16} /> Ads maker
+            </NavLink>
+            <NavLink to="/admin" end className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
               <Icon name="shield" size={16} /> Moderation
             </NavLink>
           </nav>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Icon, Toast } from '../feed/ui'
+import { reasonText, type Quality } from './quality'
 import './admin.css'
 
 type Moment = { start_s: number; end_s: number; score: number; emotion: string }
@@ -10,6 +11,7 @@ type Clip = {
   proxy_url: string | null; thumb_url: string | null; duration_s: number | null
   e_score: number | null; moments: Moment[] | null; status: string
   approved: boolean; hidden: boolean; pinned: boolean; is_test: boolean; created_at: string
+  quality?: Quality | null
 }
 type Flag = 'approved' | 'hidden' | 'pinned'
 
@@ -263,6 +265,13 @@ function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
           )}
           {c.source === 'camera' && (
             <li className="ok"><Icon name="check" size={16} />Festival camera footage</li>
+          )}
+          {c.quality && (
+            <li className={c.quality.ok ? 'ok' : 'warn'}>
+              <Icon name={c.quality.ok ? 'check' : 'close'} size={16} />
+              {c.quality.ok ? 'Passed the quality check: can go into ads'
+                : 'Left out of ads: ' + c.quality.reasons.map(reasonText).join(' · ')}
+            </li>
           )}
           <li><Icon name="eye" size={16} />Your check: no close-up faces without consent, nothing offensive, sound is fine</li>
         </ul>
