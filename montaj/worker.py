@@ -31,6 +31,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
+import judecator
 import qa
 import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
@@ -127,9 +128,19 @@ def proceseaza(sb, job: dict):
         descarca(c["proxy_url"], CACHE / "clipuri" / c["file"])
 
     out = RECLAME / job["id"]
+    # lot din /admin/ads: judecătorul AI notează momentele (doar cifre, fără imagini) și alege începuturile
+    ai = None
+    if job.get("batch_id"):
+        try:
+            ai = judecator.judeca(clipuri)
+        except Exception:
+            traceback.print_exc()   # AI-ul nu oprește niciodată un montaj: rămân regulile
+            ai = None
     rez = reclame.genereaza(clipuri, piesa, cale_piesa.parent, out,
                             cale_clip=lambda c: CACHE / "clipuri" / c["file"],
-                            hook_clip=job.get("hook_clip_id"))
+                            hook_clip=job.get("hook_clip_id"),
+                            hooks=ai and ai["hooks"],
+                            eticheta="montaj automat, ales cu AI · PULSE" if ai else None)
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
     # poarta de la final: ce pică nu se urcă și nu apare în feed
@@ -160,6 +171,17 @@ def proceseaza(sb, job: dict):
     } for r in rez]).execute()
     print(f"job {job['id'][:8]}: {len(rez)} reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
+    if job.get("batch_id"):
+        plan = (ai or {}).get("plan") or {"model": None, "variants": {}}
+        for r in rez:
+            plan["variants"].setdefault(r["variant"], {"by": "rule", "why": "Picked by the usual rule."})
+            plan["variants"][r["variant"]]["clip_ids"] = r["clip_ids"]
+        for v, p in picate.items():
+            plan["variants"].setdefault(v, {})["failed_check"] = p
+        try:
+            sb.table("jobs").update({"plan": plan}).eq("id", job["id"]).execute()
+        except Exception as e:
+            print(f"jobs.plan nu s-a scris (migrarea 20261212_1520?): {e}", flush=True)
     # variantele picate rămân scrise la job, ca /admin/ads să arate de ce lipsesc
     return "; ".join(f"Variant {v} failed the final check: {', '.join(p)}" for v, p in picate.items()) or None
 

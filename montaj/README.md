@@ -22,6 +22,8 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 
 **Ads maker (/admin/ads).** Montajul folosește doar clipurile care au trecut poarta de calitate (`clips.quality.ok`, scrisă de analiza). Un job cu `batch_id` ia clipurile lotului, fără aprobare manuală. Fiecare reclamă trece prin `qa.py`: ce pică nu se urcă, iar motivul rămâne în `jobs.error`. La un clip trecut prin poartă, repetarea unui moment rămâne în interiorul momentului.
 
+**Judecătorul AI (`judecator.py`, doar la loturi).** Momentele bune, descrise doar prin cifre din `clips.quality.sec`, merg la `liquid/d1.3-ultra` (API-ul de decizii OpenRouter, `OPENROUTER_API_KEY`, alt model cu `PULSE_AI_MODEL`). Un singur apel pe lot (~0,7 s, sub 0,001 $) dă: puterea fiecărui moment (sub 0,3 iese, maximum o treime, cel mai bun din fiecare etichetă rămâne), unde merge (respirație sau vârf, jumătate din intensitatea cu care se potrivește pe piesă) și începutul fiecărei variante, ales doar dintre momentele cu eticheta ei și folosit doar când favoritul e de 1,5 ori mai probabil decât al doilea. Fără cheie sau la eroare: regulile de dinainte. Deciziile și motivele merg în `jobs.plan`; răspunsurile stau în `media-local/cache/judecator/`.
+
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
 - `media-local/piese/piese.json`: aceleași câmpuri ca tabelul `songs` (`id`, `title`, `artist`, `file_name`, `chorus_s`, `bpm`).
 - Clipurile și piesele din `date_test.py` sunt sintetice. Se înlocuiesc cu cele reale, cu aceleași fișiere JSON.

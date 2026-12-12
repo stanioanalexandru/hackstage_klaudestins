@@ -20,8 +20,9 @@ def pool(clipuri: list[dict]) -> list[dict]:
 
 
 def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=(),
-          niveluri: list[float] | None = None, folosite: dict | None = None) -> list[dict]:
+          niveluri: list[float] | None = None, folosite: dict | None = None, hook_cheie=None) -> list[dict]:
     """`hook_clip`: id-ul clipului cerut ca început (jobs.hook_clip_id); altfel cel mai bun cu eticheta.
+    `hook_cheie`: momentul exact ales ca început de judecătorul AI (`judecator.py`); are întâietate.
 
     `niveluri`: cât de puternică e piesa în fiecare segment (beat.niveluri).
     `folosite`: cheie → în câte variante dinainte apare momentul.
@@ -30,7 +31,8 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=(
         raise ValueError("nu am niciun moment")
     din_clip = [m for m in momente if hook_clip is not None and m["cheie"][0] == hook_clip]
     surse = din_clip or [m for m in momente if m["cheie"][0] not in evita] or momente   # alt început decât variantele dinainte
-    hook = next((m for m in surse if m["emotion"] == emotie_hook), None) or rezerva(surse, emotie_hook)
+    hook = (next((m for m in momente if hook_cheie is not None and m["cheie"] == hook_cheie), None)
+            or next((m for m in surse if m["emotion"] == emotie_hook), None) or rezerva(surse, emotie_hook))
     if niveluri:
         return potriveste(momente, hook, niveluri, folosite or {})
     ales = [hook]
@@ -77,6 +79,8 @@ def intensitati(momente: list[dict]) -> dict:
     for m in momente:
         loc = (sum(s < m["score"] for s in scoruri) + 0.5 * scoruri.count(m["score"])) / len(scoruri)
         out[m["cheie"]] = 0.5 * loc + 0.5 * POTRIVIRE["eticheta"].get(m["emotion"], 0.5)
+        if "ai_intensitate" in m:   # judecătorul AI a spus unde merge momentul (respirație..vârf): jumătate din decizie
+            out[m["cheie"]] = 0.5 * out[m["cheie"]] + 0.5 * m["ai_intensitate"]
     return out
 
 

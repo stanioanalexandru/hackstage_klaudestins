@@ -20,10 +20,12 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
               sponsor: Path | None = None, stil: dict | None = STIL,
-              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True) -> list[dict]:
+              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True,
+              hooks: dict | None = None, eticheta: str | None = None) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat.
+    `hooks`: {varianta: cheie moment} ales de judecătorul AI; `eticheta`: textul mic de pe cadrul de final.
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
@@ -34,10 +36,12 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     info = {}
 
     # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
-    alegeri, folosite, aparitii = {}, [], {}
+    # clipurile alese de judecătorul AI ca început sunt ocolite de variantele pe care le decide regula
+    alegeri, folosite, aparitii = {}, [c for c, _ in (hooks or {}).values()], {}
     for varianta, emotie in VARIANTE.items():
         alegeri[varianta] = selectie.alege(momente, len(durate), emotie, hook_clip, evita=folosite,
-                                           niveluri=niveluri, folosite=aparitii)
+                                           niveluri=niveluri, folosite=aparitii,
+                                           hook_cheie=(hooks or {}).get(varianta))
         folosite.append(alegeri[varianta][0]["cheie"][0])
         for cheie in {m["cheie"] for m in alegeri[varianta]}:
             aparitii[cheie] = aparitii.get(cheie, 0) + 1
@@ -74,7 +78,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
                              "nivel": niveluri[i] if niveluri else None})
         handles = [s["m"]["clip"].get("handle") for s in segmente]
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
-        png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor)
+        png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor,
+                                **({"eticheta": eticheta} if eticheta else {}))
         txt = endcard.text_ecran(texte[varianta], out / f"_text_{varianta}.png") if texte and texte.get(varianta) else None
         video = randeaza(segmente, dir_piesa / piesa["file_name"], start_piesa,
                          out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt)
