@@ -154,5 +154,26 @@ def main():
     print(f"{len(lista)} clipuri în {CLIPURI}, {len(PIESE_TEST)} piese în {PIESE}")
 
 
+
+
+def camera(durata: int = 120):
+    """Filmare lungă de TEST „de pe camera festivalului”: 16:9, 2 min, clipurile de test unul după altul."""
+    lista = MOMENTE_JSON.parent / "_lista.txt"
+    lista.write_text("".join(f"file '{CLIPURI / c[0]}'\n" for c in CLIPS))
+    out = CLIPURI.parent / "camera" / "camera_test_2min.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lista),
+         "-vf", "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30",
+         "-af", "aresample=48000", "-t", str(durata), "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out)],
+        check=True,
+    )
+    lista.unlink()
+    print("filmare de cameră:", out)
+    return out
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    camera() if "--camera" in sys.argv else main()

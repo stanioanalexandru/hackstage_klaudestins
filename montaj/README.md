@@ -10,6 +10,8 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python simplu.py      # D1: 5 momente × 3 s + piesa de la refren → media-local/reclame/simplu.mp4
 .venv/bin/python reclame.py     # D2: variantele A/B/C pe beat → media-local/reclame/reclama_{A,B,C}.mp4
 .venv/bin/python worker.py      # D3: ia job-urile din Supabase și scrie în `ads` (vezi --help)
+.venv/bin/python prerandare.py  # D5: planul B, reclamele finale în media-local/finale/ + timpi.md
+.venv/bin/python date_test.py --camera  # filmare de TEST de 2 min, 16:9 (pentru M4)
 ```
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.

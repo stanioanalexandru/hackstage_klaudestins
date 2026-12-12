@@ -20,11 +20,12 @@ import shutil
 import sys
 import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
 
 from dotenv import load_dotenv
-from supabase import create_client
+from supabase import ClientOptions, create_client
 
 import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
@@ -41,7 +42,7 @@ def client():
     key = os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
         sys.exit("Lipsesc SUPABASE_URL și SUPABASE_SECRET_KEY din .env")
-    return create_client(url, key)
+    return create_client(url, key, options=ClientOptions(storage_client_timeout=300, postgrest_client_timeout=60))
 
 
 def urca(sb, local: Path, cale: str, tip: str) -> str:
@@ -98,19 +99,23 @@ def proceseaza(sb, job: dict):
                             hook_clip=job.get("hook_clip_id"))
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
+    t_up = time.time()
+    with ThreadPoolExecutor(max_workers=6) as ex:                     # 6 fișiere urcate în paralel
+        urls = {(r["variant"], k): ex.submit(urca, sb, r[k], f"ads/{job['id']}/{r['variant']}.{ext}", tip)
+                for r in rez for k, ext, tip in (("file", "mp4", "video/mp4"), ("thumb", "jpg", "image/jpeg"))}
+        urls = {k: f.result() for k, f in urls.items()}
+    t_up = time.time() - t_up
     sb.table("ads").delete().eq("job_id", job["id"]).execute()      # job reluat: fără dubluri
-    for r in rez:
-        baza = f"ads/{job['id']}/{r['variant']}"
-        sb.table("ads").insert({
-            "job_id": job["id"],
-            "variant": r["variant"],
-            "hook_emotion": r["hook_emotion"],
-            "clip_ids": r["clip_ids"],
-            "file_url": urca(sb, r["file"], baza + ".mp4", "video/mp4"),
-            "thumb_url": urca(sb, r["thumb"], baza + ".jpg", "image/jpeg"),
-            "is_test": test,
-        }).execute()
-    print(f"job {job['id'][:8]}: 3 reclame în {time.time() - t0:.1f} s"
+    sb.table("ads").insert([{
+        "job_id": job["id"],
+        "variant": r["variant"],
+        "hook_emotion": r["hook_emotion"],
+        "clip_ids": r["clip_ids"],
+        "file_url": urls[(r["variant"], "file")],
+        "thumb_url": urls[(r["variant"], "thumb")],
+        "is_test": test,
+    } for r in rez]).execute()
+    print(f"job {job['id'][:8]}: 3 reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
 
 
