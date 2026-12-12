@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Backdrop, Icon, Logo } from '../feed/ui'
+import { Backdrop, Icon, Logo, TabBar } from '../feed/ui'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 import './clasament.css'
@@ -91,6 +91,7 @@ function Lista() {
   return (
     <main className="pl pc-root">
       <Backdrop />
+      <TabBar />
       <div className="pc-top-bar">
         <Logo />
       </div>
@@ -120,7 +121,10 @@ function Lista() {
       </ol>
 
       {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
-      <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector <Icon name="arrow-up-right" size={14} /></Link>
+      <footer className="pc-foot">
+        <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector <Icon name="arrow-up-right" size={14} /></Link>
+        <Link className="pc-tv" to="/studio">Echipa festivalului: Studio <Icon name="arrow-up-right" size={14} /></Link>
+      </footer>
     </main>
   )
 }

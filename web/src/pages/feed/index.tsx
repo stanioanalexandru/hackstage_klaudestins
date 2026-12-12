@@ -3,7 +3,7 @@ import { getFeed, getSavedCode, saveCode } from './api'
 import CodeSheet from './CodeSheet'
 import FeedCard from './FeedCard'
 import type { FeedItem } from './types'
-import { Backdrop, Icon, Logo } from './ui'
+import { Backdrop, Icon, Logo, TabBar } from './ui'
 import './feed.css'
 
 const REFRESH_MS = 15000
@@ -78,44 +78,48 @@ export default function FeedPage() {
   }
 
   return (
-    <div className="pl pf-root">
-      <Backdrop />
-      <header className="pf-header">
-        <Logo />
-        <button className={`pf-code-btn ${code ? 'has-code' : ''}`} onClick={() => setSheetOpen(true)}>
-          <Icon name="ticket" size={15} />
-          {code ?? 'Ai cod de festival?'}
-        </button>
-      </header>
+    <>
+      <div className="pl pf-root">
+        <Backdrop />
+        <header className="pf-header">
+          <Logo />
+          <button className={`pf-code-btn ${code ? 'has-code' : ''}`} onClick={() => setSheetOpen(true)}>
+            <Icon name="ticket" size={15} />
+            {code ?? 'Ai cod de festival?'}
+          </button>
+        </header>
 
-      <div className="pf-list" ref={listRef}>
-        {error && <div className="pf-empty">Nu am putut încărca feed-ul. Verifică rețeaua.</div>}
-        {!error && items === null && (
-          <div className="pf-empty">
-            <Logo />
-            Se încarcă clipurile…
-          </div>
-        )}
-        {items?.length === 0 && <div className="pf-empty">Încă nu sunt clipuri aprobate.</div>}
-        {items?.map((item, i) => (
-          <div key={`${item.item_type}:${item.id}`} data-index={i} className="pf-slot">
-            {Math.abs(i - active) <= 1 ? (
-              <FeedCard
-                item={item}
-                active={i === active}
-                muted={muted}
-                code={code}
-                onToggleMute={() => setMuted((m) => !m)}
-                onNeedCode={() => setSheetOpen(true)}
-              />
-            ) : (
-              <div className="pf-card pf-placeholder" />
-            )}
-          </div>
-        ))}
+        <div className="pf-list" ref={listRef}>
+          {error && <div className="pf-empty">Nu am putut încărca feed-ul. Verifică rețeaua.</div>}
+          {!error && items === null && (
+            <div className="pf-empty">
+              <Logo />
+              Se încarcă clipurile…
+            </div>
+          )}
+          {items?.length === 0 && <div className="pf-empty">Încă nu sunt clipuri aprobate.</div>}
+          {items?.map((item, i) => (
+            <div key={`${item.item_type}:${item.id}`} data-index={i} className="pf-slot">
+              {Math.abs(i - active) <= 1 ? (
+                <FeedCard
+                  item={item}
+                  active={i === active}
+                  muted={muted}
+                  code={code}
+                  onToggleMute={() => setMuted((m) => !m)}
+                  onNeedCode={() => setSheetOpen(true)}
+                />
+              ) : (
+                <div className="pf-card pf-placeholder" />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {sheetOpen && <CodeSheet current={code} onSave={handleSaveCode} onClose={() => setSheetOpen(false)} />}
       </div>
-
-      {sheetOpen && <CodeSheet current={code} onSave={handleSaveCode} onClose={() => setSheetOpen(false)} />}
-    </div>
+      {/* în afara .pf-root (position: fixed face un context de stivă propriu), ca z-index-ul barei să conteze */}
+      <TabBar />
+    </>
   )
 }

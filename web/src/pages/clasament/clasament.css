@@ -52,6 +52,7 @@
 .pc-empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 .pc-updated { text-align: center; font-size: 0.75rem; color: var(--faint); margin-top: 1rem; }
 
+.pc-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; margin-top: 0.4rem; }
 .pc-tv { display: flex; justify-content: center; align-items: center; gap: 0.35rem; margin-top: 0.4rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
 .pc-tv:hover { color: var(--paper); }
 
