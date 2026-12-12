@@ -35,7 +35,7 @@ export default function CodeSheet({ current, onSave, onClose }: Props) {
           spellCheck={false}
           inputMode="text"
         />
-        {value.length === 8 && !valid && <p className="pf-error">Codul are 8 caractere, fără 0, O, 1 sau l.</p>}
+        {value.length === 8 && !valid && <p className="pf-error">Codul are 8 caractere, fără 0, O, 1, I sau L.</p>}
         <button type="submit" disabled={!valid}>Salvează codul</button>
         {current && (
           <button type="button" className="pf-link" onClick={() => onSave(null)}>
