@@ -30,13 +30,14 @@ MAX_MOMENTS = 5
 # doar dacă nu e întunecată, arsă, neclară sau zguduită. În reclame intră doar momente făcute din secunde folosibile;
 # un clip fără niciun moment folosibil e respins, cu motivul scris în `clips.quality`.
 # Praguri pe cadrul de analiză (144x256, gri), reglate pe 8 filmări reale de stoc + variante stricate din ele
-# (neclar, ars, negru, zguduit; panoramic lin și noapte trebuie să treacă). De verificat pe filmări reale de festival.
+# (neclar, ars, negru, zguduit; panoramic lin și noapte trebuie să treacă) și pe 17 TikTok-uri Nibiru (doar local).
 GATE_DARK = 15.0         # secundă neagră: 90% din pixeli sub atât (0-255). O filmare de noapte în care se vede ceva are
                          # p90 ~ 20-50 și trece; telefonul în buzunar sau o scenă fără lumină are sub 12
 GATE_BRIGHT = 230.0      # secundă arsă: luminozitatea medie peste atât
 GATE_BLUR = 15.0         # varianța Laplacian sub care secunda e neclară (verificat doar pe secundele care nu sunt întunecate)
-GATE_SHAKE = 6.0         # smucitura camerei: px pe cadru (10 cadre/s, 144 px lățime) peste mișcarea ei netezită (stoc: <= 1,7; mână care tremură: >= 20).
-                         # Un panoramic sau o dronă se mișcă lin și trec; o mână care tremură sau o alergare nu
+GATE_SHAKE = 12.0        # smucitura camerei: px pe cadru (10 cadre/s, 144 px lățime) peste mișcarea ei netezită.
+                         # Măsurat: filmare stabilă sau panoramic <= 1,7; drop cu mulțimea care sare și telefonul
+                         # zgâlțâit 6-10 (rămâne: e momentul pe care îl vrem); haos în care nu se mai vede nimic 15-28
 GATE_FROZEN = 0.3        # mișcare sub atât în aproape toate secundele: imagine statică (poză, ecran)
 GATE_SILENT_DB = -55.0   # sub atât în aproape tot clipul: fără sunet (doar avertisment: reclama are piesa ei)
 GATE_MIN_S = 3           # clip mai scurt: respins
