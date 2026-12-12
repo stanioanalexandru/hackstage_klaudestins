@@ -35,6 +35,36 @@ export default function FeedPage() {
   const [code, setCode] = useState<string | null>(() => getSavedCode())
   const [sheetOpen, setSheetOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
+  const ambientRef = useRef<HTMLCanvasElement>(null)
+  const activeVideo = useRef<HTMLVideoElement | null>(null)
+  const onActiveVideo = useCallback((v: HTMLVideoElement) => {
+    activeVideo.current = v
+  }, [])
+
+  // Lumina clipului pe tot ecranul, și în spatele barelor de sticlă: cadrul curent, micșorat la 32x32 și estompat din CSS.
+  // Fiecare desen se amestecă 30% peste cel vechi, deci trecerea de la un clip la altul e lină.
+  // Canvasul doar se afișează (nu i se citesc pixelii), deci merge și cu video de pe alt domeniu.
+  useEffect(() => {
+    const c = ambientRef.current
+    const ctx = c?.getContext('2d')
+    if (!c || !ctx) return
+    let first = true
+    const t = window.setInterval(() => {
+      const v = activeVideo.current
+      if (!v || v.readyState < 2 || document.visibilityState !== 'visible') return
+      ctx.globalAlpha = first ? 1 : 0.3
+      try {
+        ctx.drawImage(v, 0, 0, c.width, c.height)
+      } catch {
+        return
+      }
+      if (first) {
+        c.classList.add('is-on')
+        first = false
+      }
+    }, 200)
+    return () => window.clearInterval(t)
+  }, [])
   // Stable, so the Sheet does not re-run its focus effect on every feed refresh.
   const closeSheet = useCallback(() => setSheetOpen(false), [])
 
@@ -85,6 +115,7 @@ export default function FeedPage() {
     <>
       <div className="pl pf-root">
         <Backdrop />
+        <canvas className="pf-ambient" ref={ambientRef} width={32} height={32} aria-hidden />
         <header className="pf-header pl-glass">
           <Logo />
           <button
@@ -117,6 +148,7 @@ export default function FeedPage() {
                   code={code}
                   onToggleMute={() => setMuted((m) => !m)}
                   onNeedCode={() => setSheetOpen(true)}
+                  onActiveVideo={onActiveVideo}
                 />
               ) : (
                 <div className="pf-card pf-placeholder" />

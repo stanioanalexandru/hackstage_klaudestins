@@ -1,13 +1,25 @@
 /* Feed PULSE · toate clasele încep cu pf- ca să nu se lovească de restul aplicației. Culorile vin din theme.css. */
 
-/* Full-screen video; the bottom bar floats over it. */
+/* Layout. Phone: header, clip and bottom bar are stacked and never overlap (--top / --bottom keep the clip clear
+   of the two bars). Laptop (block at the end of the layout): the clip uses the full height, the nav becomes a dock
+   on the left (theme.css), logo and code sit in the corners, Vote and the info card sit beside the clip. */
 .pf-root {
   position: fixed;
   inset: 0;
   background: var(--night);
   overflow: hidden;
+  --top: calc(16px + 52px + 10px + env(safe-area-inset-top));
+  --bottom: calc(14px + var(--tabbar-h) + 10px + env(safe-area-inset-bottom));
 }
 .pf-root .pl-bg { position: absolute; z-index: 0; }
+
+/* The current clip's light over the whole screen, behind the glass bars too (drawn in index.tsx). */
+.pf-ambient {
+  position: absolute; z-index: 0; left: -10%; top: -10%; width: 120%; height: 120%;
+  pointer-events: none; opacity: 0; transition: opacity 0.8s;
+  filter: blur(48px) saturate(1.4) brightness(0.45);
+}
+.pf-ambient.is-on { opacity: 1; }
 
 /* Glass header: logo + festival code. */
 .pf-header {
@@ -32,8 +44,8 @@
 .pf-code-btn.has-code .pl-icon { color: var(--accent); }
 
 .pf-list {
-  position: relative; z-index: 1;
-  height: 100%;
+  position: absolute; z-index: 1;
+  left: 0; right: 0; top: var(--top); bottom: var(--bottom);
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
   -webkit-overflow-scrolling: touch;
@@ -43,36 +55,23 @@
 
 .pf-slot { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 
-/* The clip is never cropped: it sits whole, at its own aspect ratio (--ar, read from the video),
-   in a centered column as wide as the clip (--col-ar). The rest of the screen is its blurred light. */
-.pf-card { position: relative; height: 100%; width: 100%; overflow: hidden; background: transparent; container: pf-card / size; }
+/* The clip is never cropped: a frame exactly as wide as the clip (--ar, read from the video), centered in the
+   free space. Phone: 14px from the edges, like the bars. The frame holds the clip and the panels on top of it. */
+.pf-card { position: relative; height: 100%; width: 100%; overflow: hidden; container-type: size; }
 .pf-placeholder { background: transparent; }
 
-.pf-ambient {
-  position: absolute; inset: -60px; pointer-events: none;
-  background: var(--night) center / cover no-repeat;
-  filter: blur(36px) saturate(1.5) brightness(0.5);
-}
-.pf-ambient canvas { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.5s; }
-.pf-ambient canvas.is-on { opacity: 1; }
-
-.pf-col {
-  --pad: 0px;
-  position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
-  width: min(100cqw, (100cqh - 2 * var(--pad)) * var(--col-ar, 0.5625));
-}
 .pf-frame {
-  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
-  aspect-ratio: var(--ar, 0.5625); max-height: calc(100% - 2 * var(--pad));
-  overflow: hidden;
+  --side: 14px; --pad: 0px;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100cqw - 2 * var(--side), (100cqh - 2 * var(--pad)) * var(--ar, 0.5625));
+  aspect-ratio: var(--ar, 0.5625);
+}
+.pf-clip {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 24px; background: #000;
+  box-shadow: 0 24px 70px -24px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--line);
 }
 .pf-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
-/* Laptop or projector: the clip becomes a phone-shaped card with a little air above and below. */
-@container pf-card (min-aspect-ratio: 3 / 4) {
-  .pf-col { --pad: 12px; }
-  .pf-frame { border-radius: 28px; box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--line); }
-}
 /* Darkens the top and bottom of the video so the glass panels stay readable. */
 .pf-shade {
   position: absolute; inset: 0; pointer-events: none;
@@ -81,7 +80,7 @@
 
 /* Tags */
 .pf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pf-tags-top { position: absolute; top: calc(80px + env(safe-area-inset-top)); left: 14px; right: 90px; z-index: 3; }
+.pf-tags-top { position: absolute; top: 12px; left: 12px; right: 88px; z-index: 3; }
 .pf-tag {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
@@ -92,7 +91,7 @@
 
 /* Side rail: Vote + sound. */
 .pf-rail {
-  position: absolute; right: 14px; top: 40%; transform: translateY(-50%); z-index: 3;
+  position: absolute; right: 10px; top: 42%; transform: translateY(-50%); z-index: 3;
   padding: 10px 8px; border-radius: 24px;
   display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
@@ -123,12 +122,11 @@
   background: var(--surface-2); color: var(--paper);
 }
 
-/* Glass info card above the bottom bar. */
+/* Glass info card at the bottom of the clip. */
 .pf-info {
   position: absolute; z-index: 3;
-  left: 14px; right: 14px; bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom));
-  max-width: 30rem; margin: 0 auto; box-sizing: border-box;
-  padding: 16px; border-radius: 24px;
+  left: 10px; right: 10px; bottom: 10px; box-sizing: border-box;
+  padding: 14px 16px; border-radius: 18px;
   display: flex; flex-direction: column; gap: 10px;
 }
 .pf-clip-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -149,6 +147,25 @@
 .pf-variant-explozie { background: var(--emo-explozie); }
 .pf-variant-energie { background: var(--emo-energie); }
 .pf-variant-atmosfera { background: var(--emo-atmosfera); }
+
+/* Laptop and projector: same breakpoint as the dock in theme.css. Nothing sits on the clip except its tags. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .pf-root { --top: 0px; --bottom: 0px; }
+  .pf-root .pf-header.pl-glass {
+    left: calc(24px + env(safe-area-inset-left)); right: calc(24px + env(safe-area-inset-right));
+    max-width: none; padding: 0;
+    background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .pf-header .pl-logo { font-size: 22px; }
+  .pf-code-btn { background: var(--glass); border-color: var(--line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  /* 300px free on each side: the dock and the info card on the left, Vote on the right, logo and code above them. */
+  .pf-frame { --side: 300px; --pad: 16px; }
+  .pf-clip { border-radius: 28px; }
+  /* the info card is beside the clip, so only the tags at the top need the shade */
+  .pf-shade { background: linear-gradient(rgba(14, 10, 22, 0.5), transparent 14%); }
+  .pf-rail { left: calc(100% + 16px); right: auto; top: auto; bottom: 0; transform: none; }
+  .pf-info { left: auto; right: calc(100% + 16px); bottom: 0; width: 260px; }
+}
 
 /* Kit toast, moved below the glass header. */
 .pf-root .pl-toast { top: calc(82px + env(safe-area-inset-top)); }

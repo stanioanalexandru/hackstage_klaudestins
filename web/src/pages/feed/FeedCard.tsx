@@ -15,7 +15,6 @@ const VARIANT_EMOTION: Record<Variant, Emotion> = { A: 'explozie', B: 'energie',
 
 // Clipurile din analiză și reclamele sunt 720x1280. Până vin metadatele clipului, presupunem 9:16.
 const PORTRAIT = 9 / 16
-const AMBIENT_W = 24 // lățimea cadrului mic din care se face lumina din jurul clipului
 
 interface Props {
   item: FeedItem
@@ -24,11 +23,12 @@ interface Props {
   code: string | null
   onToggleMute: () => void
   onNeedCode: () => void
+  /** Clipul activ își dă video-ul paginii, care face din el lumina de pe tot ecranul. */
+  onActiveVideo: (v: HTMLVideoElement) => void
 }
 
-export default function FeedCard({ item, active, muted, code, onToggleMute, onNeedCode }: Props) {
+export default function FeedCard({ item, active, muted, code, onToggleMute, onNeedCode, onActiveVideo }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const ambientRef = useRef<HTMLCanvasElement>(null)
   const [ratio, setRatio] = useState(PORTRAIT)
   const [voted, setVoted] = useState(() => hasVoted(item.id, item.item_type))
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null)
@@ -38,36 +38,11 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
-    if (active) v.play().catch(() => {})
-    else v.pause()
-  }, [active])
-
-  // Lumina din jurul clipului: un cadru de 24 px lățime, redesenat de 5 ori pe secundă, întins și estompat din CSS.
-  // Canvasul doar se afișează (nu i se citesc pixelii), deci merge și cu video de pe alt domeniu.
-  useEffect(() => {
-    const v = videoRef.current
-    const c = ambientRef.current
-    const ctx = c?.getContext('2d')
-    if (!v || !c || !ctx) return
-    const draw = () => {
-      if (v.readyState < 2) return
-      try {
-        ctx.drawImage(v, 0, 0, c.width, c.height)
-        c.classList.add('is-on')
-      } catch {
-        // cadrul nu e gata; rămâne poster-ul estompat
-      }
-    }
-    draw()
-    v.addEventListener('loadeddata', draw)
-    v.addEventListener('seeked', draw)
-    const t = active ? window.setInterval(draw, 200) : undefined
-    return () => {
-      v.removeEventListener('loadeddata', draw)
-      v.removeEventListener('seeked', draw)
-      window.clearInterval(t)
-    }
-  }, [active, ratio])
+    if (active) {
+      onActiveVideo(v)
+      v.play().catch(() => {})
+    } else v.pause()
+  }, [active, onActiveVideo])
 
   function onMetadata() {
     const v = videoRef.current
@@ -118,22 +93,14 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
   const score = item.e_score !== null ? Math.round(item.e_score * 100) : null
   const adEmotion = item.hook_emotion ?? (item.variant ? VARIANT_EMOTION[item.variant] : null)
 
-  // Clipul se vede întreg, la raportul lui, într-o coloană centrată cât el; restul ecranului e lumina lui estompată.
-  // Unul orizontal stă centrat într-o coloană 9:16, ca panourile să aibă loc.
-  const frameStyle = { '--ar': ratio, '--col-ar': ratio > 1 ? PORTRAIT : ratio } as CSSProperties
+  // Clipul se vede întreg, la raportul lui, într-un cadru cât el. Unul orizontal stă centrat într-un cadru 9:16
+  // (cu benzi negre, ca în orice aplicație verticală), ca etichetele și butoanele să aibă loc.
+  const frameStyle = { '--ar': ratio > 1 ? PORTRAIT : ratio } as CSSProperties
 
   return (
-    <section className="pf-card" onClick={onToggleMute} style={frameStyle}>
-      <div
-        className="pf-ambient"
-        style={item.thumb_url ? { backgroundImage: `url("${item.thumb_url}")` } : undefined}
-        aria-hidden
-      >
-        <canvas ref={ambientRef} width={AMBIENT_W} height={Math.round(AMBIENT_W / ratio)} />
-      </div>
-
-      <div className="pf-col">
-        <div className="pf-frame">
+    <section className="pf-card" onClick={onToggleMute}>
+      <div className="pf-frame" style={frameStyle}>
+        <div className="pf-clip">
           <video
             ref={videoRef}
             className="pf-video"

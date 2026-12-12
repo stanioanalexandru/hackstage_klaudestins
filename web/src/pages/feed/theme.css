@@ -212,6 +212,19 @@
 /* Pages with the bottom bar: content does not go under it. */
 main.pl { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 2.5rem); }
 
+/* Laptop and projector: the bottom bar becomes a dock on the left, under the logo, so the content keeps the full
+   height. Pages are at most 40rem wide and centered, so from 900px there is room for it beside them. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .pl-tabbar {
+    left: calc(20px + env(safe-area-inset-left)); right: auto; top: 88px; bottom: auto;
+    max-width: none; margin: 0;
+  }
+  .pl-tabbar-in { width: 76px; height: auto; padding: 8px; box-sizing: border-box; grid-template-columns: 1fr; row-gap: 6px; }
+  .pl-tab { height: 60px; flex-direction: column; gap: 4px; font-size: 11px; }
+  .pl-tab-primary { width: 52px; height: 52px; margin: 4px auto; }
+  main.pl { padding-bottom: 2.5rem; }
+}
+
 /* Crew side (/studio, /admin): same identity, calmer. Planet backdrop without motion, glass header. */
 .ps-shell { min-height: 100vh; position: relative; }
 .pl-staffbar { position: sticky; top: 0; z-index: 30; padding: 12px 16px 0; }
