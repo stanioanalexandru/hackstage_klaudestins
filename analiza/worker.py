@@ -35,7 +35,7 @@ def process(sb, clip):
         proxy = make_proxy(raw, os.path.join(d, "proxy.mp4"))
         t2 = time.time()
         res = analyze(proxy)
-        jpg = thumbnail(proxy, os.path.join(d, "thumb.jpg"), res["moments"][0]["start_s"] + 1)
+        jpg = thumbnail(proxy, os.path.join(d, "thumb.jpg"), min(res["moments"][0]["start_s"] + 1, res["duration_s"] / 2))
         t3 = time.time()
         proxy_url = upload(sb, proxy, f"clips/{cid}.mp4", "video/mp4")
         thumb_url = upload(sb, jpg, f"clips/{cid}.jpg", "image/jpeg")
@@ -66,6 +66,8 @@ def main():
     ap.add_argument("--once", action="store_true", help="procesează coada o dată și iese")
     args = ap.parse_args()
     sb = client()
+    # shortcut: un singur worker; rândurile rămase `processing` (worker oprit la jumătate) se reiau. Cu mai mulți workeri, resetează doar rândurile vechi.
+    sb.table("clips").update({"status": "uploaded"}).eq("status", "processing").execute()
     print("worker pornit", flush=True)
     while True:
         try:
@@ -73,7 +75,7 @@ def main():
         except Exception:
             traceback.print_exc()  # rețea/DB căzute: reîncercăm la următorul tur
             n = 0
-        if args.once:
+        if args.once and not n:
             break
         if not n:
             time.sleep(3)
