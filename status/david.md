@@ -1,8 +1,8 @@
-# David · 12:32
+# David · 12:44
+- În lucru: K3. Am 17 clipuri reale din 5 zone, tăiate din TikTok-urile organizatorilor (local, `media-local/organizatori/`, momente din `analiza/`); lipsesc piesele reale
 - În lucru: nimic; la 18:00 D5 din nou pe datele finale (`prerandare.py`)
 - Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri); D7 (harta hook-ului în /studio)
 - Nou pe main: stilul „TikTok de festival” în motor, după cele 2 clipuri de referință ale organizatorilor (ritm rapid la început, text pe ecran, culori calde, zoom, -14 LUFS)
-- K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
 - De știut: montajul cere ffmpeg și Python 3.13; 3 reclame se randează în ~4 s pe laptop
@@ -11,3 +11,4 @@
 - De știut: contul echipei pentru /studio și /admin e la David în `.env` (PULSE_ECHIPA_EMAIL / PULSE_ECHIPA_PAROLA); cont nou în echipă = rând în `staff`
 - Pentru Marian: clipurile de test (K3) și filmarea de cameră de 2 min sunt în bucket-ul `media`, la `test-montaj/` (`camera_test_2min.mp4`)
 - De știut: în Supabase sunt și 6 clipuri de concert de TEST (D6), recunoscute pe „Piesă de test 120 BPM”
+- Pentru Marian: pe cele 17 clipuri reale ale organizatorilor analiza dă `energie` la toate (sunetul e muzica TikTok-ului, tare și constantă); montajul are acum rezervă: variantele A/B/C încep oricum cu clipuri diferite

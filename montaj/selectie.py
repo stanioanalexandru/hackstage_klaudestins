@@ -18,13 +18,13 @@ def pool(clipuri: list[dict]) -> list[dict]:
     return sorted(out, key=lambda m: -m["score"])
 
 
-def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list[dict]:
+def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=()) -> list[dict]:
     """`hook_clip`: id-ul clipului cerut ca început (jobs.hook_clip_id); altfel cel mai bun cu eticheta."""
     if not momente:
         raise ValueError("nu am niciun moment")
     din_clip = [m for m in momente if hook_clip is not None and m["cheie"][0] == hook_clip]
-    surse = din_clip or momente
-    hook = next((m for m in surse if m["emotion"] == emotie_hook), surse[0])
+    surse = din_clip or [m for m in momente if m["cheie"][0] not in evita] or momente   # alt început decât variantele dinainte
+    hook = next((m for m in surse if m["emotion"] == emotie_hook), None) or rezerva(surse, emotie_hook)
     ales = [hook]
     zone = {hook["clip"]["zone"]: {hook["cheie"][0]}}   # zonă → clipurile distincte folosite
     clipuri = {hook["cheie"][0]}
@@ -53,7 +53,29 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list
     while len(ales) < n:                        # prea puține momente: repetăm
         ales.append(baza[i % len(baza)])
         i += 1
-    return [hook] + ordoneaza(ales[1:])
+    rest = ordoneaza(ales[1:])
+    k = EMOTII_ORDINE.index(emotie_hook) if emotie_hook in EMOTII_ORDINE else 0
+    if k and len(rest) > 2:                     # mijlocul diferă de la o variantă la alta
+        mijloc, final = rest[:-1], rest[-1:]
+        k = k * max(1, len(mijloc) // 3) % len(mijloc)
+        rest = mijloc[k:] + mijloc[:k] + final
+    return [hook] + rest
+
+
+EMOTII_ORDINE = ["explozie", "energie", "atmosfera"]
+
+
+def rezerva(momente: list[dict], emotie: str) -> dict:
+    """Nu există niciun moment cu eticheta cerută: variantele trebuie să rămână diferite.
+
+    explozie → cel mai puternic moment; energie → cel mai bun dintr-un alt clip decât primul;
+    atmosfera → cel mai calm (scorul cel mai mic).
+    """
+    if emotie == "atmosfera":
+        return momente[-1]
+    if emotie == "energie":
+        return next((m for m in momente if m["cheie"][0] != momente[0]["cheie"][0]), momente[0])
+    return momente[0]
 
 
 def ordoneaza(rest: list[dict]) -> list[dict]:

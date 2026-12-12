@@ -29,9 +29,15 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     momente = selectie.pool(clipuri)
     info = {}
 
+    # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
+    alegeri, folosite = {}, []
+    for varianta, emotie in VARIANTE.items():
+        alegeri[varianta] = selectie.alege(momente, len(durate), emotie, hook_clip, evita=folosite)
+        folosite.append(alegeri[varianta][0]["cheie"][0])
+
     def una(varianta: str, emotie: str) -> dict:
         t0 = time.time()
-        alese = selectie.alege(momente, len(durate), emotie, hook_clip)
+        alese = alegeri[varianta]
         segmente, folosit = [], {}
         for m, d in zip(alese, durate):
             f = cale_clip(m["clip"])
@@ -77,15 +83,18 @@ def main():
     ap.add_argument("--out", default=str(RECLAME))
     ap.add_argument("--sponsor", default=None, help="PNG cu logo-ul sponsorului (D8): face aceleași reclame cu logo la final")
     ap.add_argument("--fara-stil", action="store_true", help="montajul vechi: fără zoom, culoare, text și -14 LUFS")
+    ap.add_argument("--momente", default=str(MOMENTE_JSON), help="alt momente.json (ex. media-local/organizatori/momente.json)")
     a = ap.parse_args()
 
-    clipuri = json.loads(MOMENTE_JSON.read_text())
+    f_momente = Path(a.momente)
+    clipuri = json.loads(f_momente.read_text())
     piese = json.loads(PIESE_JSON.read_text())
     piesa = next((p for p in piese if p["id"] == a.piesa), piese[0])
 
     sponsor = Path(a.sponsor) if a.sponsor else None
     extra = {"stil": None, "texte": None} if a.fara_stil else {}
-    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor, **extra):
+    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor,
+                       cale_clip=lambda c: f_momente.parent / c["file"], **extra):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")
         for s in r["segmente"]:
