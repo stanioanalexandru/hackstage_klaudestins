@@ -7,7 +7,8 @@ bruscă, calitatea imaginii și eticheta, medii din `clips.quality.sec`, scrise 
 - pentru A / B / C: cu ce moment începe varianta.
 Codul folosește răspunsurile: scoate momentele slabe, iar notele intră în scorul și intensitatea cu care montajul
 potrivește momentele pe piesă (`selectie.py`). Fiecare variantă își alege începutul doar dintre momentele cu eticheta
-ei (A explozie, B energie, C atmosferă, ca în PLAN.md); alegerea înlocuiește regula doar când AI-ul are un favorit clar.
+ei (A explozie, B energie, C atmosferă, ca în PLAN.md). Cu un favorit clar decide AI-ul; cu doi favoriți, AI-ul face
+scurta listă și câștigă cel cu cifrele mai potrivite variantei; altfel decide regula.
 Fără cheie sau dacă modelul nu răspunde: None, iar montajul merge pe regulile de dinainte. Răspunsurile stau în cache.
 
     .venv/bin/python judecator.py      # încercare pe momente inventate
@@ -29,10 +30,11 @@ URL = "https://openrouter.ai/api/alpha/decisions"
 CACHE = MEDIA / "cache" / "judecator"
 
 MAX_MOMENTE = 40       # câte momente îi arătăm (cele mai bune după scorul măsurat)
-MAX_INCEPUTURI = 12    # dintre câte alege începutul unei variante
+MAX_INCEPUTURI = 8     # dintre câte alege începutul unei variante (cel mult unul pe clip)
 SLAB = 0.3             # putere sub atât: momentul iese din reclame...
 MIN_RAMASE = 6         # ...cât timp rămân cel puțin atâtea
-FAVORIT = 1.5          # începutul ales de AI înlocuiește regula doar dacă e de 1,5 ori mai probabil decât al doilea
+FAVORIT = 1.5          # favorit clar: de 1,5 ori mai probabil decât al doilea -> decide AI-ul
+SCURTA_LISTA = 0.5     # altfel, dacă primii doi au împreună cel puțin atât, dintre ei câștigă cel cu cifrele mai potrivite
 MAX_SCOASE = 1 / 3     # AI-ul scoate cel mult o treime din momente
 PONDERE_AI = 0.5       # cât din scorul folosit la montaj vine de la AI (restul: scorul măsurat)
 
@@ -102,6 +104,18 @@ def _intreaba(state: dict, questions: dict, timeout: float = 30.0) -> dict | Non
     return ans
 
 
+def _potrivire_inceput(v: str, clip: dict, m: dict) -> float:
+    """Preselecția candidaților pentru începutul variantei, din cifre (AI-ul alege apoi dintre ei)."""
+    s = _medii(clip, m)
+    if not s or any(x is None for x in s.values()):
+        return m["score"]
+    if v == "A":
+        return s["rise"] + 0.5 * s["sound"] + 0.5 * s["motion"]
+    if v == "B":
+        return s["sound"] + s["motion"]
+    return s["image"] - s["motion"] - 0.5 * s["rise"]
+
+
 def _mmss(s: float) -> str:
     return f"{int(s // 60)}:{int(s % 60):02d}"
 
@@ -123,9 +137,23 @@ def judeca(clipuri: list[dict]) -> dict | None:
                        "criteria": ["weak: dull or messy, would make the ad look amateur", "strong: a viewer would keep watching"]}
         q["i_" + k] = {"type": "score", "instructions": f"Where in the ad does moment {k} belong?",
                        "criteria": ["a calm breathing shot between peaks", "a peak shot that belongs on the drop"]}
-    # începutul fiecărei variante: dintre momentele cu eticheta ei; cu mai puțin de 2, nu întrebăm (decide regula)
+    # începutul fiecărei variante: dintre momentele cu eticheta ei; dacă eticheta are sub 3 momente (pragurile etichetelor
+    # sunt fixe, iar pe unele filmări aproape totul iese „energie”), dintre toate, preselectate după ce cere varianta.
+    # Cel mult un candidat pe clip, ca AI-ul să compare clipuri diferite, nu bucăți aproape identice din același clip.
+    surse = {}
     for v, emo in VARIANTE.items():
-        cand = [k for k, (c, m) in ids.items() if m["emotion"] == emo][:MAX_INCEPUTURI]
+        cu_eticheta = [k for k, (c, m) in ids.items() if m["emotion"] == emo]
+        pool = cu_eticheta if len(cu_eticheta) >= 3 else list(ids)
+        surse[v] = "label" if pool is cu_eticheta else "numbers"
+        pool = sorted(pool, key=lambda k: -_potrivire_inceput(v, *ids[k]))
+        cand, clipuri_vazute = [], set()
+        for k in pool:
+            cid = ids[k][0].get("id") or ids[k][0]["file"]
+            if cid not in clipuri_vazute:
+                cand.append(k)
+                clipuri_vazute.add(cid)
+            if len(cand) == MAX_INCEPUTURI:
+                break
         if len(cand) >= 2:
             q["hook_" + v] = {"type": "choice", "instructions": INCEPUT[v],
                               "criteria": {k: f"{k} is the best opening" for k in cand}}
@@ -165,25 +193,36 @@ def judeca(clipuri: list[dict]) -> dict | None:
         return (p[0] / max(p[1], 1e-6)) if len(p) >= 2 else 0.0
     for v in sorted(INCEPUT, key=lambda v: -avans(v)):
         a = ans.get("hook_" + v) or {}
-        k = a.get("choice")
-        conf = ((a.get("probabilities") or {}).get(k)) or 0
         if not a:
-            plan_v[v] = {"by": "rule", "why": "Fewer than 2 moments with this label, so the usual rule picked the opening."}
+            plan_v[v] = {"by": "rule", "why": "Fewer than 2 candidates, so the usual rule picked the opening."}
             continue
-        if k not in ids or k in scoase or avans(v) < FAVORIT or k in luate:
+        prob = a.get("probabilities") or {}
+        top = [k for k, _ in sorted(prob.items(), key=lambda kv: -kv[1]) if k in ids and k not in scoase and k not in luate]
+        if not top:
+            plan_v[v] = {"by": "rule", "why": "The AI's picks were already used, so the usual rule picked the opening."}
+            continue
+        if avans(v) >= FAVORIT and top[0] == a.get("choice"):
+            k, cum = top[0], "clear favourite"
+        elif len(top) >= 2 and prob[top[0]] + prob[top[1]] >= SCURTA_LISTA:
+            k = max(top[:2], key=lambda k: _potrivire_inceput(v, *ids[k]))
+            cum = "shortlist of 2, the numbers broke the tie"
+        else:
             plan_v[v] = {"by": "rule", "why": "The AI had no clear favourite, so the usual rule picked the opening."}
             continue
+        conf = prob.get(k) or 0
         c, m = ids[k]
         luate.add(k)
         hooks[v] = (c.get("id") or c["file"], c["moments"].index(m))
         s = _medii(c, m) or {}
         detalii = ", ".join(f"{n} {s[x]:.2f}" for n, x in (("sound", "sound"), ("crowd motion", "motion"),
                                                          ("sudden rise", "rise")) if s.get(x) is not None)
+        nota = ("" if surse.get(v) == "label" else
+                f" Fewer than 3 moments were labelled {EMO[VARIANTE[v]].split(' (')[0]}, so the AI chose from all of them"
+                f" by the numbers.")
         plan_v[v] = {"by": "ai", "confidence": round(conf, 2), "lead": round(avans(v), 1),
                      "why": (f"Opens on the {ZONE.get(c.get('zone'), c.get('zone'))} at {_mmss(m['start_s'])}"
                              f" ({m['emotion'] and EMO.get(m['emotion'], m['emotion']).split(' (')[0]}"
-                             f"{', ' + detalii if detalii else ''}). The AI's pick out of {len(a.get('probabilities') or {})}"
-                             f" {m['emotion'] and EMO.get(m['emotion'], m['emotion']).split(' (')[0]} moments.")}
+                             f"{', ' + detalii if detalii else ''}). AI pick out of {len(prob)} candidates ({cum}).{nota}")}
 
     plan = {
         "model": MODEL, "cost_usd": ans.get("_cost"),
