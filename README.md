@@ -9,9 +9,6 @@ https://github.com/user-attachments/assets/cfc3642d-035a-4932-bd3e-f7aca6ef349a
 La un festival, zeci de mii de oameni filmează cele mai bune momente: drop-ul, mulțimea care sare, apusul de pe plajă. Aproape toate clipurile rămân în galeria telefonului. În același timp, festivalul plătește o agenție să facă reclame din câteva camere și apoi plătește campanii ghicind care început o să oprească scroll-ul.
 
 PULSE adună filmările publicului și ale festivalului, găsește momentele cu cea mai multă energie și le montează automat în reclame verticale de 15 secunde, tăiate pe beat. Reclamele sunt testate pe oameni reali înainte ca festivalul să plătească pentru ele.
-
-Echipa: **Alex** (aplicația, clasamentul, pitch-ul), **David** (montajul reclamelor), **Marian** (analiza clipurilor și platforma).
-
 ---
 
 ## Pe scurt
