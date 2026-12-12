@@ -17,7 +17,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  if (loading) return <main>Se încarcă…</main>
+  if (loading) return <div className="pl ps-login"><p className="ps-login-sub">Loading…</p></div>
   if (!session) return <Login />
   return <StaffShell onSignOut={() => supabase.auth.signOut()}>{children}</StaffShell>
 }

@@ -1,23 +1,38 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap');
 
-/* Kitul vizual PULSE (Magenta): trei culori, două fonturi. Comun pentru feed, /urca și /clasament.
-   Noapte = fundal (~70% din ecran). Hârtie = text și locul 1. Magenta = acțiunea principală, votul, scorul.
-   Nu există o a patra culoare: restul sunt transparențe ale celor trei. */
+/* PULSE visual kit: Nibiru Glass. Shared by every page (public app and crew tools).
+   Night = background. Paper = text and 1st place. Magenta = the one action colour (vote, upload, approve) and "explosion".
+   Violet = "energy" and the planet rim. Sea = success and "atmosphere". Everything else is a transparency of these.
+   Dark text on magenta / violet / sea: white text on them fails 4.5:1. */
 
 .pl {
-  --night: #15101a;
+  --night: #0e0a16;
+  --night-2: #171025;
   --paper: #f7f1f4;
   --accent: #ff2e7e;
-  --on-accent: #15101a;
+  --violet: #a78bff;
+  --sea: #5ee6d0;
+  --on-accent: #0e0a16;
 
-  --muted: rgba(247, 241, 244, 0.66);
-  --faint: rgba(247, 241, 244, 0.4);
-  --line: rgba(247, 241, 244, 0.12);
-  --surface: rgba(247, 241, 244, 0.05);
-  --surface-2: rgba(247, 241, 244, 0.09);
-  --glass: rgba(21, 16, 26, 0.55);
-  --accent-soft: rgba(255, 46, 126, 0.16);
+  /* one colour per emotion, used the same way everywhere */
+  --emo-explozie: var(--accent);
+  --emo-energie: var(--violet);
+  --emo-atmosfera: var(--sea);
+
+  --muted: rgba(247, 241, 244, 0.78);
+  --faint: rgba(247, 241, 244, 0.62);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-top: rgba(255, 255, 255, 0.34);
+  --surface: rgba(255, 255, 255, 0.07);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-solid: rgba(23, 16, 37, 0.9);
+  --accent-soft: rgba(255, 46, 126, 0.14);
+  --accent-line: rgba(255, 46, 126, 0.55);
+  --sea-soft: rgba(94, 230, 208, 0.14);
+  --violet-soft: rgba(167, 139, 255, 0.16);
   --tabbar-h: 64px;
+  --radius: 22px;
 
   --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
   --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -28,166 +43,208 @@
 }
 .pl h1, .pl h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.015em; line-height: 1.1; }
 .pl ::selection { background: var(--accent); color: var(--on-accent); }
+.pl :focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
 
 .pl-icon { display: inline-block; flex: none; vertical-align: -0.2em; }
 
-/* Logo: PULSE + punct magenta care bate ca o inimă. */
+/* Glass panel: translucent fill, 1px line, brighter top edge, 24px blur. Never put glass text on glass. */
+.pl-glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-top-color: var(--line-top);
+  border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+/* Logo: PULSE + a magenta dot that beats like a heart. */
 .pl-logo { font-family: var(--display); font-weight: 800; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.12em; }
-.pl-logo-dot { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--accent); animation: pl-beat 1.2s ease-in-out infinite; }
+.pl-logo-dot { width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pl-beat 1.2s ease-in-out infinite; }
 @keyframes pl-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.45); } 30% { transform: scale(1); } 45% { transform: scale(1.25); } }
 
-/* Fundal animat. Doar transform și opacity, ca să meargă fluid și pe telefoane mai vechi. */
+/* Backdrop: night sky with stars and the planet (Nibiru) rising on the horizon. transform/opacity only. */
 .pl-bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background-color: var(--night);
 }
-.pl-bg::after {
-  /* granulație fină, ca pe un afiș tipărit */
-  content: ''; position: absolute; inset: -50%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.97 0 0 0 0 0.95 0 0 0 0 0.96 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.07;
+.pl-stars {
+  position: absolute; inset: 0 0 35% 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(247, 241, 244, 0.7), transparent),
+    radial-gradient(1px 1px at 28% 62%, rgba(247, 241, 244, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 44% 30%, rgba(247, 241, 244, 0.8), transparent),
+    radial-gradient(1px 1px at 63% 12%, rgba(247, 241, 244, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 78% 46%, rgba(247, 241, 244, 0.65), transparent),
+    radial-gradient(1px 1px at 90% 22%, rgba(247, 241, 244, 0.5), transparent),
+    radial-gradient(1px 1px at 6% 74%, rgba(247, 241, 244, 0.4), transparent),
+    radial-gradient(1px 1px at 55% 80%, rgba(247, 241, 244, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 36% 8%, rgba(247, 241, 244, 0.6), transparent),
+    radial-gradient(1px 1px at 84% 70%, rgba(247, 241, 244, 0.45), transparent);
+  animation: pl-twinkle 6s ease-in-out infinite alternate;
 }
-.pl-glow { position: absolute; border-radius: 50%; will-change: transform; }
-.pl-glow-a {
-  width: 120vmax; height: 120vmax; top: -60vmax; right: -55vmax;
-  background: radial-gradient(closest-side, rgba(255, 46, 126, 0.42), rgba(255, 46, 126, 0.12) 45%, transparent 72%);
-  animation: pl-drift-a 26s ease-in-out infinite alternate;
+@keyframes pl-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+.pl-planet {
+  position: absolute; left: 50%; top: 78vh; width: 240vmax; height: 240vmax; margin-left: -120vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 0%, #2a1a44, var(--night-2) 14%, var(--night) 30%);
+  box-shadow: 0 -1px 0 var(--violet), 0 -18px 50px -10px rgba(167, 139, 255, 0.55), 0 -60px 140px -30px rgba(255, 46, 126, 0.35);
+  animation: pl-rise 18s ease-in-out infinite alternate;
 }
-.pl-glow-b {
-  width: 95vmax; height: 95vmax; bottom: -55vmax; left: -45vmax;
-  background: radial-gradient(closest-side, rgba(255, 46, 126, 0.22), rgba(247, 241, 244, 0.05) 50%, transparent 72%);
-  animation: pl-drift-b 34s ease-in-out infinite alternate;
+.pl-orbit {
+  position: absolute; left: 50%; top: calc(78vh - 60px); width: 150vmax; height: 220px; margin-left: -75vmax;
+  border-radius: 50%; border: 1px solid rgba(247, 241, 244, 0.1); transform: rotate(-6deg);
 }
-@keyframes pl-drift-a { to { transform: translate(-18vmax, 22vmax) scale(1.15); } }
-@keyframes pl-drift-b { to { transform: translate(22vmax, -16vmax) scale(0.9); } }
-
-.pl-ring {
-  position: absolute; left: 50%; top: 58%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin;
-  border-radius: 50%; border: 1px solid rgba(255, 46, 126, 0.55);
-  opacity: 0; transform: scale(0.15);
-  animation: pl-ring 7.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-}
-.pl-ring:nth-of-type(4) { animation-delay: 2.5s; }
-.pl-ring:nth-of-type(5) { animation-delay: 5s; }
-@keyframes pl-ring {
-  0% { opacity: 0; transform: scale(0.15); }
-  12% { opacity: 0.55; }
-  100% { opacity: 0; transform: scale(2.2); }
-}
+@keyframes pl-rise { to { transform: translateY(-3vh); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-glow, .pl-ring, .pl-logo-dot { animation: none; }
-  .pl-ring { opacity: 0.15; transform: scale(1); }
+  .pl-stars, .pl-planet, .pl-logo-dot { animation: none; }
 }
 
-/* Câmpuri și butoane comune pentru paginile cu formular. */
-.pl input:not([type='checkbox']):not([type='file']) {
-  font-family: var(--body); background: var(--surface); border: 1px solid var(--line); color: var(--paper);
-  border-radius: 12px; padding: 0.8rem 0.9rem; outline: none; transition: border-color 0.15s, background 0.15s;
+/* Shared fields and buttons. Every control is at least 44px tall. */
+.pl input:not([type='checkbox']):not([type='file']):not([type='radio']),
+.pl textarea, .pl select {
+  font-family: var(--body); font-size: 16px; background: var(--surface-2); border: 1px solid var(--line); color: var(--paper);
+  border-radius: 14px; padding: 0.8rem 0.9rem; min-height: 48px; box-sizing: border-box; outline: none;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
-.pl input:not([type='checkbox']):not([type='file']):focus { border-color: var(--accent); background: var(--surface-2); }
+.pl input:not([type='checkbox']):not([type='file']):not([type='radio']):focus,
+.pl textarea:focus, .pl select:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(167, 139, 255, 0.35); }
 .pl input::placeholder { color: var(--faint); }
 
 .pl-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   font-family: var(--display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.01em;
-  padding: 1rem 1.2rem; border-radius: 14px; border: 0; cursor: pointer;
-  background: var(--accent); color: var(--on-accent);
-  transition: transform 0.12s, opacity 0.15s;
+  min-height: 52px; padding: 0.9rem 1.2rem; border-radius: 16px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); text-decoration: none;
+  box-shadow: 0 14px 30px -12px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.12s, opacity 0.15s, box-shadow 0.2s;
 }
 .pl-btn:active { transform: scale(0.98); }
-.pl-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
-.pl-btn-ghost { background: transparent; color: var(--paper); border: 1px solid var(--line); }
+.pl-btn:disabled { opacity: 0.4; cursor: default; transform: none; box-shadow: none; }
+.pl-btn-ghost {
+  background: var(--glass); color: var(--paper); border: 1px solid var(--line); box-shadow: none;
+  font-family: var(--body); font-weight: 800;
+}
+.pl-btn-ghost:hover { border-color: var(--line-top); }
+.pl-btn-paper { background: var(--paper); color: var(--night); box-shadow: none; }
 
 .pl-chip {
   font-family: var(--body); font-weight: 600; font-size: 0.9rem;
-  padding: 0.55rem 0.95rem; border-radius: 999px; cursor: pointer;
-  background: var(--surface); border: 1px solid var(--line); color: var(--paper);
+  min-height: 44px; padding: 0.55rem 1rem; border-radius: 999px; cursor: pointer;
+  background: var(--glass); border: 1px solid var(--line); color: var(--paper);
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.pl-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.pl-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
+
+/* Emotion tag: same colour per emotion everywhere. */
+.pl-emo {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); white-space: nowrap;
+}
+.pl-emo-explozie { background: var(--emo-explozie); }
+.pl-emo-energie { background: var(--emo-energie); }
+.pl-emo-atmosfera { background: var(--emo-atmosfera); }
 
 .pl-eyebrow { font-family: var(--display); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
-.pl-test { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--faint); color: var(--muted); white-space: nowrap; }
-.pl .err { color: var(--accent); font-weight: 600; }
+.pl-test { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--faint); color: var(--muted); white-space: nowrap; }
+.pl .err { color: #ff7aa8; font-weight: 600; }
 
-/* Bara de jos (aplicația publicului). Acoperă bara veche din App.tsx până o scoate Marian. */
+/* Live dot (votes, ranking). */
+.pl-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 7px 11px; border-radius: 999px; }
+.pl-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+/* Toast: short confirmation, paper on night, stays ~4s (see Toast in ui.tsx). */
+.pl-toast {
+  position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); z-index: 60;
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  background: var(--paper); color: var(--night); font-weight: 800; font-size: 14px; white-space: nowrap;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%); animation: pl-toast-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pl-toast .pl-icon { color: var(--accent); }
+@keyframes pl-toast-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* Bottom sheet (festival code, etc.). */
+.pl-scrim { position: fixed; inset: 0; z-index: 70; background: rgba(14, 10, 22, 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.pl-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; max-width: 30rem; margin: 0 auto;
+  padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0; background: var(--glass-solid); border-top: 1px solid var(--line-top);
+  -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
+  display: flex; flex-direction: column; gap: 16px;
+  animation: pl-sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pl-sheet-grip { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
+@keyframes pl-sheet-in { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-toast, .pl-sheet { animation: none; } }
+
+/* Square icon button (close, mute). */
+.pl-iconbtn {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  border-radius: 14px; border: 0; background: var(--surface-2); color: var(--paper); cursor: pointer;
+}
+
+/* Public app bottom bar: floating glass. */
 .pl-tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(21, 16, 26, 0.94);
-  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
-  border-top: 1px solid var(--line);
+  position: fixed; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40;
+  max-width: 30rem; margin: 0 auto;
 }
 .pl-tabbar-in {
-  height: var(--tabbar-h); max-width: 30rem; margin: 0 auto;
-  display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch;
+  height: var(--tabbar-h); padding: 0 6px;
+  display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
 }
 .pl-tab {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 50px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
   color: var(--faint); text-decoration: none;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
-  -webkit-tap-highlight-color: transparent; transition: color 0.2s;
+  font-size: 13px; font-weight: 800;
+  -webkit-tap-highlight-color: transparent; transition: color 0.2s, background 0.2s;
 }
-.pl-tab::before {
-  content: ''; position: absolute; top: -1px; left: 50%; width: 26px; height: 3px; margin-left: -13px;
-  border-radius: 0 0 3px 3px; background: var(--accent);
-  transform: scaleX(0); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.pl-tab.is-on { color: var(--paper); }
-.pl-tab.is-on::before { transform: scaleX(1); box-shadow: 0 0 14px 1px rgba(255, 46, 126, 0.7); }
-.pl-tab-icon { display: grid; place-items: center; height: 32px; transition: transform 0.15s; }
+.pl-tab.is-on { color: var(--paper); background: var(--surface-2); }
+.pl-tab-icon { display: grid; place-items: center; transition: transform 0.15s; }
 .pl-tab:active .pl-tab-icon { transform: scale(0.9); }
-.pl-tab-primary { color: var(--paper); }
-.pl-tab-primary::before { display: none; }
-.pl-tab-primary .pl-tab-icon {
-  width: 48px; height: 32px; border-radius: 12px;
-  background: var(--accent); color: var(--on-accent);
-  box-shadow: 0 8px 22px -8px rgba(255, 46, 126, 0.9);
-}
-.pl-tab-primary .pl-tab-icon .pl-icon { stroke-width: 2.6; }
-.pl-tab-primary.is-on .pl-tab-icon { background: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
-.pl-tab-primary.is-on { color: var(--paper); }
+.pl-tab-primary { justify-self: center; width: 58px; height: 46px; padding: 0; border-radius: 15px; background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 24px -8px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.pl-tab-primary .pl-tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pl-tab-primary .pl-icon { stroke-width: 2.6; }
+.pl-tab-primary.is-on { background: var(--paper); color: var(--accent); }
 
-/* Paginile cu bara de jos: conținutul nu intră sub ea. */
-main.pl { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 2rem); }
+/* Pages with the bottom bar: content does not go under it. */
+main.pl { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 2.5rem); }
 
-/* Partea echipei: calmă, fără fundal animat, cu bara de unelte sus. */
-.ps-shell { min-height: 100vh; background: var(--night); }
-.pl-staffbar {
-  position: sticky; top: 0; z-index: 30;
-  background: rgba(21, 16, 26, 0.92);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
-}
+/* Crew side (/studio, /admin): same identity, calmer. Planet backdrop without motion, glass header. */
+.ps-shell { min-height: 100vh; position: relative; }
+.pl-staffbar { position: sticky; top: 0; z-index: 30; padding: 12px 16px 0; }
 .pl-staffbar-in {
-  max-width: 64rem; margin: 0 auto; padding: 10px 16px;
+  max-width: 76rem; margin: 0 auto; min-height: 56px; padding: 6px 10px 6px 18px; box-sizing: border-box;
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
 }
 .pl-staff-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--paper); text-decoration: none; }
-.pl-staff-brand .pl-logo { font-size: 17px; }
+.pl-staff-brand .pl-logo { font-size: 16px; }
 .pl-staff-badge {
   font-family: var(--display); font-weight: 700; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
   padding: 4px 8px; border-radius: 6px; background: var(--paper); color: var(--night);
 }
-.pl-staff-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.pl-staff-tabs { display: flex; gap: 4px; }
 .pl-staff-tab {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 7px 12px; border-radius: 9px; color: var(--muted); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px;
+  padding: 0 14px; border-radius: 12px; color: var(--muted); text-decoration: none;
   font-size: 14px; font-weight: 700; transition: background 0.15s, color 0.15s;
 }
 .pl-staff-tab:hover { color: var(--paper); }
-.pl-staff-tab.is-on { background: var(--accent); color: var(--on-accent); }
+.pl-staff-tab.is-on { background: var(--surface-2); color: var(--paper); font-weight: 800; }
 .pl-staff-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.pl-staff-link { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.pl-staff-link { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; min-height: 40px; }
 .pl-staff-link:hover { color: var(--paper); }
 .pl-staff-out {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px;
   background: transparent; border: 1px solid var(--line); color: var(--paper);
-  font: 600 13px var(--body); cursor: pointer;
+  font: 700 13px var(--body); cursor: pointer;
 }
-.pl-staff-out:hover { border-color: var(--faint); }
-.pl-staff-body { max-width: 64rem; margin: 0 auto; }
+.pl-staff-out:hover { border-color: var(--line-top); }
+.pl-staff-body { max-width: 76rem; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+.ps-shell .pl-planet, .ps-shell .pl-stars { animation: none; }
+.pl kbd { font-family: inherit; font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid currentColor; opacity: 0.7; }
 @media (max-width: 560px) {
   .pl-staff-link { display: none; }
   .pl-staff-out span { display: none; }
