@@ -12,6 +12,7 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python worker.py      # D3: ia job-urile din Supabase și scrie în `ads` (vezi --help)
 .venv/bin/python prerandare.py  # D5: planul B, reclamele finale în media-local/finale/ + timpi.md
 .venv/bin/python date_test.py --camera  # filmare de TEST de 2 min, 16:9 (pentru M4)
+.venv/bin/python reclame.py --sponsor logo.png   # D8: aceleași variante, cu logo-ul sponsorului la final
 ```
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.

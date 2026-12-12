@@ -1,6 +1,6 @@
 # David · 12:19
-- În lucru: P1, D8 variantă cu logo de sponsor
-- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale)
+- În lucru: P1, D6 recunoașterea piesei + montaj sincronizat din mai multe unghiuri
+- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor logo.png`)
 - K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)

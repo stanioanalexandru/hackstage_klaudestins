@@ -156,6 +156,22 @@ def main():
 
 
 
+def logo_test():
+    """Logo de sponsor de TEST (D8), un PNG transparent generat local."""
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGBA", (600, 220), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 599, 219], 40, fill=(255, 196, 0, 255))
+    f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Black.ttf", 92)
+    w = d.textlength("SPONSOR", font=f)
+    d.text(((600 - w) / 2, 50), "SPONSOR", font=f, fill=(20, 20, 30, 255))
+    out = MOMENTE_JSON.parent.parent / "sponsor" / "logo_test.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    print("logo de test:", out)
+    return out
+
+
 def camera(durata: int = 120):
     """Filmare lungă de TEST „de pe camera festivalului”: 16:9, 2 min, clipurile de test unul după altul."""
     lista = MOMENTE_JSON.parent / "_lista.txt"
@@ -176,4 +192,9 @@ def camera(durata: int = 120):
 
 if __name__ == "__main__":
     import sys
-    camera() if "--camera" in sys.argv else main()
+    if "--camera" in sys.argv:
+        camera()
+    elif "--logo" in sys.argv:
+        logo_test()
+    else:
+        main()
