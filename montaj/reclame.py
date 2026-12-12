@@ -15,7 +15,7 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 
 
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
-              cale_clip=lambda c: CLIPURI / c["file"]) -> list[dict]:
+              cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
@@ -28,7 +28,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     rezultate = []
     for varianta, emotie in VARIANTE.items():
         t0 = time.time()
-        alese = selectie.alege(momente, len(durate), emotie)
+        alese = selectie.alege(momente, len(durate), emotie, hook_clip)
         segmente = []
         for m, d in zip(alese, durate):
             f = cale_clip(m["clip"])

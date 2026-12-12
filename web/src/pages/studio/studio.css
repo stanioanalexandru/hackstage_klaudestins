@@ -1,0 +1,41 @@
+/* Studio PULSE · toate clasele încep cu ps- */
+
+.ps-root { max-width: 64rem; padding-top: 1.5rem; }
+.ps-title { margin: 0 0 0.25rem; letter-spacing: 0.02em; }
+.ps-sub { margin: 0 0 1.25rem; color: #a6a6b3; }
+.ps-muted { color: #8b8b98; font-size: 0.9em; }
+
+.ps-card { display: grid; gap: 1rem; padding: 1rem; background: #15151c; border: 1px solid #2a2a33; border-radius: 12px; }
+.ps-field { display: grid; gap: 0.35rem; }
+.ps-field > span { font-weight: 600; }
+.ps-field small { color: #8b8b98; }
+.ps-field select { font: inherit; padding: 0.6rem; border-radius: 6px; border: 1px solid #333; background: #1a1a22; color: inherit; max-width: 100%; }
+
+.ps-go { background: #ff3d7f; border-color: #ff3d7f; color: #fff; font-weight: 700; padding: 0.8rem; font-size: 1.05rem; }
+.ps-go:disabled { opacity: 0.6; cursor: default; }
+
+.ps-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1rem 0; }
+.ps-status p { flex-basis: 100%; margin: 0; }
+.ps-hint { color: #ffc861; }
+.ps-pill { padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: #2a2a33; }
+.ps-pill.ps-running, .ps-pill.ps-queued { background: #3a2f12; color: #ffc861; }
+.ps-pill.ps-done { background: #10331f; color: #5be38f; }
+.ps-pill.ps-failed { background: #3a1414; color: #ff6b6b; }
+
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.ps-ad { margin: 0; background: #15151c; border: 1px solid #2a2a33; border-radius: 12px; overflow: hidden; }
+.ps-ad video { display: block; width: 100%; aspect-ratio: 9 / 16; background: #000; object-fit: cover; }
+.ps-ad figcaption { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: baseline; padding: 0.7rem 0.8rem; }
+.ps-ad a { color: #ff7aa6; margin-left: auto; }
+.ps-test { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: #2a2a33; color: #ffc861; }
+.ps-note { margin-top: 0.75rem; }
+
+.ps-recent { margin-top: 2rem; }
+.ps-recent h2 { font-size: 1rem; color: #a6a6b3; }
+.ps-recent ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+.ps-recent button { width: 100%; text-align: left; display: flex; align-items: center; gap: 0.5rem; }
+.ps-recent button.ps-active { border-color: #ff3d7f; }
+.ps-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #555; flex: none; }
+.ps-dot.ps-done { background: #5be38f; }
+.ps-dot.ps-failed { background: #ff6b6b; }
+.ps-dot.ps-queued, .ps-dot.ps-running { background: #ffc861; }

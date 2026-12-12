@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { castVote, hasVoted } from './api'
+import { castVote, hasVoted, logView } from './api'
 import type { FeedItem } from './types'
 
 const ZONE_LABEL: Record<string, string> = {
@@ -30,6 +30,23 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
     if (active) v.play().catch(() => {})
     else v.pause()
   }, [active])
+
+  // O afișare = cât timp a stat clipul activ; se scrie în feed_views când pleci de pe el.
+  useEffect(() => {
+    if (!active) return
+    const start = performance.now()
+    let sent = false
+    const flush = () => {
+      if (sent) return
+      sent = true
+      logView(item.id, item.item_type, performance.now() - start)
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [active, item.id, item.item_type])
 
   useEffect(() => {
     if (!toast) return
