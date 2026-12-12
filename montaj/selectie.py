@@ -18,10 +18,13 @@ def pool(clipuri: list[dict]) -> list[dict]:
     return sorted(out, key=lambda m: -m["score"])
 
 
-def alege(momente: list[dict], n: int, emotie_hook: str) -> list[dict]:
+def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None) -> list[dict]:
+    """`hook_clip`: id-ul clipului cerut ca început (jobs.hook_clip_id); altfel cel mai bun cu eticheta."""
     if not momente:
         raise ValueError("nu am niciun moment")
-    hook = next((m for m in momente if m["emotion"] == emotie_hook), momente[0])
+    din_clip = [m for m in momente if hook_clip is not None and m["cheie"][0] == hook_clip]
+    surse = din_clip or momente
+    hook = next((m for m in surse if m["emotion"] == emotie_hook), surse[0])
     ales = [hook]
     zone = {hook["clip"]["zone"]: 1}
     clipuri = {hook["cheie"][0]}
