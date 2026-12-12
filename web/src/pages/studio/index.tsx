@@ -281,7 +281,7 @@ export default function Studio() {
             !job && (
               <section className="pl-glass ps-empty">
                 <Icon name="film" size={28} />
-                <p><b>No ads yet.</b> Pick a track and press Generate 3 ads. The 3 variants appear here.</p>
+                <p><b>No ads yet.</b> Press Generate 3 ads. The 3 variants appear here.</p>
               </section>
             )
           )}
