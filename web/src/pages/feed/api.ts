@@ -94,9 +94,18 @@ export async function getFeed(): Promise<FeedItem[]> {
 
   if (items.length === 0) return MOCK_FEED
 
-  // Fixate primele, apoi cele mai noi.
-  items.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at))
-  return items
+  // Fixatele primele; apoi clipurile cele mai noi, cu o reclamă după fiecare 2 clipuri.
+  const newest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)
+  const pinned = items.filter((i) => i.pinned).sort(newest)
+  const clipList = items.filter((i) => !i.pinned && i.item_type === 'clip').sort(newest)
+  const adList = items.filter((i) => !i.pinned && i.item_type === 'ad').sort(newest)
+  const mixed: FeedItem[] = [...pinned]
+  while (clipList.length || adList.length) {
+    mixed.push(...clipList.splice(0, 2))
+    const ad = adList.shift()
+    if (ad) mixed.push(ad)
+  }
+  return mixed
 }
 
 function readVotes(): Record<string, true> {

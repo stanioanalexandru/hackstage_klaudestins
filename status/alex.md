@@ -1,6 +1,6 @@
-# Alex · 12:25
-- În lucru: ecranul de după upload din /urca (energia și momentul clipului urcat)
-- Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament, README (Art. 5.2), pitch/ (slide-uri + script, fără QR)
+# Alex · 12:32
+- În lucru: îmbunătățiri de cod (P0 gata)
+- Gata, pe main: A1, A2, A3, A4, ecranul de după upload (energie + moment), /clasament?ecran=1 pentru proiector, README, pitch/ fără QR
 - Blocat: nimic
 - Am nevoie de la: nimic acum
 - De știut: funcția nouă `clip_progress(clip_id)` (migrarea 20261212_1219) e rulată: arată doar status, e_score, moments, approved pentru un id
