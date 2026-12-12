@@ -10,6 +10,3 @@ input, button { font: inherit; padding: 0.6rem; border-radius: 6px; border: 1px 
 button { cursor: pointer; }
 form { display: grid; gap: 0.6rem; }
 .err { color: #ff6b6b; }
-.nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; background: #15151c; border-top: 1px solid #2a2a33; padding: 0.8rem 0; }
-.nav a { color: #aaa; text-decoration: none; }
-.nav a.active { color: #fff; font-weight: 600; }

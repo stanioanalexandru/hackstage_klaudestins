@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { Link, NavLink } from 'react-router-dom'
 import './theme.css'
 
 // Iconițe desenate (SVG), în culoarea textului. Fără emoji în aplicație.
 type IconName =
   | 'flame' | 'pin' | 'sound-off' | 'bolt' | 'ticket' | 'home' | 'eye'
   | 'check' | 'burst' | 'wave' | 'arrow-up-right' | 'arrow-left' | 'upload'
+  | 'play' | 'plus' | 'podium' | 'film' | 'shield' | 'logout'
 
 const PATHS: Record<IconName, ReactNode> = {
   flame: <path d="M12 2.5c.8 3.2 4.8 5.3 4.8 10a4.8 4.8 0 0 1-9.6 0c0-2 .9-3.4 2-4.5.1 1.8 1 2.8 2 2.8-.2-3 .2-5.6.8-8.3z" />,
@@ -25,6 +27,12 @@ const PATHS: Record<IconName, ReactNode> = {
   'arrow-up-right': <path d="M7 17 17 7M8.5 7H17v8.5" />,
   'arrow-left': <path d="M19 12H5M11 6l-6 6 6 6" />,
   upload: <path d="M12 15.5V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
+  play: <path d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.4-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  podium: <path d="M9 20V9.5h6V20M3.5 20v-6h5.5M15 20v-8h5.5v8M2.5 20h19M12 3.5v3" />,
+  film: <path d="M4 4.5h16v15H4zM8 4.5v15M16 4.5v15M4 9h4M4 15h4M16 9h4M16 15h4" />,
+  shield: <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6zM8.8 12l2.2 2.2 4.4-4.4" />,
+  logout: <path d="M14 4.5h4.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H14M10 16l4-4-4-4M14 12H3.5" />,
 }
 
 export function Icon({ name, size = 18, filled = false, className }: { name: IconName; size?: number; filled?: boolean; className?: string }) {
@@ -64,5 +72,71 @@ export function Logo({ className }: { className?: string }) {
     <span className={`pl-logo ${className ?? ''}`}>
       PULSE<i className="pl-logo-dot" />
     </span>
+  )
+}
+
+// Bara de jos a aplicației publicului. Urcă e acțiunea principală, deci stă la mijloc, în magenta.
+const TABS = [
+  { to: '/', label: 'Feed', icon: 'play' as const },
+  { to: '/urca', label: 'Urcă', icon: 'plus' as const, primary: true },
+  { to: '/clasament', label: 'Clasament', icon: 'podium' as const },
+]
+
+export function TabBar() {
+  return (
+    <nav className="pl pl-tabbar" aria-label="Navigare">
+      <div className="pl-tabbar-in">
+        {TABS.map((t) => (
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end
+            className={({ isActive }) => `pl-tab${t.primary ? ' pl-tab-primary' : ''}${isActive ? ' is-on' : ''}`}
+          >
+            <span className="pl-tab-icon">
+              <Icon name={t.icon} size={t.primary ? 20 : 22} filled={t.icon === 'play'} />
+            </span>
+            <span className="pl-tab-label">{t.label}</span>
+          </NavLink>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
+// Partea echipei (/studio, /admin): aceeași identitate, dar unealtă de lucru, nu aplicație de festival.
+// Fundal calm, fără animații, bară de sus cu cele două unelte și ieșirea.
+export function StaffShell({ children, onSignOut }: { children: ReactNode; onSignOut?: () => void }) {
+  return (
+    <div className="pl ps-shell">
+      <header className="pl-staffbar">
+        <div className="pl-staffbar-in">
+          <Link to="/studio" className="pl-staff-brand">
+            <Logo />
+            <span className="pl-staff-badge">Echipa</span>
+          </Link>
+          <nav className="pl-staff-tabs" aria-label="Unelte">
+            <NavLink to="/studio" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
+              <Icon name="film" size={16} /> Reclame
+            </NavLink>
+            <NavLink to="/admin" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
+              <Icon name="shield" size={16} /> Moderare
+            </NavLink>
+          </nav>
+          <div className="pl-staff-actions">
+            <a href="/" target="_blank" rel="noreferrer" className="pl-staff-link">
+              Aplicația publicului <Icon name="arrow-up-right" size={14} />
+            </a>
+            {onSignOut && (
+              <button className="pl-staff-out" onClick={onSignOut} aria-label="Ieșire">
+                <Icon name="logout" size={16} />
+                <span>Ieșire</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+      <div className="pl-staff-body">{children}</div>
+    </div>
   )
 }

@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getSavedCode, looksLikeCode, saveCode } from '../feed/api'
 import type { Zone } from '../feed/types'
-import { Backdrop, Icon, Logo } from '../feed/ui'
+import { Backdrop, Icon, Logo, TabBar } from '../feed/ui'
 import Progress from './Progress'
 import { MAX_BYTES, MAX_SECONDS, ZONES, normalizeHandle, readDuration, uploadClip, type UploadError } from './api'
 import './urca.css'
@@ -73,6 +73,7 @@ export default function Urca() {
     return (
       <main className="pl pu-root">
         <Backdrop />
+        <TabBar />
         <div className="pu-done">
           <div className="pu-done-icon"><Icon name="check" size={38} /></div>
           <h1>Clipul a ajuns la noi</h1>
@@ -88,6 +89,7 @@ export default function Urca() {
   return (
     <main className="pl pu-root">
       <Backdrop />
+      <TabBar />
       <div className="pu-top">
         <Logo />
       </div>

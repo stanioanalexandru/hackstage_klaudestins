@@ -52,6 +52,7 @@
 .pc-empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 .pc-updated { text-align: center; font-size: 0.75rem; color: var(--faint); margin-top: 1rem; }
 
+.pc-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; margin-top: 0.4rem; }
 .pc-tv { display: flex; justify-content: center; align-items: center; gap: 0.35rem; margin-top: 0.4rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
 .pc-tv:hover { color: var(--paper); }
 
@@ -107,4 +108,56 @@
   .pe-place { font-size: 22px; }
   .pe-name strong { font-size: 16px; }
   .pe-score { font-size: 28px; }
+}
+
+/* A8 · testul A/B/C (AbTest.tsx) · clase ab- */
+.ab-picker { display: flex; gap: 6px; overflow-x: auto; margin: -0.3rem 0 0.8rem; padding-bottom: 2px; scrollbar-width: none; }
+.ab-picker button {
+  flex: none; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  font-family: var(--body); font-weight: 600; font-size: 0.78rem; padding: 0.4rem 0.8rem; cursor: pointer;
+}
+.ab-picker button.is-on { border-color: var(--accent); color: var(--paper); background: var(--accent-soft); }
+
+.ab {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 1.1rem 1rem 1rem; margin-bottom: 1.1rem;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.ab .pl-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ab-title { font-size: 1.35rem; margin: 0.5rem 0 0.3rem; }
+.ab-sub { margin: 0 0 0.9rem; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+.ab-arms { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.ab-arm { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: 0.75rem; align-items: center; padding: 0.55rem 0.7rem; border-radius: 16px; border: 1px solid transparent; transition: background 0.4s, border-color 0.4s; }
+.ab-arm.is-lead { background: var(--paper); color: var(--night); border-color: var(--paper); }
+.ab-letter { font-family: var(--display); font-weight: 800; font-size: 1.6rem; text-align: center; }
+.ab-mid { min-width: 0; display: grid; gap: 0.3rem; }
+.ab-label { font-size: 0.82rem; font-weight: 600; }
+.ab-track { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.ab-track span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ab-meta { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ab-p { font-family: var(--display); font-weight: 800; font-size: 1.3rem; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 3.2rem; text-align: right; }
+.ab-arm.is-lead .ab-meta { color: rgba(21, 16, 26, 0.65); }
+.ab-arm.is-lead .ab-track { background: rgba(21, 16, 26, 0.12); }
+.ab-how { margin: 0.9rem 0 0; color: var(--faint); font-size: 0.72rem; line-height: 1.5; }
+
+/* pe ecranul mare */
+.ab-big { padding: 28px 28px 24px; border-radius: 26px; margin: 0; }
+.ab-big .pl-eyebrow { font-size: 14px; }
+.ab-big .ab-title { font-size: 40px; margin: 14px 0 8px; letter-spacing: -0.02em; }
+.ab-big .ab-sub { font-size: 18px; margin-bottom: 22px; }
+.ab-big .ab-arms { gap: 12px; }
+.ab-big .ab-arm { grid-template-columns: 64px 1fr auto; gap: 20px; padding: 14px 20px; border-radius: 20px; }
+.ab-big .ab-letter { font-size: 44px; }
+.ab-big .ab-label { font-size: 20px; }
+.ab-big .ab-track { height: 12px; border-radius: 6px; }
+.ab-big .ab-meta { font-size: 15px; }
+.ab-big .ab-p { font-size: 46px; min-width: 130px; letter-spacing: -0.03em; }
+.ab-big .ab-arm.is-lead { box-shadow: 0 0 60px rgba(255, 46, 126, 0.35); }
+@media (max-width: 1000px) {
+  .ab-big { padding: 18px; }
+  .ab-big .ab-title { font-size: 24px; }
+  .ab-big .ab-sub { font-size: 14px; }
+  .ab-big .ab-arm { grid-template-columns: 40px 1fr auto; gap: 12px; padding: 10px 12px; }
+  .ab-big .ab-letter { font-size: 28px; }
+  .ab-big .ab-label { font-size: 14px; }
+  .ab-big .ab-p { font-size: 28px; min-width: 70px; }
 }

@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase'
+import { thompsonOrder, type ArmStats } from './bandit'
 import { MOCK_FEED } from './mock'
 import type { FeedItem, ItemType, VoteResult } from './types'
 
@@ -49,6 +50,7 @@ interface ClipRow {
 
 interface AdRow {
   id: string
+  job_id: string | null
   file_url: string | null
   thumb_url: string | null
   variant: FeedItem['variant']
@@ -59,7 +61,7 @@ interface AdRow {
 
 export async function getFeed(): Promise<FeedItem[]> {
   // RLS lasă publicul să vadă doar clipurile aprobate, neascunse și `ready`.
-  const [clips, ads] = await Promise.all([
+  const [clips, ads, stats] = await Promise.all([
     supabase
       .from('clips')
       .select('id, proxy_url, thumb_url, handle, zone, e_score, pinned, is_test, created_at')
@@ -71,10 +73,12 @@ export async function getFeed(): Promise<FeedItem[]> {
       .limit(100),
     supabase
       .from('ads')
-      .select('id, file_url, thumb_url, variant, hook_emotion, is_test, created_at')
+      .select('id, job_id, file_url, thumb_url, variant, hook_emotion, is_test, created_at')
       .not('file_url', 'is', null)
       .order('created_at', { ascending: false })
       .limit(30),
+    // Afișările și voturile fiecărei reclame, pentru Thompson sampling. Dacă nu vin, ordinea rămâne la întâmplare.
+    supabase.from('ad_scores').select('id, views, hooked_views, votes_festival, votes_home'),
   ])
 
   if (clips.error && ads.error) return MOCK_FEED
@@ -98,7 +102,13 @@ export async function getFeed(): Promise<FeedItem[]> {
   const newest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)
   const pinned = items.filter((i) => i.pinned).sort(newest)
   const clipList = items.filter((i) => !i.pinned && i.item_type === 'clip').sort(newest)
-  const adList = items.filter((i) => !i.pinned && i.item_type === 'ad').sort(newest)
+  const jobOf = new Map(((ads.data ?? []) as AdRow[]).map((a) => [a.id, a.job_id ?? a.id]))
+  const statsOf = new Map(((stats.data ?? []) as ({ id: string } & ArmStats)[]).map((r) => [r.id, r]))
+  const adList = orderAds(
+    items.filter((i) => !i.pinned && i.item_type === 'ad').sort(newest),
+    (id) => jobOf.get(id) ?? id,
+    (id) => statsOf.get(id),
+  )
   const mixed: FeedItem[] = [...pinned]
   while (clipList.length || adList.length) {
     mixed.push(...clipList.splice(0, 2))
@@ -106,6 +116,36 @@ export async function getFeed(): Promise<FeedItem[]> {
     if (ad) mixed.push(ad)
   }
   return mixed
+}
+
+const NO_STATS: ArmStats = { views: 0, hooked_views: 0, votes_festival: 0, votes_home: 0 }
+const num = (x: unknown) => Number(x) || 0
+
+/** A8: variantele aceluiași job sunt puse în ordinea dată de o tragere Thompson. Cea care iese prima ajunge
+ *  în primul loc de reclamă, unde o văd cei mai mulți; celelalte vin mai jos în feed, deci primesc și ele afișări.
+ *  Job-urile cele mai noi primele; din fiecare job, întâi câștigătoarele tragerii, apoi locurile 2, apoi 3. */
+export function orderAds<T extends { id: string }>(
+  adsNewestFirst: T[],
+  jobOf: (id: string) => string,
+  statsOf: (id: string) => Partial<ArmStats> | undefined,
+): T[] {
+  const jobs = new Map<string, T[]>()
+  for (const ad of adsNewestFirst) {
+    const j = jobOf(ad.id)
+    jobs.set(j, [...(jobs.get(j) ?? []), ad])
+  }
+  const ranked = [...jobs.values()].map((group) => {
+    const arms = group.map((ad) => {
+      const s = statsOf(ad.id) ?? NO_STATS
+      return { views: num(s.views), hooked_views: num(s.hooked_views), votes_festival: num(s.votes_festival), votes_home: num(s.votes_home) }
+    })
+    return thompsonOrder(arms).map((i) => group[i])
+  })
+  const out: T[] = []
+  for (let rank = 0; ranked.some((g) => g.length > rank); rank++) {
+    for (const g of ranked) if (g[rank]) out.push(g[rank])
+  }
+  return out
 }
 
 function readVotes(): Record<string, true> {

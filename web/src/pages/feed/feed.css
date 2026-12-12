@@ -2,8 +2,8 @@
 
 .pf-root {
   position: fixed;
-  /* lasă loc pentru bara de navigare din App.tsx (.nav, fixată jos) */
-  inset: 0 0 calc(50px + env(safe-area-inset-bottom)) 0;
+  /* lasă loc pentru bara de jos (TabBar din ui.tsx) */
+  inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
   background: var(--night);
   overflow: hidden;
 }
