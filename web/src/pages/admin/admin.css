@@ -7,6 +7,7 @@
 .adm-card{display:flex;gap:12px;border:1px solid #8884;border-radius:12px;padding:10px;flex-wrap:wrap}
 .adm-media{width:120px;aspect-ratio:9/16;background:#000;border-radius:8px;overflow:hidden;flex:none;position:relative}
 .adm-media img,.adm-media video{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.adm-media video:fullscreen{object-fit:contain;background:#000}
 .adm-info{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}
 .adm-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .adm-badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#8884}
