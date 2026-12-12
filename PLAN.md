@@ -149,8 +149,8 @@ Marian pune totul în `supabase/` până la 13:00. Cine vrea să schimbe un câm
 | `codes` | Marian | doar funcțiile de mai jos | code, created\_at |
 | `clips` | `/urca`, analiza, `/admin` | toți | id, source, code (gol pentru camere), handle, zone, consent, raw\_path, proxy\_url, thumb\_url, duration\_s, e\_score, moments, song\_id și song\_offset\_s (P1, scrise de montaj), status, approved, hidden, pinned, is\_test, created\_at, quality (poarta de calitate, scrisă de analiza), batch\_id (lotul din `/admin/ads`) |
 | `songs` | David | `/studio`, montaj | id, title, artist, file\_name, chorus\_s, bpm |
-| `jobs` | `/studio`, montaj | montaj, `/studio` | id, song\_id, hook\_clip\_id (opțional), status, error, created\_at, batch\_id (opțional: job creat de analiza pentru un lot), plan (deciziile judecătorului AI pentru lot) |
-| `batches` | `/admin/ads`, analiza | `/admin/ads` | id, song\_id, zone, status, error, is\_test, created\_by, created\_at |
+| `jobs` | `/studio`, montaj | montaj, `/studio` | id, song\_id, hook\_clip\_id (opțional), status, error, created\_at, batch\_id (opțional: job creat de analiza pentru un lot), plan (deciziile judecătorului AI pentru lot; la toate job-urile `live_decision` și `variants.*.opening`: `live` / `scena`), ads\_count (1–3, implicit 3) |
+| `batches` | `/admin/ads`, analiza | `/admin/ads` | id, song\_id, zone, status, error, is\_test, created\_by, created\_at, ads\_count (1–3, implicit 3) |
 | `ads` | montaj, `/admin/ads` (approved) | feed, clasament, `/studio` | id, job\_id, variant, hook\_emotion, clip\_ids, file\_url, thumb\_url, is\_test, created\_at, approved (true pentru joburile din `/studio`; reclamele unui lot intră în feed doar după „Approve” în `/admin/ads`; publicul vede doar `approved`) |
 | `votes` | `cast_vote` | clasament | item\_id, item\_type, device\_id, is\_festival, created\_at; un vot pe dispozitiv pentru fiecare video |
 | `feed_views` | feed | clasament | item\_id, item\_type, device\_id, watch\_ms, hooked (≥ 3 s), created\_at |
