@@ -1,7 +1,7 @@
-# Marian · 12:05
-- În lucru: M1 schelet `web/`, M2 schema `supabase/`, M3 `analiza/` (în paralel)
-- Gata, pe main: schelet `web/` (M1, fără deploy încă)
-- Blocat: M2 așteaptă rularea SQL în Supabase; deploy Vercel
+# Marian · 12:20
+- În lucru: M3 `analiza/`; K1 deploy Vercel (îl face Marian din dashboard)
+- Gata, pe main: M1 schelet `web/` (fără deploy), M2 schema rulată în Supabase (tabele, bucket-uri `uploads`/`media`, `register_clip`, `cast_vote`, 50 coduri)
+- Blocat: nimic
 - Am nevoie de la: nimic deocamdată
 - De știut: stil = CSS simplu (fără Tailwind); fiecare pagină e `web/src/pages/<nume>/index.tsx` cu `export default`
 - De știut: clientul Supabase e în `web/src/lib/supabase.ts` (`import { supabase } from '../../lib/supabase'`)
