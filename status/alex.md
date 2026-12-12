@@ -1,8 +1,8 @@
-# Alex · 11:55
-- În lucru: A1, feed pe date inventate, gata pe branch (alex/feed), netestat încă pe telefon real
-- Gata, pe main: .gitignore din root
+# Alex · 12:20
+- În lucru: A3 `/urca` pe date inventate (schema M2 e încă pe branch-ul lui Marian)
+- Gata, pe main: A1 feed (date de test, is_test), .gitignore din root
 - Blocat: nimic
-- Am nevoie de la: Marian, scheletul web/ (M1) pe main ca să leg feed-ul la ruta `/` și să-l testez pe telefon
-- De știut: feed-ul e în web/src/pages/feed/ (export default, CSS simplu cu prefix `pf-`, fără pachete noi)
-- De știut: datele sunt în api.ts (getFeed, castVote, getDeviceId); în A2 doar acest fișier trece pe Supabase
+- Am nevoie de la: Marian, schema M2 pe main (register_clip, cast_vote, bucket `uploads`) ca să trec feed-ul și /urca pe Supabase (A2, A3)
+- De știut: feed-ul e în web/src/pages/feed/; toate datele trec prin api.ts (getFeed, castVote, getDeviceId)
+- De știut: A1 testat în browser pe lățime de telefon, nu încă pe telefon real
 - De știut: am decis web (PWA), nu iOS nativ
