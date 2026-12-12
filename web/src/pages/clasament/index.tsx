@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 import './clasament.css'
 
@@ -51,6 +53,12 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
 }
 
 export default function Clasament() {
+  const [params] = useSearchParams()
+  if (params.has('ecran')) return <Ecran />
+  return <Lista />
+}
+
+function Lista() {
   const [tab, setTab] = useState<Tab>('clip')
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [error, setError] = useState(false)
@@ -104,6 +112,7 @@ export default function Clasament() {
       </ol>
 
       {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
+      <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector ↗</Link>
     </main>
   )
 }
