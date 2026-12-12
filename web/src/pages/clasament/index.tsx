@@ -53,13 +53,17 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
           {row.is_test && <span className="pl-test">test data</span>}
         </div>
         <div className="pc-bars">
-          <Bar label="Votes" value={row.v} hint="Votes: 60% festival, 40% home" />
+          {row.kind === 'clip' && <Bar label="Votes" value={row.v} hint="Votes: 60% festival, 40% home" />}
           {row.e !== null && <Bar label="Energy" value={row.e} hint="Energy from the analysis" />}
           <Bar label="Attention" value={row.r} hint="How often it is watched for at least 3 s" />
         </div>
         <div className="pc-votes">
-          <span><Icon name="ticket" size={13} /> {row.votes_festival} festival</span>
-          <span><Icon name="home" size={13} /> {row.votes_home} home</span>
+          {row.kind === 'clip' && (
+            <>
+              <span><Icon name="ticket" size={13} /> {row.votes_festival} festival</span>
+              <span><Icon name="home" size={13} /> {row.votes_home} home</span>
+            </>
+          )}
           <span><Icon name="eye" size={13} /> {row.views} views</span>
         </div>
       </div>
@@ -109,7 +113,9 @@ function Lista() {
     return () => clearInterval(t)
   }, [tab, load])
 
-  const total = shown?.reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
+  // Reclamele nu se votează: în tab-ul lor numărăm vizionările.
+  const total = shown?.reduce((s, r) => s + (tab === 'ad' ? r.views : r.votes_festival + r.votes_home), 0)
+  const unit = tab === 'ad' ? 'view' : 'vote'
   const anyTest = shown?.some((r) => r.is_test) ?? false
 
   // Tab-uri accesibile: săgețile stânga/dreapta mută selecția (WAI-ARIA tabs).
@@ -130,7 +136,7 @@ function Lista() {
       <header className="pc-header">
         <h1>Ranking</h1>
         <span className="pl-live pl-glass pc-live" aria-live="off">
-          Live{total !== undefined ? ` · ${total} ${total === 1 ? 'vote' : 'votes'}` : ''}
+          Live{total !== undefined ? ` · ${total} ${total === 1 ? unit : `${unit}s`}` : ''}
         </span>
       </header>
 
@@ -173,7 +179,7 @@ function Lista() {
 
         <p className="pc-note">
           {anyTest && 'Sample data · '}
-          {tab === 'clip' ? 'Clip score = 40% votes + 30% energy + 30% attention' : 'Ad score = 60% votes + 40% attention'}
+          {tab === 'clip' ? 'Clip score = 40% votes + 30% energy + 30% attention' : 'Ad score = attention (watched for at least 3 s). Ads are not voted on'}
           {updated && ` · updated ${updated.toLocaleTimeString('en-GB')}`}
         </p>
       </div>

@@ -124,17 +124,20 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
         )}
 
         <div className="pf-rail pl-glass" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={`pf-vote ${voted ? 'is-voted' : ''}`}
-            onClick={vote}
-            aria-label={voted ? 'Voted' : 'Vote'}
-            aria-pressed={voted}
-          >
-            <span className="pf-vote-icon"><Icon name="flame" size={27} filled /></span>
-            <span className="pf-vote-label" aria-hidden>{voted ? 'Voted' : 'Vote'}</span>
-          </button>
-          <span className="pf-rail-line" aria-hidden />
+          {/* Reclamele nu se votează: le testăm după cât timp sunt privite. */}
+          {!isAd && (
+            <button
+              type="button"
+              className={`pf-vote ${voted ? 'is-voted' : ''}`}
+              onClick={vote}
+              aria-label={voted ? 'Voted' : 'Vote'}
+              aria-pressed={voted}
+            >
+              <span className="pf-vote-icon"><Icon name="flame" size={27} filled /></span>
+              <span className="pf-vote-label" aria-hidden>{voted ? 'Voted' : 'Vote'}</span>
+            </button>
+          )}
+          {!isAd && <span className="pf-rail-line" aria-hidden />}
           <button
             type="button"
             className="pf-mute"
@@ -160,7 +163,7 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
                 {item.hook_emotion ? EMOTION_TITLE[item.hook_emotion] : item.variant ? `Variant ${item.variant}` : 'Ad'}
               </b>
               <p className="pf-ad-text">
-                Cut automatically from the crowd's clips. Vote for the opening you'd watch to the end.
+                Cut automatically from the crowd's clips. The opening people watch longest wins.
               </p>
               {item.variant && (
                 <div className="pf-variants" role="img" aria-label={`Variant ${item.variant} of 3`}>

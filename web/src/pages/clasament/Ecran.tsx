@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Backdrop, Icon, Logo } from '../feed/ui'
 import AbTest, { useCampaigns } from './AbTest'
-import { getAdRanking, getClipRanking, type ScoreRow } from './api'
+import { getClipRanking, type ScoreRow } from './api'
 
 // Clasamentul pentru proiector: /clasament?ecran=1. Rândurile își schimbă locul animat după fiecare vot.
 
@@ -82,10 +82,9 @@ function Board({ title, rows, bumped, limit }: { title: string; rows: ScoreRow[]
 
 export default function Ecran() {
   const clips = useRanking(getClipRanking)
-  const ads = useRanking(getAdRanking)
   const campaigns = useCampaigns(REFRESH_MS)
   const latest = campaigns.data?.[0]
-  const totalVotes = [...clips.rows, ...ads.rows].reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
+  const totalVotes = clips.rows.reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
 
   return (
     <div className="pl pe-root">
@@ -102,7 +101,7 @@ export default function Ecran() {
         <Board title="Crowd clips" rows={clips.rows} bumped={clips.bumped} limit={6} />
         <section className="pe-ab pl-glass">
           <h2>Which ad opening wins?</h2>
-          {latest ? <AbTest campaign={latest} big /> : <p className="pe-empty">Collecting votes…</p>}
+          {latest ? <AbTest campaign={latest} big /> : <p className="pe-empty">Collecting views…</p>}
         </section>
       </div>
     </div>

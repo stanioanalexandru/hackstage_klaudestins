@@ -1,7 +1,7 @@
 // A8: Thompson sampling pe variantele unei reclame (A, B, C ale aceluiași job).
 //
 // Fiecare variantă e o „monedă” cu o șansă necunoscută de a ține omul. Ce știm despre șansa ei e o distribuție Beta:
-//   succese = afișări privite cel puțin 3 s + 1,5 × voturi de festival + 1 × voturi de acasă
+//   succese = afișări privite cel puțin 3 s (reclamele nu se votează: voturile nu intră aici)
 //   eșecuri = afișări privite sub 3 s
 //   Beta(1 + succese, 1 + eșecuri)
 // Feed-ul trage câte un număr din fiecare Beta și pune prima varianta cu numărul cel mai mare (Thompson sampling):
@@ -15,13 +15,10 @@ export interface ArmStats {
   votes_home: number
 }
 
-export const VOT_FESTIVAL = 1.5
-export const VOT_ACASA = 1
-
 export function posterior(s: ArmStats): { a: number; b: number } {
   const hooked = Math.min(s.hooked_views, s.views)
   return {
-    a: 1 + hooked + VOT_FESTIVAL * s.votes_festival + VOT_ACASA * s.votes_home,
+    a: 1 + hooked,
     b: 1 + Math.max(0, s.views - hooked),
   }
 }
@@ -88,7 +85,7 @@ export function probBest(arms: ArmStats[], draws = 20000): number[] {
   if (arms.length === 0) return []
   if (arms.length === 1) return [1]
   const seed = arms.reduce(
-    (h, s) => Math.imul(h ^ (s.views * 31 + s.hooked_views * 17 + s.votes_festival * 7 + s.votes_home), 0x9e3779b1),
+    (h, s) => Math.imul(h ^ (s.views * 31 + s.hooked_views * 17), 0x9e3779b1),
     arms.length,
   )
   const rng = seeded(seed)

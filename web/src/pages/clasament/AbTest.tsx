@@ -12,7 +12,7 @@ export function verdict(c: Campaign): { title: string; sub: string } {
   const views = c.arms.reduce((s, a) => s + a.views, 0)
   if (views === 0) return { title: 'The test is just starting', sub: 'No views yet: every variant has the same chance.' }
   if (l.p_best >= 0.95) return { title: `Variant ${v} wins`, sub: `${pct(l.p_best)} sure that ${l.label ? `the ${l.label} opening` : 'this opening'} holds the crowd best.` }
-  if (l.p_best >= 0.5) return { title: `Variant ${v} is best, ${pct(l.p_best)} likely`, sub: 'More votes make the percentage surer.' }
+  if (l.p_best >= 0.5) return { title: `Variant ${v} is best, ${pct(l.p_best)} likely`, sub: 'More views make the percentage surer.' }
   return { title: `Not clear yet: ${v} leads with ${pct(l.p_best)}`, sub: 'The variants are close. The feed shows all of them and learns from every view.' }
 }
 
@@ -75,7 +75,6 @@ export default function AbTest({ campaign, big = false }: { campaign: Campaign; 
       <p className="ab-sub">{v.sub}</p>
       <ol className="ab-arms">
         {campaign.arms.map((a) => {
-          const votes = a.votes_festival + a.votes_home
           const lead = a.id === campaign.leader.id && a.p_best >= 0.5
           const emo = a.emotion ? `ab-emo-${a.emotion}` : ''
           return (
@@ -97,7 +96,7 @@ export default function AbTest({ campaign, big = false }: { campaign: Campaign; 
               </span>
               <span className="ab-meta">
                 {a.views} {a.views === 1 ? 'view' : 'views'}
-                {a.views > 0 ? ` · holds ${pct(a.rata)}` : ''} · {votes} {votes === 1 ? 'vote' : 'votes'}
+                {a.views > 0 ? ` · holds ${pct(a.rata)}` : ''}
                 {lead && <span className="ab-lead">leading</span>}
               </span>
             </li>
@@ -106,9 +105,9 @@ export default function AbTest({ campaign, big = false }: { campaign: Campaign; 
       </ol>
       {!big && (
         <p className="ab-how">
-          Thompson sampling: a view watched for at least 3 s is a success, a festival vote counts 1.5, a home vote 1. The
+          Ads are not voted on. Thompson sampling: a view watched for at least 3 s is a success, a shorter one a miss. The
           percentage is how often the variant comes out first in 20,000 simulations. The feed ranks the variant that looks best
-          higher, but still shows all of them. The crowd picks the hook.
+          higher, but still shows all of them. The crowd picks the hook by watching.
         </p>
       )}
     </section>

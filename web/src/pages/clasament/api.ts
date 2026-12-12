@@ -114,10 +114,10 @@ export async function getAdRanking(): Promise<ScoreRow[]> {
       votes_festival: Number(a.votes_festival),
       votes_home: Number(a.votes_home),
       views: Number(a.views),
-      v: Number(a.v),
+      v: 0, // reclamele nu se votează
       e: null,
       r: Number(a.r),
-      scor: Number(a.scor),
+      scor: Number(a.r), // scorul reclamei = atenția (privită cel puțin 3 s), nu scor-ul din view, care include voturi
       emotion: a.hook_emotion,
     }))
     .sort((a, b) => b.scor - a.scor)
