@@ -7,9 +7,9 @@
 .pu-top-ok { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--sea); }
 
 /* Three segments: code, place + name, clip + consent. Display only. */
-.pu-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 1.6rem; }
-.pu-steps i { height: 4px; border-radius: 2px; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
-.pu-steps i.is-on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.pu-segs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 1.6rem; }
+.pu-segs i { height: 4px; border-radius: 2px; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
+.pu-segs i.is-on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 
 .pu-root h1 { margin: 0.45rem 0 0.5rem; font-size: 1.75rem; }
 .pu-sub { margin: 0 0 1.5rem; color: var(--muted); line-height: 1.5; }
@@ -108,22 +108,71 @@
 .pu-score-txt h2 { margin: 0; font-size: 1.35rem; }
 .pu-score-txt > span:not(.pl-emo) { font-size: 0.9rem; color: var(--muted); }
 
-.pu-why { margin: 0; padding: 0.8rem 0.9rem; border-radius: 16px; font-size: 0.9rem; line-height: 1.45; border: 1px solid var(--line); background: var(--surface); }
-.pu-why-explozie { background: var(--accent-soft); border-color: var(--accent-line); }
-.pu-why-energie { background: var(--violet-soft); }
-.pu-why-atmosfera { background: var(--sea-soft); }
+.pu-moment { padding: 0.9rem; display: grid; gap: 0.45rem; }
+.pu-moment-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.pu-moment-head .pl-icon { color: var(--emo-explozie); }
+.pu-moment-energie .pu-moment-head .pl-icon { color: var(--emo-energie); }
+.pu-moment-atmosfera .pu-moment-head .pl-icon { color: var(--emo-atmosfera); }
+.pu-moment p { margin: 0; font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
 
 .pu-privacy { margin: 0; display: flex; gap: 0.5rem; align-items: center; font-size: 0.82rem; color: var(--muted); }
 .pu-privacy .pl-icon { color: var(--sea); }
-.pu-wait { margin: 0; font-size: 0.85rem; color: var(--muted); }
 
 @media (max-width: 360px) {
   .pu-score { flex-direction: column; align-items: flex-start; }
   .pu-tips { grid-template-columns: 1fr; }
 }
 
+/* Momentul ales, redat în buclă */
+.pu-moment-video { position: relative; aspect-ratio: 9 / 16; max-height: 340px; justify-self: center; width: auto; height: 340px; border-radius: 14px; overflow: hidden; background: var(--night); margin-bottom: 0.35rem; }
+.pu-moment-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pu-moment-time {
+  position: absolute; left: 0.5rem; bottom: 0.5rem; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.6rem; border-radius: 999px; background: var(--glass-solid); font-size: 0.72rem; font-weight: 700;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.pu-moment-time i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pu-blink 1.2s ease-in-out infinite; }
+@keyframes pu-blink { 50% { opacity: 0.25; } }
+
+/* Drumul clipului: urcat → analizat → aprobat → clasament → reclamă */
+.pu-journey { list-style: none; margin: 0; padding: 1.1rem; display: grid; }
+.pu-step { display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.75rem; position: relative; padding-bottom: 0.9rem; }
+.pu-step:last-child { padding-bottom: 0; }
+.pu-step::before { content: ''; position: absolute; left: calc(0.7rem - 1px); top: 1.4rem; bottom: 0; width: 2px; background: var(--line); }
+.pu-step:last-child::before { display: none; }
+.pu-step.is-done::before { background: var(--accent); }
+.pu-step-dot {
+  width: 1.4rem; height: 1.4rem; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--line); background: var(--night); color: var(--on-accent); position: relative; z-index: 1;
+}
+.pu-step.is-done .pu-step-dot { background: var(--accent); border-color: var(--accent); }
+.pu-step.is-now .pu-step-dot { border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); animation: pu-ring 1.6s ease-in-out infinite; }
+@keyframes pu-ring { 50% { box-shadow: 0 0 0 9px transparent; } }
+.pu-step-body { display: grid; gap: 0.15rem; padding-top: 0.05rem; min-width: 0; }
+.pu-step-body strong { font-family: var(--display); font-weight: 700; font-size: 0.88rem; }
+.pu-step:not(.is-done):not(.is-now) .pu-step-body strong { color: var(--muted); }
+.pu-step-body small { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.pu-step-link { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; justify-self: start; color: var(--accent); font-size: 0.85rem; font-weight: 800; text-decoration: none; }
+.pu-step-link:hover { text-decoration: underline; }
+
+/* Clipurile tale */
+.pu-mine { margin-top: 2rem; text-align: left; }
+.pu-mine h2 { font-size: 1.05rem; margin: 0 0 0.7rem; }
+.pu-mine ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.pl .pu-mine-row {
+  width: 100%; min-height: 64px; display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center; text-align: left;
+  padding: 0.7rem 0.9rem; border-radius: 18px; color: var(--paper); font: inherit; cursor: pointer; transition: border-color 0.15s;
+}
+.pl .pu-mine-row:hover { border-color: var(--accent-line); }
+.pu-mine-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.pu-mine-row > span:nth-child(2) { display: grid; gap: 0.1rem; min-width: 0; }
+.pu-mine strong { font-family: var(--display); font-weight: 700; font-size: 0.85rem; }
+.pu-mine small { color: var(--muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pu-mine em { font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 0.25rem; text-align: right; }
+
 @media (prefers-reduced-motion: reduce) {
   .pu-scan i { animation: none; transform: scaleY(0.6); }
   .pu-done-icon { animation: none; }
-  .pu-ring-fill, .pu-steps i, .pu-drop { transition: none; }
+  .pu-ring-fill, .pu-segs i, .pu-drop, .pu-mine-row { transition: none; }
+  .pu-step.is-now .pu-step-dot, .pu-moment-time i { animation: none; }
 }

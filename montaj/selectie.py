@@ -4,9 +4,10 @@ Reguli (PLAN.md):
 - varianta începe cu eticheta ei (A explozie, B energie, C atmosfera);
   dacă nu există, cu următorul moment ca scor;
 - maximum 2 clipuri pe zonă;
-- `energie` la mijloc, `atmosfera` ca respirație între vârfuri, `explozie` în hook sau final.
+- cu nivelurile piesei: fiecare segment ia un moment pe măsura piesei din acel loc (`potriveste`);
+- fără ele: `energie` la mijloc, `atmosfera` ca respirație între vârfuri, `explozie` în hook sau final.
 """
-from config import MAX_PE_ZONA
+from config import MAX_PE_ZONA, POTRIVIRE
 
 
 def pool(clipuri: list[dict]) -> list[dict]:
@@ -18,13 +19,20 @@ def pool(clipuri: list[dict]) -> list[dict]:
     return sorted(out, key=lambda m: -m["score"])
 
 
-def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=()) -> list[dict]:
-    """`hook_clip`: id-ul clipului cerut ca început (jobs.hook_clip_id); altfel cel mai bun cu eticheta."""
+def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=(),
+          niveluri: list[float] | None = None, folosite: dict | None = None) -> list[dict]:
+    """`hook_clip`: id-ul clipului cerut ca început (jobs.hook_clip_id); altfel cel mai bun cu eticheta.
+
+    `niveluri`: cât de puternică e piesa în fiecare segment (beat.niveluri).
+    `folosite`: cheie → în câte variante dinainte apare momentul.
+    """
     if not momente:
         raise ValueError("nu am niciun moment")
     din_clip = [m for m in momente if hook_clip is not None and m["cheie"][0] == hook_clip]
     surse = din_clip or [m for m in momente if m["cheie"][0] not in evita] or momente   # alt început decât variantele dinainte
     hook = next((m for m in surse if m["emotion"] == emotie_hook), None) or rezerva(surse, emotie_hook)
+    if niveluri:
+        return potriveste(momente, hook, niveluri, folosite or {})
     ales = [hook]
     zone = {hook["clip"]["zone"]: {hook["cheie"][0]}}   # zonă → clipurile distincte folosite
     clipuri = {hook["cheie"][0]}
@@ -60,6 +68,53 @@ def alege(momente: list[dict], n: int, emotie_hook: str, hook_clip=None, evita=(
         k = k * max(1, len(mijloc) // 3) % len(mijloc)
         rest = mijloc[k:] + mijloc[:k] + final
     return [hook] + rest
+
+
+def intensitati(momente: list[dict]) -> dict:
+    """Cheie → cât de intens e momentul, 0–1: locul lui după scor între celelalte + eticheta."""
+    scoruri = [m["score"] for m in momente]
+    out = {}
+    for m in momente:
+        loc = (sum(s < m["score"] for s in scoruri) + 0.5 * scoruri.count(m["score"])) / len(scoruri)
+        out[m["cheie"]] = 0.5 * loc + 0.5 * POTRIVIRE["eticheta"].get(m["emotion"], 0.5)
+    return out
+
+
+def potriveste(momente: list[dict], hook: dict, niveluri: list[float], folosite: dict) -> list[dict]:
+    """Alege pentru fiecare segment momentul cu intensitatea cea mai apropiată de nivelul piesei.
+
+    Segmentele cele mai puternice și cele mai calme aleg primele. Fără același clip la rând, fără momente
+    repetate și maximum MAX_PE_ZONA clipuri pe zonă, cât timp mai are din ce alege; un clip deja folosit
+    e doar penalizat, ca varietatea să nu aducă un clip calm pe drop.
+    """
+    intens = intensitati(momente)
+    plan = [hook] + [None] * (len(niveluri) - 1)
+    aparitii = {hook["cheie"]: 1}
+    clipuri = {hook["cheie"][0]: 1}
+    zone = {hook["clip"]["zone"]: {hook["cheie"][0]}}
+    medie = sum(niveluri) / len(niveluri)
+    limita_zona = len({m["clip"]["zone"] for m in momente}) >= 3   # aproape totul dintr-o zonă: limita n-are sens
+
+    for i in sorted(range(1, len(plan)), key=lambda i: -abs(niveluri[i] - medie)):
+        vecini = {plan[j]["cheie"][0] for j in (i - 1, i + 1) if 0 <= j < len(plan) and plan[j]}
+
+        def rang(m):
+            clip, zona = m["cheie"][0], zone.get(m["clip"]["zone"], set())
+            return (clip in vecini,                                        # același clip de două ori la rând
+                    aparitii.get(m["cheie"], 0),                           # moment repetat
+                    limita_zona and clip not in zona and len(zona) >= MAX_PE_ZONA)         # zonă plină
+
+        def valoare(m):
+            apropiere = 1 - abs(intens[m["cheie"]] - niveluri[i])
+            return (POTRIVIRE["pondere"] * apropiere + (1 - POTRIVIRE["pondere"]) * m["score"]
+                    - POTRIVIRE["repetare"] * (folosite.get(m["cheie"], 0) + clipuri.get(m["cheie"][0], 0)))
+
+        m = min(momente, key=lambda m: (rang(m), -valoare(m)))
+        plan[i] = m
+        aparitii[m["cheie"]] = aparitii.get(m["cheie"], 0) + 1
+        clipuri[m["cheie"][0]] = clipuri.get(m["cheie"][0], 0) + 1
+        zone.setdefault(m["clip"]["zone"], set()).add(m["cheie"][0])
+    return plan
 
 
 EMOTII_ORDINE = ["explozie", "energie", "atmosfera"]

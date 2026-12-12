@@ -10,6 +10,7 @@ from pathlib import Path
 
 import beat
 import endcard
+import miscare
 import selectie
 from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL,
                     TEXT_VARIANTE, VARIANTE)
@@ -19,34 +20,52 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
               sponsor: Path | None = None, stil: dict | None = STIL,
-              texte: dict | None = TEXT_VARIANTE) -> list[dict]:
+              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
+
+    `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat.
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
     start_piesa, beats = beat.grila(dir_piesa / piesa["file_name"], float(piesa["chorus_s"]), piesa.get("bpm"))
     durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
+    niveluri = beat.niveluri(dir_piesa / piesa["file_name"], start_piesa, durate) if potrivire else None
     momente = selectie.pool(clipuri)
     info = {}
 
     # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
-    alegeri, folosite = {}, []
+    alegeri, folosite, aparitii = {}, [], {}
     for varianta, emotie in VARIANTE.items():
-        alegeri[varianta] = selectie.alege(momente, len(durate), emotie, hook_clip, evita=folosite)
+        alegeri[varianta] = selectie.alege(momente, len(durate), emotie, hook_clip, evita=folosite,
+                                           niveluri=niveluri, folosite=aparitii)
         folosite.append(alegeri[varianta][0]["cheie"][0])
+        for cheie in {m["cheie"] for m in alegeri[varianta]}:
+            aparitii[cheie] = aparitii.get(cheie, 0) + 1
+
+    def pe_beat(f, m: dict, start: float, d: float, bat: list[float], k: int) -> float:
+        # prima folosire: oriunde în moment; momentele scurte și repetările: cel mult un sfert de secundă
+        lo, hi = (m["start_s"], m["end_s"] - d) if not k else (start, start)
+        if hi - lo < 0.5:
+            lo, hi = start - 0.25, start + 0.25
+        lo, hi = max(0.0, lo), min(hi, info[f]["durata"] - d)
+        return miscare.pe_beat(f, start, d, [max(0.0, b) for b in bat], lo, hi)
 
     def una(varianta: str, emotie: str) -> dict:
         t0 = time.time()
         alese = alegeri[varianta]
-        segmente, folosit = [], {}
-        for m, d in zip(alese, durate):
+        segmente, folosit, t = [], {}, 0.0
+        for i, (m, d) in enumerate(zip(alese, durate)):
             f = cale_clip(m["clip"])
             start = selectie.fereastra(m, d, info[f]["durata"])
             k = folosit.get(id(m), 0)                    # același moment din nou: următoarea bucată din clip
             if k:
                 start = (start + k * d) % max(0.01, info[f]["durata"] - d)
             folosit[id(m)] = k + 1
-            segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"], "m": m})
+            if potrivire:
+                start = pe_beat(f, m, start, d, [b - t for b in beats if t - 0.02 <= b < t + d - 0.1], k)
+            t += d
+            segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"], "m": m,
+                             "nivel": niveluri[i] if niveluri else None})
         handles = [s["m"]["clip"].get("handle") for s in segmente]
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor)
@@ -62,7 +81,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             "hook_emotion": alese[0]["emotion"],
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
             "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1),
-            "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"]["emotion"], round(s["dur"], 2))
+            "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"]["emotion"], round(s["dur"], 2),
+                          round(s["start"], 2), None if s["nivel"] is None else round(s["nivel"], 2))
                          for s in segmente],
         }
 
@@ -83,6 +103,7 @@ def main():
     ap.add_argument("--out", default=str(RECLAME))
     ap.add_argument("--sponsor", default=None, help="PNG cu logo-ul sponsorului (D8): face aceleași reclame cu logo la final")
     ap.add_argument("--fara-stil", action="store_true", help="montajul vechi: fără zoom, culoare, text și -14 LUFS")
+    ap.add_argument("--fara-potrivire", action="store_true", help="ca înainte: clipurile nu țin cont de energia piesei")
     ap.add_argument("--momente", default=str(MOMENTE_JSON), help="alt momente.json (ex. media-local/organizatori/momente.json)")
     a = ap.parse_args()
 
@@ -93,7 +114,7 @@ def main():
 
     sponsor = Path(a.sponsor) if a.sponsor else None
     extra = {"stil": None, "texte": None} if a.fara_stil else {}
-    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor,
+    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor, potrivire=not a.fara_potrivire,
                        cale_clip=lambda c: f_momente.parent / c["file"], **extra):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")

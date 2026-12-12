@@ -1,0 +1,73 @@
+"""Testul potrivirii clipurilor cu piesa, pe date generate cu adevăr cunoscut: .venv/bin/python selftest.py"""
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+import beat
+import miscare
+import selectie
+from config import FPS
+
+SR = 22050
+
+
+def piesa(f: Path, secunde: int = 20, schimbare: float = 8.0):
+    """Ton slab până la `schimbare`, apoi tobă tare la fiecare 0,5 s."""
+    t = np.arange(secunde * SR) / SR
+    y = 0.03 * np.sin(2 * np.pi * 220 * t)
+    rng = np.random.default_rng(1)
+    for b in np.arange(schimbare, secunde, 0.5):
+        i = int(b * SR)
+        n = min(len(t) - i, SR // 4)
+        y[i:i + n] += (0.8 * np.sin(2 * np.pi * 60 * t[:n]) + 0.4 * rng.standard_normal(n)) * np.exp(-12 * t[:n])
+    sf.write(f, np.clip(y, -1, 1), SR)
+
+
+def clip(f: Path, varf: float | None, secunde: int = 6):
+    """Un bloc alb care se mișcă încet; la `varf` face un salt rapid (8 cadre)."""
+    cadre = np.zeros((secunde * FPS, 320, 180), np.uint8)
+    x = 0.0
+    for i in range(len(cadre)):
+        x += 22 if varf is not None and abs(i - varf * FPS) <= 4 else 1
+        cadre[i, 80:240, [int(x + k) % 180 for k in range(60)]] = 255
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "180x320", "-r", str(FPS),
+                    "-i", "-", "-pix_fmt", "yuv420p", str(f)], input=cadre.tobytes(), check=True)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        piesa(d / "p.wav")
+        niv = beat.niveluri(d / "p.wav", 0.0, [2.0] * 8)
+        assert max(niv[:4]) + 0.3 < min(niv[4:]), niv
+
+        emotii = ["explozie", "energie", "atmosfera"]
+        clipuri = [{"file": f"{i}.mp4", "zone": f"z{i % 5}",
+                    "moments": [{"start_s": 0, "end_s": 4, "score": 0.9 - 0.04 * i, "emotion": emotii[i // 5]}]}
+                   for i in range(15)]
+        momente = selectie.pool(clipuri)
+        plan = selectie.alege(momente, 8, "explozie", niveluri=niv)
+        intens = selectie.intensitati(momente)
+        v = [intens[m["cheie"]] for m in plan]
+        assert plan[0]["emotion"] == "explozie"                       # începutul rămâne al variantei
+        assert max(v[1:4]) < min(v[4:]), v
+        assert len({m["cheie"] for m in plan}) == 8
+
+        o_zona = selectie.pool([{**c, "zone": "plaja"} for c in clipuri])
+        assert len({m["cheie"] for m in selectie.alege(o_zona, 14, "energie", niveluri=[.5] * 14)}) == 14
+        unul = selectie.alege(momente[:1], 5, "energie", niveluri=[.5] * 5)
+        assert len(unul) == 5
+
+        clip(d / "salt.mp4", 3.0)
+        start = miscare.pe_beat(d / "salt.mp4", 1.0, 1.0, [0.5], 1.0, 4.0)
+        assert abs(start + 0.5 - 3.0) <= 3 / FPS, start               # saltul de la 3,0 s cade pe beat
+        clip(d / "uniform.mp4", None)
+        assert miscare.pe_beat(d / "uniform.mp4", 1.0, 1.0, [0.5], 1.0, 4.0) == 1.0
+    print(f"ok · niveluri {[round(x, 2) for x in niv]} · intensități {[round(x, 2) for x in v]} · salt la {start + 0.5:.2f} s")
+
+
+if __name__ == "__main__":
+    main()

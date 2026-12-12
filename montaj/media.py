@@ -91,7 +91,7 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
 
     f.append(
         f"[{i_piesa}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-        f"atrim=duration={total:.6f},asetpts=PTS-STARTPTS,volume={VOLUM_PIESA}[piesa]"
+        f"atrim=duration={total:.6f},asetpts=PTS-STARTPTS,apad=whole_dur={total:.6f},volume={VOLUM_PIESA}[piesa]"
     )
     f.append(f"[ac]volume={VOLUM_PUBLIC}[public]")
     f.append(

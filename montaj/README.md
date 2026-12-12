@@ -16,6 +16,7 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python sincron.py test                 # D6: recunoaște piesa + secunda pe clipurile de concert de test
 .venv/bin/python sincron.py recunoaste --supabase # D6: scrie clips.song_id și song_offset_s
 .venv/bin/python sincron.py montaj --supabase     # D6: montaj din mai multe unghiuri, piesa curge continuu
+.venv/bin/python selftest.py    # verifică potrivirea clipurilor cu piesa, pe date generate
 ```
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
@@ -35,3 +36,10 @@ Reclamele imită TikTok-urile festivalului (două clipuri primite de la organiza
 | Sunet tare, ca pe TikTok | `lufs`: -14 LUFS |
 
 `reclame.py --fara-stil` face montajul vechi, fără efecte. Trei variante se randează în paralel în ~10 s.
+
+## Potrivirea clipurilor cu piesa
+
+1. **Energia** (`beat.niveluri` + `selectie.potriveste`): măsurăm cât de puternică e piesa în fiecare segment (volum + forța atacurilor) și alegem momentul cu intensitatea cea mai apropiată. Pe drop intră explozie / energie, pe părțile calme atmosferă. Începutul rămâne al variantei (A / B / C). Cu puține clipuri, regulile de varietate pot aduce și momente mai puțin potrivite.
+2. **Mișcarea** (`miscare.pe_beat`): tăietura se mută în interiorul momentului, ca mișcarea cea mai puternică să cadă pe beat. Dacă mișcarea e uniformă, rămâne cum era.
+
+Reglajele sunt în `config.POTRIVIRE`. `reclame.py --fara-potrivire` face montajul de dinainte, pentru comparație. Pragurile sunt reglate pe piese sintetice; se verifică din nou pe piesele reale.

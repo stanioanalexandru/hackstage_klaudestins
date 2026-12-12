@@ -38,3 +38,10 @@ TEXT_VARIANTE = {
     "B": "Energia din fața scenei,\nfilmată de voi",
     "C": "Vara asta\nse trăiește aici",
 }
+
+# Potrivirea clipurilor cu piesa (selectie.potriveste, miscare.pe_beat)
+POTRIVIRE = {
+    "pondere": 0.7,                          # cât contează apropierea de piesă; restul e scorul din analiză
+    "repetare": 0.15,                        # penalizare: clip folosit deja în reclamă sau moment din altă variantă
+    "eticheta": {"explozie": 1.0, "energie": 0.65, "atmosfera": 0.15},
+}

@@ -1,6 +1,6 @@
-# Alex · 13:35
-- În lucru: următoarea îmbunătățire de produs (ecranul de după upload: „clipul tău e în reclama B”)
-- Gata, pe main: A1, A2, A3, A4, ecranul de după upload, /clasament?ecran=1, README, pitch/ fără QR, kit Magenta, `TabBar` (bara de jos nouă pe feed, /urca, /clasament), A8 (Thompson sampling: feed-ul pune mai sus varianta care ține publicul; /clasament și ecranul mare arată „Varianta B e cea mai bună cu X%”)
+# Alex · 14:04
+- În lucru: următoarea îmbunătățire de produs
+- Gata, pe main: A1, A2, A3, A4, ecranul de după upload, /clasament?ecran=1, README, pitch/ fără QR, kit Magenta, `TabBar` (bara de jos nouă pe feed, /urca, /clasament), A8 (Thompson sampling: feed-ul pune mai sus varianta care ține publicul; /clasament și ecranul mare arată „Varianta B e cea mai bună cu X%”); /urca: drumul clipului (momentul redat în buclă, aprobat, locul în clasament, „ești în reclama B, 78% șanse”) și „Clipurile tale”
 - Blocat: nimic
 - Am nevoie de la: Marian, în `App.tsx` șterge blocul `<nav className="nav">…</nav>` (paginile publice își desenează acum singure bara; cea veche stă ascunsă sub ea). În `index.css` poți șterge `.nav`
 - Am nevoie de la: Marian, în `RequireAuth.tsx` pune `<StaffShell onSignOut={() => supabase.auth.signOut()}>{children}</StaffShell>` în loc de butonul „Ieșire” fix (import din `../pages/feed/ui`). Dă bara echipei pe /studio și /admin: Reclame, Moderare, Aplicația publicului, Ieșire

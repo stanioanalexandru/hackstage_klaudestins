@@ -66,6 +66,7 @@
 .ps-preview { margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .ps-video { position: relative; border-radius: 18px; overflow: hidden; background: var(--night); }
 .ps-video video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--night); }
+.ps-video video:fullscreen { object-fit: contain; background: #000; }
 .ps-video-tag {
   position: absolute; top: 10px; left: 10px; right: 10px; width: fit-content; pointer-events: none;
   padding: 5px 10px; border-radius: 10px; background: var(--glass-solid); font-size: 12px; font-weight: 800;
