@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import beat
+import decizie
 import endcard
 import miscare
 import scena
@@ -67,12 +68,13 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         plan = {v: timp(x["start_piesa"], True, x["capat"]) for v, x in live.items()}
         for v, x in live.items():
             x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
+        texte, stil = None, {**stil, "zoom": 0} if stil else None      # începutul live vorbește singur: fără text peste el
     else:
         comun = timp(float(piesa["chorus_s"]), False)
         plan = {v: comun for v in VARIANTE}
 
     # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
-    alegeri, folosite, aparitii = {}, [], {}
+    alegeri, folosite, aparitii, dupa_hook = {}, [], {}, set()
     for varianta, emotie in VARIANTE.items():
         niveluri, n = plan[varianta]["niveluri"], len(plan[varianta]["durate"])
         if live:
@@ -80,6 +82,9 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         else:
             alegeri[varianta] = selectie.alege(momente, n, emotie, hook_clip, evita=folosite,
                                                niveluri=niveluri, folosite=aparitii)
+        if niveluri:                                 # d1.3 alege restul cadrelor; fără cheie sau internet rămâne alegerea locală
+            alegeri[varianta] = decizie.alege(momente, alegeri[varianta][0], niveluri, plan[varianta]["durate"], varianta,
+                                              aparitii, dupa_hook, bool(live)) or alegeri[varianta]
         folosite.append(alegeri[varianta][0]["cheie"][0])
         for cheie in {m["cheie"] for m in alegeri[varianta]}:
             aparitii[cheie] = aparitii.get(cheie, 0) + 1
