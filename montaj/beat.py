@@ -65,3 +65,19 @@ def taieturi(beats, durata: float = DURATA, tinta: float = 2.0, hook: float = 1.
     if len(granite) > 2 and granite[-1] - granite[-2] < minim:
         granite.pop(-2)
     return [b - a for a, b in zip(granite, granite[1:])]
+
+
+def taieturi_ritm(beats, ritm: list[int], durata: float = DURATA, minim: float = 0.35):
+    """Tăieturi după un model de beat-uri (ex. [1,1,1,1,2,2,...]); după model, câte o măsură."""
+    beats = np.asarray(beats)
+    granite, i, k = [0.0], 0, 0
+    while True:
+        i += ritm[k] if k < len(ritm) else 4
+        k += 1
+        if i >= len(beats):
+            break
+        granite.append(float(beats[i]))
+    granite.append(durata)
+    while len(granite) > 2 and granite[-1] - granite[-2] < max(minim, 0.6):
+        granite.pop(-2)
+    return [b - a for a, b in zip(granite, granite[1:])]

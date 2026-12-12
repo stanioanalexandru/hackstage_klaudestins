@@ -1,6 +1,7 @@
-# David · 12:23
+# David · 12:32
 - În lucru: nimic; la 18:00 D5 din nou pe datele finale (`prerandare.py`)
 - Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri); D7 (harta hook-ului în /studio)
+- Nou pe main: stilul „TikTok de festival” în motor, după cele 2 clipuri de referință ale organizatorilor (ritm rapid la început, text pe ecran, culori calde, zoom, -14 LUFS)
 - K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)

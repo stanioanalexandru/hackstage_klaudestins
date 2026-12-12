@@ -23,3 +23,18 @@ VARIANTE = {"A": "explozie", "B": "energie", "C": "atmosfera"}
 MAX_PE_ZONA = 2
 
 FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+
+# Stilul „TikTok de festival”, după referințele organizatorilor (vezi README):
+# început rapid pe fiecare beat, zoom lent, culori calde și saturate, text scurt pe ecran, -14 LUFS.
+STIL = {
+    "ritm": [1, 1, 1, 1] + [2] * 6,          # beat-uri pe tăietură la început; apoi câte o măsură (4)
+    "zoom": 0.07,                            # cât crește/scade cadrul pe durata unei tăieturi
+    "culoare": ("eq=contrast=1.08:saturation=1.25:gamma=0.98,"
+                "colorbalance=rs=0.04:gs=0.01:bs=-0.05:rm=0.03:bm=-0.03,vignette=PI/6"),
+    "lufs": -14,
+}
+TEXT_VARIANTE = {
+    "A": "Când pică drop-ul\nși tot festivalul sare",
+    "B": "Energia din fața scenei,\nfilmată de voi",
+    "C": "Vara asta\nse trăiește aici",
+}

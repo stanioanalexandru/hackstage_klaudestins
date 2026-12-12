@@ -32,10 +32,13 @@ def la_cadre(durate: list[float]) -> list[float]:
 
 
 def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path,
-             final_png: Path | None = None, durata_final: float = 2.0) -> Path:
+             final_png: Path | None = None, durata_final: float = 2.0,
+             stil: dict | None = None, text_png: Path | None = None) -> Path:
     """segmente: [{file, start, dur, are_audio}], în ordinea din reclamă.
 
     Imaginea se taie la 9:16, sunetul e piesa la 100% + publicul la 20%.
+    `stil` (config.STIL): zoom lent pe fiecare cadru, gradare de culoare, sunet la -14 LUFS.
+    `text_png`: textul de pe ecran, afișat până la cadrul de final.
     """
     total = sum(s["dur"] for s in segmente)
     cmd = ["ffmpeg", "-y", "-v", "error"]
@@ -45,13 +48,21 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     cmd += ["-ss", f"{start_piesa:.3f}", "-t", f"{total + 0.3:.3f}", "-i", str(piesa)]
     if final_png:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(final_png)]
+    i_text = i_piesa + (2 if final_png else 1)
+    if text_png:
+        cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(text_png)]
 
     f, perechi = [], ""
     for i, s in enumerate(segmente):
         d = f"{s['dur']:.6f}"
+        zoom = ""
+        if stil and stil.get("zoom"):
+            z = stil["zoom"]
+            fact = f"(1+{z}*t/{d})" if i % 2 == 0 else f"(1+{z}*(1-t/{d}))"   # alternativ înăuntru / în afară
+            zoom = f",scale=w='trunc({W}*{fact}/2)*2':h=-2:eval=frame:flags=fast_bilinear,crop={W}:{H},setsar=1"
         f.append(
             f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-            f"fps={FPS},setsar=1,format=yuv420p,trim=duration={d},setpts=PTS-STARTPTS[v{i}]"
+            f"fps={FPS},setsar=1,format=yuv420p,trim=duration={d},setpts=PTS-STARTPTS{zoom}[v{i}]"
         )
         sursa = f"[{i}:a]" if s["are_audio"] else "anullsrc=r=48000:cl=stereo,"
         f.append(
@@ -59,7 +70,17 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
             f"atrim=duration={d},asetpts=PTS-STARTPTS,apad=whole_dur={d}[a{i}]"
         )
         perechi += f"[v{i}][a{i}]"
-    f.append(f"{perechi}concat=n={len(segmente)}:v=1:a=1[vc][ac]")
+    f.append(f"{perechi}concat=n={len(segmente)}:v=1:a=1[vc0][ac]")
+    if stil and stil.get("culoare"):
+        f.append(f"[vc0]{stil['culoare']},format=yuv420p[vc1]")
+    else:
+        f.append("[vc0]null[vc1]")
+    if text_png:
+        t_fin = max(0.0, total - durata_final) if final_png else total
+        f.append(f"[{i_text}:v]fps={FPS},format=rgba[txt]")
+        f.append(f"[vc1][txt]overlay=0:0:enable='lt(t,{t_fin:.3f})':format=auto,format=yuv420p[vc]")
+    else:
+        f.append("[vc1]null[vc]")
 
     if final_png:
         t0 = max(0.0, total - durata_final)
@@ -75,7 +96,9 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     f.append(f"[ac]volume={VOLUM_PUBLIC}[public]")
     f.append(
         f"[piesa][public]amix=inputs=2:normalize=0:duration=first,"
-        f"afade=t=out:st={total - 0.6:.3f}:d=0.6,alimiter=limit=0.95[ao]"
+        f"afade=t=out:st={total - 0.6:.3f}:d=0.6,"
+        + (f"loudnorm=I={stil['lufs']}:TP=-1:LRA=11,aresample=48000[ao]" if stil and stil.get("lufs")
+           else "alimiter=limit=0.95[ao]")
     )
 
     iesire.parent.mkdir(parents=True, exist_ok=True)

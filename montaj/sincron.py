@@ -19,7 +19,9 @@ import numpy as np
 
 import beat
 import endcard
-from config import DURATA, DURATA_FINAL, MEDIA, PIESE, PIESE_JSON, RECLAME
+from config import DURATA, DURATA_FINAL, MEDIA, PIESE, PIESE_JSON, RECLAME, STIL
+
+TEXT_SINCRON = "Același refren,\nfilmat din tot publicul"
 from media import la_cadre, probe, randeaza, verifica
 
 SR, HOP = 22050, 512
@@ -106,16 +108,20 @@ def plan_unghiuri(clipuri: list[dict], start: float, durate: list[float]) -> lis
     return segmente
 
 
-def montaj(clipuri: list[dict], piesa: dict, out: Path, sponsor: Path | None = None) -> dict:
+def montaj(clipuri: list[dict], piesa: dict, out: Path, sponsor: Path | None = None,
+           stil: dict | None = STIL, text: str | None = TEXT_SINCRON) -> dict:
     """clipuri: [{file, path, handle, song_offset_s, durata, are_audio}] toate pe aceeași piesă."""
     durata_piesa = librosa.get_duration(path=str(piesa["path"]))
     s = fereastra_piesei(clipuri, piesa, durata_piesa)
     start, beats = beat.grila(piesa["path"], s, piesa.get("bpm"))
-    durate = la_cadre(beat.taieturi(beats))
+    durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
     segmente = plan_unghiuri(clipuri, start, durate)
     png = endcard.deseneaza([x["clip"].get("handle") for x in segmente], out.with_suffix(".png"), logo=sponsor)
-    randeaza(segmente, piesa["path"], start, out, png, DURATA_FINAL)
-    png.unlink(missing_ok=True)
+    txt = endcard.text_ecran(text, out.with_suffix(".text.png")) if text else None
+    randeaza(segmente, piesa["path"], start, out, png, DURATA_FINAL, stil=stil, text_png=txt)
+    for x in (png, txt):
+        if x:
+            x.unlink(missing_ok=True)
     return {"file": out, "start_piesa": round(start, 2),
             "unghiuri": [(x["clip"]["file"], round(x["dur"], 2), round(x["start"], 2)) for x in segmente]}
 

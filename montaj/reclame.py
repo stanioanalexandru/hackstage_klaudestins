@@ -5,53 +5,69 @@
 import argparse
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import beat
 import endcard
 import selectie
-from config import CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, VARIANTE
+from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL,
+                    TEXT_VARIANTE, VARIANTE)
 from media import la_cadre, probe, randeaza, thumbnail, verifica
 
 
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
-              sponsor: Path | None = None) -> list[dict]:
+              sponsor: Path | None = None, stil: dict | None = STIL,
+              texte: dict | None = TEXT_VARIANTE) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
     start_piesa, beats = beat.grila(dir_piesa / piesa["file_name"], float(piesa["chorus_s"]), piesa.get("bpm"))
-    durate = la_cadre(beat.taieturi(beats))
+    durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
     momente = selectie.pool(clipuri)
     info = {}
 
-    rezultate = []
-    for varianta, emotie in VARIANTE.items():
+    def una(varianta: str, emotie: str) -> dict:
         t0 = time.time()
         alese = selectie.alege(momente, len(durate), emotie, hook_clip)
-        segmente = []
+        segmente, folosit = [], {}
         for m, d in zip(alese, durate):
             f = cale_clip(m["clip"])
-            if f not in info:
-                info[f] = probe(f)
-            segmente.append({"file": f, "start": selectie.fereastra(m, d, info[f]["durata"]),
-                             "dur": d, "are_audio": info[f]["are_audio"], "m": m})
+            start = selectie.fereastra(m, d, info[f]["durata"])
+            k = folosit.get(id(m), 0)                    # același moment din nou: următoarea bucată din clip
+            if k:
+                start = (start + k * d) % max(0.01, info[f]["durata"] - d)
+            folosit[id(m)] = k + 1
+            segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"], "m": m})
         handles = [s["m"]["clip"].get("handle") for s in segmente]
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor)
+        txt = endcard.text_ecran(texte[varianta], out / f"_text_{varianta}.png") if texte and texte.get(varianta) else None
         video = randeaza(segmente, dir_piesa / piesa["file_name"], start_piesa,
-                         out / f"{nume}.mp4", png, DURATA_FINAL)
+                         out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt)
+        for x in (png, txt):
+            if x:
+                x.unlink(missing_ok=True)
         thumb = thumbnail(video, out / f"{nume}.jpg")
-        png.unlink(missing_ok=True)
-        rezultate.append({
+        return {
             "variant": varianta,
             "hook_emotion": alese[0]["emotion"],
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
             "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1),
             "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"]["emotion"], round(s["dur"], 2))
                          for s in segmente],
-        })
+        }
+
+    # probe o singură dată, apoi cele 3 variante se randează în paralel (procese ffmpeg separate)
+    for m in momente:
+        f = cale_clip(m["clip"])
+        if f not in info:
+            info[f] = probe(f)
+    out.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=len(VARIANTE)) as ex:
+        rezultate = list(ex.map(lambda kv: una(*kv), VARIANTE.items()))
     return rezultate
 
 
@@ -60,6 +76,7 @@ def main():
     ap.add_argument("--piesa", default=None)
     ap.add_argument("--out", default=str(RECLAME))
     ap.add_argument("--sponsor", default=None, help="PNG cu logo-ul sponsorului (D8): face aceleași reclame cu logo la final")
+    ap.add_argument("--fara-stil", action="store_true", help="montajul vechi: fără zoom, culoare, text și -14 LUFS")
     a = ap.parse_args()
 
     clipuri = json.loads(MOMENTE_JSON.read_text())
@@ -67,7 +84,8 @@ def main():
     piesa = next((p for p in piese if p["id"] == a.piesa), piese[0])
 
     sponsor = Path(a.sponsor) if a.sponsor else None
-    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor):
+    extra = {"stil": None, "texte": None} if a.fara_stil else {}
+    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor, **extra):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")
         for s in r["segmente"]:
