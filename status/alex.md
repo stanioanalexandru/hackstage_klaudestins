@@ -1,8 +1,8 @@
-# Alex · 12:45
-- În lucru: A3 `/urca`, gata pe date inventate; trece pe Supabase (LIVE = true în urca/api.ts) când schema M2 e rulată
-- Gata, pe main: A1 feed, A3 formularul /urca (date inventate), .gitignore din root
+# Alex · 13:00
+- În lucru: A4 `/clasament`
+- Gata, pe main: A1 feed, A2 feed pe Supabase (cast_vote, feed_views), A3 /urca cu upload real (uploads + register_clip)
 - Blocat: nimic
 - Am nevoie de la: nimic acum
-- De știut: feed-ul e în web/src/pages/feed/; toate datele trec prin api.ts (getFeed, castVote, getDeviceId)
-- De știut: A1 testat în browser pe lățime de telefon, nu încă pe telefon real
-- De știut: am decis web (PWA), nu iOS nativ
+- De știut: feed-ul arată datele de test din mock doar dacă baza nu are clipuri aprobate sau nu răspunde
+- De știut: clipul meu de test din `clips` are handle @pulse_test și is_test = true
+- De știut: testat cap-coadă în browser pe desktop; nu încă pe telefon real, pe date mobile
