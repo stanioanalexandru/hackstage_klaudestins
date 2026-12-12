@@ -1,9 +1,8 @@
-# Alex · 13:20
-- În lucru: A5 (voturi reale cu QR) și A6 (pitch)
-- Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament
+# Alex · 13:40
+- În lucru: A6 pitch (lipsește doar QR-ul), A5 la 17:15
+- Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament, README (Art. 5.2), pitch/ (slide-uri + script)
 - Blocat: nimic
-- Am nevoie de la: nimic acum
-- De știut: view-urile `clip_scores` și `ad_scores` sunt rulate în Supabase (migrarea 20261212_1300_alex_scores_views.sql); Marian le poate folosi în /admin
-- De știut: view-urile respectă RLS (security_invoker): publicul vede doar clipurile aprobate și `ready`
+- Am nevoie de la: Marian, URL-ul Vercel live, ca să generez QR-ul din pitch
+- De știut: view-urile `clip_scores` și `ad_scores` sunt rulate în Supabase; Marian le poate folosi în /admin
 - De știut: clipul meu de test din `clips` are handle @pulse_test și is_test = true
-- De știut: testat cap-coadă în browser pe desktop; nu încă pe telefon real, pe date mobile
+- De știut: K4 (întrebările către organizatori) e încă deschis; David așteaptă răspunsul despre muzică
