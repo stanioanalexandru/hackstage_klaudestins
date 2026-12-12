@@ -3,8 +3,11 @@ import json
 import subprocess
 from pathlib import Path
 
+import sigla
 import tranzitii
 from config import DURATA, FPS, H, VOLUM_PIESA, VOLUM_PUBLIC, W
+
+BLUR_FINAL = 7          # era 26: organizatorii au cerut ca finalul să arate normal, nu ceață
 
 
 def probe(path) -> dict:
@@ -44,7 +47,7 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     `text_png`: textul de pe ecran, afișat până la cadrul de final: un PNG fix sau o listă .ffconcat (texte.py).
     `efecte` (tranzitii.plan): imaginea trece întâi prin Python, cadru cu cadru; textul rămâne nemișcat deasupra.
     `text_pana_la`: până când se vede textul (implicit până la cadrul de final); `fundal_final`: de la secunda asta
-    imaginea se blurează și se întunecă (fundalul pentru „buy your ticket now”), cu o trecere de 0,5 s.
+    imaginea se blurează ușor și se întunecă puțin (fundalul pentru „buy your ticket now”), cu o trecere de 0,5 s.
     """
     total = sum(s["dur"] for s in segmente)
     cmd = ["ffmpeg", "-y", "-v", "error"]
@@ -73,7 +76,8 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
             fact = f"(1+{z}*t/{d})" if i % 2 == 0 else f"(1+{z}*(1-t/{d}))"   # alternativ înăuntru / în afară
             zoom = f",scale=w='trunc({W}*{fact}/2)*2':h=-2:eval=frame:flags=fast_bilinear,crop={W}:{H},setsar=1"
         imagine.append(
-            f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+            f"[{i}:v]{sigla.filtru(s['file'], s['start'], s['dur'])}"         # fără sigla TikTok (organizatorii)
+            f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
             f"fps={FPS},setsar=1,format=yuv420p,trim=duration={d},setpts=PTS-STARTPTS{zoom}[v{i}]"
         )
         sursa = f"[{i}:a]" if s["are_audio"] else "anullsrc=r=48000:cl=stereo,"
@@ -92,8 +96,8 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     if fundal_final is not None:
         t0 = f"{fundal_final:.3f}"
         f.append(f"[vc1]split=2[vf0][vf1]")
-        f.append(f"[vf1]gblur=sigma=26:enable='gte(t,{t0})',"
-                 f"eq=saturation=0.75:enable='gte(t,{t0})',colorlevels=romax=0.6:gomax=0.6:bomax=0.6:enable='gte(t,{t0})',"
+        f.append(f"[vf1]gblur=sigma={BLUR_FINAL}:enable='gte(t,{t0})',"         # blur ușor: festivalul se vede
+                 f"eq=saturation=0.95:enable='gte(t,{t0})',colorlevels=romax=0.8:gomax=0.8:bomax=0.8:enable='gte(t,{t0})',"
                  f"format=rgba,fade=t=in:st={t0}:d=0.5:alpha=1[vfb]")
         f.append(f"[vf0][vfb]overlay=0:0:enable='gte(t,{t0})':format=auto,format=yuv420p[vc1b]")
         vc1 = "[vc1b]"

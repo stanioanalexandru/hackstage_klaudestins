@@ -4,3 +4,4 @@ soundfile
 pillow
 supabase>=2
 python-dotenv
+scipy

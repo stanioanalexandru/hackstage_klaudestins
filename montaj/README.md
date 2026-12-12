@@ -42,11 +42,15 @@ Reclamele imită TikTok-urile festivalului (două clipuri primite de la organiza
 
 `reclame.py --fara-stil` face montajul vechi, fără efecte. Trei variante se randează în paralel în ~10 s.
 
+### Fără sigla TikTok (`sigla.py`)
+
+La cererea organizatorilor, sigla TikTok („♪ TikTok” sau nota deasupra cuvântului, plus @cont) nu apare în reclame. `sigla.py` caută cuvântul „TikTok” (`sigla_tiktok.png`, 5 mărimi, 2 cadre/s) și ține doar pozițiile care stau pe loc cel puțin 3 cadre, cu litere albe. Cu o siglă confirmată, o caută și pe cealaltă parte cu prag mic, pentru alb pe cer deschis. Zona o dau pixelii care rămân albi lângă cuvânt; în `media.randeaza`, `delogo` o umple doar cât timp sigla e acolo. O detecție durează ~2 s pe clip și se păstrează în `media-local/cache/sigla/`; randarea nu durează mai mult. Verificat pe 10 clipuri Nibiru (toate găsite) și pe 43 de clipuri fără TikTok, rămase neatinse.
+
 ### Forma premium: cârlig, drop, „buy your ticket now” (`carlige.py`, `texte.py`)
 
 - **0 – ~2,5 s:** primul cadru e lung și arată scena (artistul, DJ-ul, luminile; `reclame.deschidere`, iar la povești `scena_intai`). Peste el apare cârligul, în două părți pe beat, apoi numele festivalului (`PULSE_FESTIVAL`, implicit NIBIRU). Totul se dizolvă și artistul rămâne singur ~0,5 s.
 - **Drop-ul** (`drop_din_sunet`, între 2,6 și 6,5 s; fără drop la ~3,6 s) închide primul cadru. De aici tăieturile vin pe fiecare beat (`STIL.ritm_drop`), cu un cuvânt mare, magenta, pe drop.
-- **Ultimele 2 s:** imaginea se blurează și se întunecă (`media.randeaza(fundal_final=...)`). Peste ea apar rândul mic din `INDEMN`, „BUY YOUR TICKET NOW” și o pastilă cu numele festivalului.
+- **Ultimele 2 s:** imaginea se blurează ușor și se întunecă puțin (`media.randeaza(fundal_final=...)`, `BLUR_FINAL` = 7; era 26, iar organizatorii au cerut să arate normal). Peste ea apar rândul mic din `INDEMN`, „BUY YOUR TICKET NOW” și o pastilă cu numele festivalului.
 - **Textele** sunt o bibliotecă scrisă de mână: 40 de cârlige în 6 familii (FOMO, POV, curiozitate, contrast, atmosferă, amintire), 16 cuvinte pentru drop și 18 îndemnuri. Am pornit de la tiparele care țin oamenii în primele 2 s. Nu folosim cifre și nici „sold out” inventat. `liquid/d1.3-ultra` **alege** cârligul după ce se vede în fiecare variantă (teme, piesă), într-un apel de ~1 s, și nu scrie text nou. Fără cheie se alege după regulă: etichete comune cu reclama plus noroc. Variantele primesc cârlige din familii diferite, iar ultimele 12 cârlige folosite stau deoparte (`media-local/cache/carlige_recente.json`). Alegerea se vede în `jobs.plan.variants.*.copy`.
 - Fonturile kitului aplicației (Unbounded, Manrope, licență OFL) sunt în `fonturi/`. Patru feluri de intrare a textului (litere, cuvinte, mașină de scris, din blur) se schimbă de la o variantă la alta. `qa.py` nu mai socotește ca ecran negru finalul întunecat intenționat.
 
