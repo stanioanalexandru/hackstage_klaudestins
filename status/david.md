@@ -11,6 +11,8 @@
 - Pentru Alex și Marian: la cererea lui David, un clip urcat poate avea acum 45 s (era 30): `urca/api.ts`, textul din `urca/index.tsx`, `MAX_S` în `analyze.py` și testul lui. Dați pull; worker-ul de analiză trebuie repornit. Importul de pe camere taie tot la 30 s
 - Pe `david/media`: Studio alege singur piesa din clipuri (`montaj/piesa_auto.py`, `jobs.song_id` gol = automat). Cine mai rulează `montaj/worker.py` trebuie să ia codul nou și să-l repornească
 - Pentru Alex: la cererea lui David, reclamele din Studio nu mai intră singure în feed (`ads.approved = false`), le vede doar echipa; finalul reclamei nu mai are „filmat de @handle”. Fără reclame aprobate, feed-ul, clasamentul public și testul A/B nu au reclame
+- Pentru Marian: la cererea lui David, pe `david/media` am adăugat în `/admin` tab-ul „Ranking” și caseta cu locul și scorul clipului (`admin/index.tsx`, `admin.css`)
+- Pentru Alex: un cont de echipă vede în `clip_scores` și clipurile ascunse, deci voturile se raportează la alt maxim; în `/clasament` deschis cu contul echipei scorurile pot ieși altfel decât pentru public (în `/admin` am corectat în pagină)
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
 - De știut: montajul cere ffmpeg și Python 3.13; 3 reclame se randează în ~10 s pe laptop (în paralel, cu stilul TikTok)
