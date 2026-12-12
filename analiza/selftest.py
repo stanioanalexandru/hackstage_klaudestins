@@ -34,7 +34,7 @@ def main():
         burst, calm = os.path.join(d, "burst.mp4"), os.path.join(d, "calm.mp4")
         # 35 s orizontal, liniștit; între 10 și 13 s: mișcare + zgomot tare
         # zgomot vizual = mișcare ne-rigidă (ca o mulțime); o translație a întregului cadru ar fi scăzută ca mișcare de cameră
-        ffmpeg("-y", "-f", "lavfi", "-i", "smptebars=s=1280x720:r=30:d=35",
+        ffmpeg("-y", "-f", "lavfi", "-i", "smptebars=s=1280x720:r=30:d=50",
                "-f", "lavfi", "-i", "anoisesrc=a=0.01:r=44100:d=35",
                "-filter_complex", "[0]noise=alls=80:allf=t+u:enable='between(t,10,13)'[v];[1]volume=40:enable='between(t,10,13)'[a]",
                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", burst)
@@ -52,7 +52,7 @@ def main():
             print(f"{name}: proxy {t1 - t0:.1f} s, analiză {time.time() - t1:.1f} s, {p}")
             print(json.dumps(r, ensure_ascii=False))
             assert (p["vcodec"], p["w"], p["h"], p["pix"]) == ("h264", 720, 1280, "yuv420p"), p
-            assert p["audio"] and p["dur"] <= 30.1, p
+            assert p["audio"] and p["dur"] <= 45.1, p
             assert os.path.getsize(jpg) > 0
             for m in r["moments"]:
                 assert set(m) == {"start_s", "end_s", "score", "emotion"} and m["emotion"] in ("explozie", "energie", "atmosfera")

@@ -14,7 +14,7 @@ Echipa: Marian (analiza și platforma), David (montajul), Alex (aplicația și c
                                        montaj/  →  3 reclame de 15 s (A, B, C), pornite din /studio
 ```
 
-1. **`/urca`**: omul de la festival intră cu codul de pe brățară, alege zona, își trece handle-ul, bifează acordul și urcă un clip de maximum 30 s și 50 MB.
+1. **`/urca`**: omul de la festival intră cu codul de pe brățară, alege zona, își trece handle-ul, bifează acordul și urcă un clip de maximum 45 s și 50 MB.
 2. **`analiza/`** face clipul H.264 9:16, scoate thumbnail-ul și calculează energia pe fiecare secundă din mișcare, sunet, creștere bruscă și calitatea imaginii. Alege momentul cel mai puternic și îi dă o etichetă: `explozie`, `energie` sau `atmosfera`.
 3. **`/admin`**: organizatorul aprobă, ascunde sau fixează clipurile. Nimic nu apare public fără aprobare.
 4. **Feed-ul (`/`)**: clipurile și reclamele una sub alta, ca pe TikTok. Votul cu cod de festival contează ca vot de festival, fără cod ca vot de acasă.

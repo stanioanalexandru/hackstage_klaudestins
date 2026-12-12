@@ -133,7 +133,7 @@ Toate tabelele au aceleași coloane, ca să le putem pune direct în Google Shee
 | K4 | Alex | 11:00 | 11:30 | P0 | Întreabă organizatorii: formatul și durata jurizării; filmări de pe camerele festivalului; ce muzică putem folosi în demo (Art. 9.1). | Răspunsurile scrise în Note | - |
 | A1 | Alex | 11:30 | 13:00 | P0 | Feed pe date inventate: scroll vertical, tap pentru sunet, vot, câmp „Ai cod de festival?”. Lucrează în folderul lui; îl leagă la rute după M1 | Merge pe telefon | - |
 | A2 | Alex | 13:10 | 14:15 | P0 | Feed legat de Supabase: clipuri aprobate și reclame, vizionări, vot prin `cast_vote` | Votul apare în `votes` | T1 |
-| A3 | Alex | 14:15 | 15:30 | P0 | `/urca`: cod, zonă, handle, acord, video de maximum 30 s și 50 MB | Un clip urcat de pe date mobile apare în `clips` | T1 |
+| A3 | Alex | 14:15 | 15:30 | P0 | `/urca`: cod, zonă, handle, acord, video de maximum 45 s și 50 MB | Un clip urcat de pe date mobile apare în `clips` | T1 |
 | A4 | Alex | 15:45 | 17:15 | P0 | `/clasament`: locurile clipurilor și ale reclamelor, scorul pe componente, voturi festival și acasă | Clasamentul se schimbă după un vot | T2 |
 | A5 | Alex | 17:15 | 17:45 | P0 | Trece pe la mese cu QR-ul | Minimum 20 de oameni reali au votat | A2 |
 | A6 | Alex | 18:00 | 19:15 | P0 | Pitch: 5 slide-uri, script de 2–3 min, varianta de 60 s, QR; README cu biblioteci, date și unelte AI (Art. 5.2) | Slide-urile în repo | T3 |

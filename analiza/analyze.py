@@ -22,7 +22,7 @@ ENERGY_MIN = 0.40       # media (mișcare+sunet)/2 în fereastră peste care e �
 
 FPS = 10                        # cadre analizate pe secundă
 SMALL_W, SMALL_H = 144, 256     # rezoluția de analiză (proxy-ul e 720x1280)
-MAX_S = 30
+MAX_S = 45
 MOMENT_LENS = (3, 4, 5)
 MAX_MOMENTS = 5
 
@@ -47,12 +47,12 @@ def has_audio(src):
 
 
 def make_proxy(src, dst_mp4):
-    """H.264 + AAC, 720x1280 (scale-to-cover + crop central), max 30 s, 30 fps. ffmpeg rotește automat (iPhone)."""
+    """H.264 + AAC, 720x1280 (scale-to-cover + crop central), max 45 s, 30 fps. ffmpeg rotește automat (iPhone)."""
     silent = [] if has_audio(src) else ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
     amap = ["-map", "1:a:0", "-shortest"] if silent else ["-map", "0:a:0"]
     ffmpeg("-y", "-i", src, *silent, "-map", "0:v:0", *amap, "-t", str(MAX_S),
            "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30,setsar=1",
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "5M", "-bufsize", "10M", "-pix_fmt", "yuv420p",  # plafon ~19 MB/30 s: upload și feed mai rapide
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "5M", "-bufsize", "10M", "-pix_fmt", "yuv420p",  # plafon ~28 MB/45 s: upload și feed mai rapide
            "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", dst_mp4)
     return dst_mp4
 

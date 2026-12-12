@@ -1,4 +1,4 @@
-# David · 17:19
+# David · 17:25
 - În lucru: K3 așteaptă clipurile și piesele de la echipă (montajul merge acum pe date de test sintetice); la 18:00 D5 din nou pe datele finale (`prerandare.py`)
 - Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri); D7 (harta hook-ului în /studio)
 - Nou pe main: stilul „TikTok de festival” în motor, după 2 TikTok-uri ale organizatorilor, folosite doar ca referință de stil (ritm rapid la început, text pe ecran, culori calde, zoom, -14 LUFS)
@@ -8,6 +8,7 @@
 - De știut: pe 17 clipuri reale analiza dă aproape mereu `energie` (muzica e tare peste tot); Marian, pragurile din `analyze.py` trebuie reglate
 - Nou în Supabase: bucket privat `piese` (migrarea `20261212_1646_david_piese_privat.sql`, deja rulată); piesele se urcă acolo cu `worker.py --piese`, nu în git. „Te Boté” e doar pentru test intern, fără drepturi de difuzare: nu publicați reclame cu ea
 - Nou pe main: cadrele le alege d1.3 (doar cifre și etichete, cu rezervă locală); cu minimum 5 clipuri reale aprobate, cele de test nu mai intră în reclame
+- Pentru Alex și Marian: la cererea lui David, un clip urcat poate avea acum 45 s (era 30): `urca/api.ts`, textul din `urca/index.tsx`, `MAX_S` în `analyze.py` și testul lui. Dați pull; worker-ul de analiză trebuie repornit. Importul de pe camere taie tot la 30 s
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
 - De știut: montajul cere ffmpeg și Python 3.13; 3 reclame se randează în ~10 s pe laptop (în paralel, cu stilul TikTok)
