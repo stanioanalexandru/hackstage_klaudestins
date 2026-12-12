@@ -1,4 +1,5 @@
 """Setări comune pentru montaj."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,11 +25,15 @@ VARIANTE = {"A": "explozie", "B": "energie", "C": "atmosfera"}
 MAX_PE_ZONA = 2
 
 FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+FESTIVAL = os.environ.get("PULSE_FESTIVAL", "NIBIRU")    # numele de pe ecran, după cârlig și pe pastila de la final
 
 # Stilul „TikTok de festival”, după referințele organizatorilor (vezi README):
 # început rapid pe fiecare beat, zoom lent, culori calde și saturate, text scurt pe ecran, -14 LUFS.
 STIL = {
     "ritm": [1, 1, 1, 1] + [2] * 6,          # beat-uri pe tăietură la început; apoi câte o măsură (4)
+    # cu textele premium (carlige.py): primul cadru ține artistul până la drop, apoi tăieturi rapide pe fiecare beat
+    "ritm_drop": [1] * 8 + [2] * 4,
+    "tinere": (2.6, 6.5, 3.6),               # drop-ul acceptat ca sfârșit al primului cadru (s); fără drop: ~3,6 s
     "zoom": 0.07,                            # cât crește/scade cadrul pe durata unei tăieturi
     "culoare": ("eq=contrast=1.08:saturation=1.25:gamma=0.98,"
                 "colorbalance=rs=0.04:gs=0.01:bs=-0.05:rm=0.03:bm=-0.03,vignette=PI/6"),

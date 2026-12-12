@@ -55,10 +55,11 @@ def verifica(path: str) -> list[str]:
     m = re.search(r"max_volume: (-?[\d.]+|-inf) dB", err)
     if m and (m.group(1) == "-inf" or float(m.group(1)) < LINISTE_DB):
         probleme.append(f"nu se aude (vârf {m.group(1)} dB)")
-    negru = sum(float(x) for x in re.findall(r"black_duration:([\d.]+)", err))
+    final = dur - DURATA_FINAL - 0.3           # cadrul de final (blurat și întunecat, sau „filmat de”) e intenționat
+    negru = sum(max(0.0, min(float(e), final) - float(s))
+                for s, e in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", err))
     if negru > NEGRU_MAX_S:
         probleme.append(f"ecran negru {negru:.1f} s")
-    final = dur - DURATA_FINAL - 0.3           # cadrul „filmat de @handle” stă pe loc intenționat
     starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", err)]
     durs = [float(x) for x in re.findall(r"freeze_duration: ([\d.]+)", err)]
     for s, d in zip(starts, durs):

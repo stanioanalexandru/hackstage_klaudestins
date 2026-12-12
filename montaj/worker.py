@@ -274,6 +274,8 @@ def proceseaza(sb, job: dict):
                 plan["model"] = plan.get("model") or "local scene model (MobileCLIP2-S0, no faces)"
             plan["variants"].setdefault(r["variant"], {"by": "rule", "why": "Picked by the usual rule."})
             plan["variants"][r["variant"]]["clip_ids"] = r["clip_ids"]
+            if r.get("texte"):                       # textele de pe ecran (carlige.py) și cine le-a ales
+                plan["variants"][r["variant"]]["copy"] = {k: r["texte"][k] for k in ("carlig", "drop", "indemn", "ales_de")}
         for v, p in picate.items():
             plan["variants"].setdefault(v, {})["failed_check"] = p
         try:

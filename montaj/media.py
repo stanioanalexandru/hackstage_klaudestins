@@ -35,13 +35,16 @@ def la_cadre(durate: list[float]) -> list[float]:
 def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path,
              final_png: Path | None = None, durata_final: float = 2.0,
              stil: dict | None = None, text_png: Path | None = None,
-             efecte: dict | None = None) -> Path:
+             efecte: dict | None = None, text_pana_la: float | None = None,
+             fundal_final: float | None = None) -> Path:
     """segmente: [{file, start, dur, are_audio}], în ordinea din reclamă.
 
     Imaginea se taie la 9:16, sunetul e piesa la 100% + publicul la 20%.
     `stil` (config.STIL): zoom lent pe fiecare cadru, gradare de culoare, sunet la -14 LUFS.
     `text_png`: textul de pe ecran, afișat până la cadrul de final: un PNG fix sau o listă .ffconcat (texte.py).
     `efecte` (tranzitii.plan): imaginea trece întâi prin Python, cadru cu cadru; textul rămâne nemișcat deasupra.
+    `text_pana_la`: până când se vede textul (implicit până la cadrul de final); `fundal_final`: de la secunda asta
+    imaginea se blurează și se întunecă (fundalul pentru „buy your ticket now”), cu o trecere de 0,5 s.
     """
     total = sum(s["dur"] for s in segmente)
     cmd = ["ffmpeg", "-y", "-v", "error"]
@@ -86,12 +89,22 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     else:
         imagine.append("[vc0]null[vc1]")
     f = [f"[{i_efecte}:v]format=yuv420p[vc1]"] + f if efecte else imagine + f
-    if text_png:
-        t_fin = max(0.0, total - durata_final) if final_png else total
-        f.append(f"[{i_text}:v]fps={FPS},format=rgba[txt]")
-        f.append(f"[vc1][txt]overlay=0:0:enable='lt(t,{t_fin:.3f})':format=auto,format=yuv420p[vc]")
+    if fundal_final is not None:
+        t0 = f"{fundal_final:.3f}"
+        f.append(f"[vc1]split=2[vf0][vf1]")
+        f.append(f"[vf1]gblur=sigma=26:enable='gte(t,{t0})',"
+                 f"eq=saturation=0.75:enable='gte(t,{t0})',colorlevels=romax=0.6:gomax=0.6:bomax=0.6:enable='gte(t,{t0})',"
+                 f"format=rgba,fade=t=in:st={t0}:d=0.5:alpha=1[vfb]")
+        f.append(f"[vf0][vfb]overlay=0:0:enable='gte(t,{t0})':format=auto,format=yuv420p[vc1b]")
+        vc1 = "[vc1b]"
     else:
-        f.append("[vc1]null[vc]")
+        vc1 = "[vc1]"
+    if text_png:
+        t_fin = text_pana_la or (max(0.0, total - durata_final) if final_png else total)
+        f.append(f"[{i_text}:v]fps={FPS},format=rgba[txt]")
+        f.append(f"{vc1}[txt]overlay=0:0:enable='lt(t,{t_fin:.3f})':format=auto,format=yuv420p[vc]")
+    else:
+        f.append(f"{vc1}null[vc]")
 
     if final_png:
         t0 = max(0.0, total - durata_final)

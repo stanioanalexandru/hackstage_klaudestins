@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import beat
+import carlige
 import decizie
 import endcard
 import miscare
@@ -29,7 +30,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               sponsor: Path | None = None, stil: dict | None = STIL,
               texte: dict | None = TEXT_VARIANTE, potrivire: bool = True, efecte: bool = True,
               scene: bool = True, hooks: dict | None = None, eticheta: str | None = None,
-              pe_povesti: bool = True) -> list[dict]:
+              pe_povesti: bool = True, seed: str | None = None) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat. Dacă un clip are `song_id` /
@@ -41,8 +42,13 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     `pe_povesti`: când clipurile au teme pe secundă (analiza/teme.py), fiecare variantă e o poveste (povesti.py),
     construită doar din clipurile rămase după regulile din scena.py.
 
-    Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
+    `seed`: alegerea textelor (carlige.py); fără el, alte texte la fiecare rulare.
+    Cu `stil` și `texte`, reclama are forma premium: cârlig + numele festivalului peste un cadru lung cu scena,
+    tăieturi rapide de la drop, iar la final imaginea blurată cu „BUY YOUR TICKET NOW”.
+
+    Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde, texte}].
     """
+    premium = bool(stil and texte and stil.get("ritm_drop"))
     cale_piesa = dir_piesa / piesa["file_name"]
     momente = selectie.pool(clipuri)
     if scene:                                        # fără alt artist pe piesa asta, fără mâncare și vorbit la cameră
@@ -68,7 +74,11 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             s = beat.ancoreaza(s, beats, capat)
         if cu_live:
             durate = la_cadre(beat.taieturi_live(beats, capat - s if capat else SUNET["live"],
-                                                  (stil or STIL)["ritm"], fix=capat is not None))
+                                                  (stil or STIL)["ritm_drop" if premium else "ritm"], fix=capat is not None))
+        elif premium:                                # primul cadru ține artistul până la drop, apoi fiecare beat
+            lo, hi, implicit = stil["tinere"]
+            d = texte_beat.drop_din_sunet(cale_piesa, s, beats)
+            durate = la_cadre(beat.taieturi_live(beats, d if d and lo <= d <= hi else implicit, stil["ritm_drop"], fix=True))
         else:
             durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
         return {"start": s, "beats": beats, "durate": durate,
@@ -93,7 +103,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         inceputuri, uz = [], {}
         for varianta in VARIANTE:
             montaje[varianta], planuri[varianta] = povesti.monteaza(din_poveste, varianta, plan[varianta]["durate"],
-                                                                    evita=inceputuri, uz=uz)
+                                                                    evita=inceputuri, uz=uz, scena_intai=premium)
             inceputuri.append(povesti._cheie(montaje[varianta][0]["clip"]))
         texte = povesti.TEXT if texte else texte
         for c in din_poveste:
@@ -109,15 +119,26 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         if live:
             alegeri[varianta] = selectie.potriveste(momente, live[varianta]["m"], niveluri, aparitii)
         else:
+            # premium: primul cadru, lung, e scena (artistul), sub cârlig; momentul ales de AI vine pe drop
+            scena_cheie = deschidere(momente, folosite) if premium and not hook_clip else None
             alegeri[varianta] = selectie.alege(momente, n, emotie, hook_clip, evita=folosite,
                                                niveluri=niveluri, folosite=aparitii,
-                                               hook_cheie=(hooks or {}).get(varianta))
+                                               hook_cheie=scena_cheie or (hooks or {}).get(varianta))
         if niveluri:                                 # d1.3 alege restul cadrelor; fără cheie sau internet rămâne alegerea locală
             alegeri[varianta] = decizie.alege(momente, alegeri[varianta][0], niveluri, plan[varianta]["durate"], varianta,
-                                              aparitii, dupa_hook, bool(live)) or alegeri[varianta]
+                                              aparitii, dupa_hook, bool(live) or premium) or alegeri[varianta]
         folosite.append(alegeri[varianta][0]["cheie"][0])
         for cheie in {m["cheie"] for m in alegeri[varianta]}:
             aparitii[cheie] = aparitii.get(cheie, 0) + 1
+
+    # textele: alt cârlig, alt cuvânt pe drop și alt îndemn pe fiecare variantă, după ce se vede în ea
+    copy = {}
+    if premium:
+        ce_se_vede = {v: carlige.continut([s["tema"] for s in montaje.get(v) or []],
+                                          [m.get("tip") for m in alegeri.get(v) or []]) for v in VARIANTE}
+        copy = carlige.alege(ce_se_vede, seed or f"{out}-{time.time_ns()}", plan["A"]["durate"][0], piesa.get("title"))
+        for v, c in copy.items():
+            print(f"  {v}: „{c['carlig'].replace('|', ' ')}” · drop „{c['drop']}” · „{c['indemn']}” ({c['ales_de']})", flush=True)
 
     def pe_beat(f, m: dict, start: float, d: float, bat: list[float], k: int) -> float:
         # prima folosire: oriunde în moment; momentele scurte și repetările: cel mult un sfert de secundă
@@ -165,13 +186,12 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor,
                                 **({"eticheta": eticheta} if eticheta else {})) if handles or sponsor or eticheta else None
-        txt = None
-        if texte and texte.get(varianta):            # textul pe beat (texte.py): cârlig, 3·2·1, drop, fraze
-            total = sum(durate)
-            t_fin = total - DURATA_FINAL if (png or HANDLE_IN_RECLAMA) else total
-            drop = None if x else texte_beat.drop_din_sunet(cale_piesa, start_piesa, beats)
-            txt = texte_beat.randeaza(texte_beat.plan(durate, beats, niveluri, varianta, t_fin, live=bool(x),
-                                                      poveste=bool(montaje), drop=drop), out / f"_text_{varianta}", t_fin)
+        txt, total = None, sum(durate)
+        t_fin = total - DURATA_FINAL
+        if premium:                                  # cârlig + festival, cuvântul de pe drop, „buy your ticket now”
+            txt = texte_beat.randeaza(texte_beat.plan(beats, t_fin, total, copy[varianta], durate[0],
+                                                      stil=list(VARIANTE).index(varianta) + len(copy[varianta]["carlig"])),
+                                      out / f"_text_{varianta}", total)
         coloana, de_la = cale_piesa, start_piesa
         if potrivire:
             beat_s = float(beats[1] - beats[0]) if len(beats) > 1 else 0.5
@@ -179,13 +199,14 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
                                          live=(segmente[0]["file"], segmente[0]["start"]) if x else None), 0.0
         video = randeaza(segmente, coloana, de_la,
                          out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt,
-                         efecte=tranzitii.plan(durate, niveluri, beats, varianta, bool(x)) if efecte and stil else None)
+                         efecte=tranzitii.plan(durate, niveluri, beats, varianta, bool(x) or premium) if efecte and stil else None,
+                         text_pana_la=total if premium else None, fundal_final=t_fin if premium else None)
         for temporar in (png, coloana if coloana != cale_piesa else None):
             if temporar:
                 temporar.unlink(missing_ok=True)
         if txt:
             shutil.rmtree(txt.parent, ignore_errors=True)
-        thumb = thumbnail(video, out / f"{nume}.jpg")
+        thumb = thumbnail(video, out / f"{nume}.jpg", la=1.9 if premium else 0.5)   # premium: cârligul + numele
         return {
             "variant": varianta,
             "hook_emotion": alese[0]["emotion"] if alese else emotie,
@@ -193,7 +214,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             "live": {"clip": segmente[0]["m"]["clip"]["file"], "secunde": round(durate[0], 2),
                      "piesa_de_la": round(start_piesa + durate[0], 2)} if x else None,
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
-            "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1),
+            "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1), "texte": copy.get(varianta),
             "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"].get("tema") or s["m"]["emotion"], round(s["dur"], 2),
                           round(s["start"], 2), None if s["nivel"] is None else round(s["nivel"], 2), s["m"].get("tip"))
                          for s in segmente],
@@ -204,6 +225,24 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     with ThreadPoolExecutor(max_workers=len(VARIANTE)) as ex:
         rezultate = list(ex.map(lambda kv: una(*kv), VARIANTE.items()))
     return rezultate
+
+
+def deschidere(momente: list[dict], evita=()) -> tuple | None:
+    """Momentul cu scena (artistul, DJ-ul, luminile) cu care începe reclama premium, alt clip decât `evita` dacă se poate.
+
+    Scena = `tip` artist (rămas după scena.potrivite, deci pe piesa asta) sau, cu teme pe secundă, cel puțin jumătate
+    din moment e `scena`/`lumini`. None dacă nu există: începe ca înainte."""
+    def cat(m):
+        if m.get("tip") == "artist":
+            return 2
+        tema = ((m["clip"].get("quality") or {}).get("sec") or {}).get("tema")
+        bucata = [x for x in (tema or [])[int(m["start_s"]):max(int(m["start_s"]) + 1, round(m["end_s"]))] if x]
+        return 1 if bucata and sum(x in ("scena", "lumini") for x in bucata) / len(bucata) >= 0.5 else 0
+    cand = [m for m in momente if cat(m)]
+    cand = [m for m in cand if m["cheie"][0] not in evita] or cand
+    if not cand:
+        return None
+    return max(cand, key=lambda m: (cat(m), min(m["end_s"] - m["start_s"], 4.0), m["score"]))["cheie"]
 
 
 def main():

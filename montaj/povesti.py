@@ -99,11 +99,12 @@ def _liber(buc, uz, d):
 
 
 def monteaza(clipuri: list[dict], varianta: str, durate: list[float], evita=(),
-             uz: dict | None = None) -> tuple[list[dict], dict]:
+             uz: dict | None = None, scena_intai: bool = False) -> tuple[list[dict], dict]:
     """Segmentele unei variante: [{clip, start, dur, tema}] + planul ei (pentru jobs.plan).
 
     `evita`: clipurile cu care încep celelalte variante (fiecare reclamă începe altfel).
     `uz`: clip -> [(a, b)] secunde deja puse în reclame (comun pentru variante): nu se repetă aceleași cadre.
+    `scena_intai`: primul cadru (cel lung, de sub cârlig) e scena sau luminile, dacă lotul le are.
     """
     uz = {} if uz is None else uz
     in_alte = {k: sum(b - a for a, b in v) for k, v in uz.items()}
@@ -145,6 +146,8 @@ def monteaza(clipuri: list[dict], varianta: str, durate: list[float], evita=(),
         if not dorite:
             dorite = [max(teme, key=lambda k: len(teme[k]))]
         dorite = list(dict.fromkeys(dorite))
+        if scena_intai and i == 0:
+            dorite = [x for x in ("scena", "lumini") if teme.get(x)][:1] or dorite
         k_act = ordine_act.get(id(act), 0)
         if alterneaza:
             tema = dorite[k_act % len(dorite)]
