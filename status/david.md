@@ -1,5 +1,5 @@
 # David · 11:45
-- În lucru: D3 pe branch, testat pe un Supabase fals; aștept schema rulată ca să-l testez real
+- În lucru: D3 + D4 pe branch (worker.py și /studio), build trece; aștept schema ca să le testez real
 - Gata, pe main: K2, D1 (`montaj/simplu.py`), D2 (`montaj/reclame.py`: 3 variante A/B/C, tăieturi pe beat, max 2 pe zonă, piesă 100% + public 20%, „filmat de @handle”)
 - K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: D3 nu poate fi verificat până nu e rulată schema (M2) în Supabase
