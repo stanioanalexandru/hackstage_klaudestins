@@ -175,6 +175,9 @@ export function StaffShell({ children, onSignOut }: { children: ReactNode; onSig
             <NavLink to="/admin" end className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
               <Icon name="shield" size={16} /> Moderation
             </NavLink>
+            <Link to="/clasament?crew=1" className="pl-staff-tab">
+              <Icon name="podium" size={16} /> Ad ranking
+            </Link>
           </nav>
           <div className="pl-staff-actions">
             <a href="/" target="_blank" rel="noreferrer" className="pl-staff-link">

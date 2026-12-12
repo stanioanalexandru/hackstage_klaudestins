@@ -85,6 +85,7 @@
 }
 .pe-exit:hover { color: var(--paper); border-color: var(--line-top); }
 .pe-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 36px; align-items: start; }
+.pe-grid.pe-solo { grid-template-columns: minmax(0, 1fr); }
 .pe-board h2, .pe-ab h2 { font-size: 22px; font-weight: 700; margin: 0 0 16px; }
 .pe-rows { position: relative; }
 .pe-row {

@@ -4,6 +4,7 @@ import { Backdrop, Icon, TabBar } from '../feed/ui'
 import AbTest, { CampaignPicker, useCampaigns } from './AbTest'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
+import { useCrewView } from './useStaff'
 import './clasament.css'
 
 type Tab = 'clip' | 'ad'
@@ -82,11 +83,14 @@ export default function Clasament() {
 }
 
 function Lista() {
-  const [tab, setTab] = useState<Tab>('clip')
+  const staff = useCrewView()
+  const [params] = useSearchParams()
+  const [picked, setTab] = useState<Tab>(params.has('crew') ? 'ad' : 'clip')
+  const tab: Tab = staff ? picked : 'clip' // clasamentul reclamelor e doar pentru echipă
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [error, setError] = useState(false)
   const [updated, setUpdated] = useState<Date | null>(null)
-  const campaigns = useCampaigns(REFRESH_MS)
+  const campaigns = useCampaigns(REFRESH_MS, staff)
   const [jobId, setJobId] = useState<string | null>(null)
   const campaign = campaigns.data?.find((c) => c.job_id === jobId) ?? campaigns.data?.[0] ?? null
   // În tab-ul Reclame, lista arată doar variantele setului ales, ca A, B, C să nu se amestece între seturi.
@@ -140,7 +144,7 @@ function Lista() {
         </span>
       </header>
 
-      <div className="pc-tabs pl-glass" role="tablist" aria-label="Ranking type">
+      {staff && <div className="pc-tabs pl-glass" role="tablist" aria-label="Ranking type">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -157,9 +161,9 @@ function Lista() {
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      <div id="pc-panel" role="tabpanel" aria-labelledby={`pc-tab-${tab}`} className="pc-panel">
+      <div id="pc-panel" role={staff ? 'tabpanel' : undefined} aria-labelledby={staff ? `pc-tab-${tab}` : undefined} className="pc-panel">
         {tab === 'ad' && campaign && (
           <>
             <CampaignPicker campaigns={campaigns.data ?? []} value={campaign.job_id} onChange={setJobId} />
@@ -185,7 +189,7 @@ function Lista() {
       </div>
 
       <footer className="pc-foot">
-        <Link className="pc-tv" to="/clasament?ecran=1">Projector view <Icon name="arrow-up-right" size={14} /></Link>
+        <Link className="pc-tv" to={staff ? '/clasament?ecran=1&crew=1' : '/clasament?ecran=1'}>Projector view <Icon name="arrow-up-right" size={14} /></Link>
         <Link className="pc-tv" to="/studio">Crew: Studio <Icon name="arrow-up-right" size={14} /></Link>
       </footer>
     </main>
