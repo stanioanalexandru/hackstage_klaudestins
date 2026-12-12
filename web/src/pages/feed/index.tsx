@@ -5,6 +5,25 @@ import FeedCard from './FeedCard'
 import type { FeedItem } from './types'
 import './feed.css'
 
+const REFRESH_MS = 15000
+const keyOf = (i: FeedItem) => `${i.item_type}:${i.id}`
+const isMockItem = (i: FeedItem) => i.id.includes('-test')
+
+function mergeFeed(prev: FeedItem[] | null, fresh: FeedItem[], active: number): FeedItem[] {
+  if (!prev || prev.length === 0) return fresh
+  // Primele date reale înlocuiesc datele de test.
+  if (prev.every(isMockItem) && !fresh.every(isMockItem)) return fresh
+  const freshKeys = new Set(fresh.map(keyOf))
+  const activeKey = prev[active] ? keyOf(prev[active]) : null
+  // Nu scoatem nimic de deasupra clipului curent, ca ecranul să nu sară.
+  const kept = prev.filter((i, idx) => idx <= active || freshKeys.has(keyOf(i)))
+  const known = new Set(prev.map(keyOf))
+  const added = fresh.filter((i) => !known.has(keyOf(i)))
+  if (added.length === 0 && kept.length === prev.length) return prev
+  const at = activeKey ? kept.findIndex((i) => keyOf(i) === activeKey) + 1 : 0
+  return [...kept.slice(0, at), ...added, ...kept.slice(at)]
+}
+
 export default function FeedPage() {
   const [items, setItems] = useState<FeedItem[] | null>(null)
   const [error, setError] = useState(false)
@@ -14,8 +33,25 @@ export default function FeedPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
+  const activeRef = useRef(0)
+  activeRef.current = active
+
   useEffect(() => {
     getFeed().then(setItems).catch(() => setError(true))
+  }, [])
+
+  // Clipurile aprobate între timp apar imediat după cel la care te uiți; cele ascunse din /admin dispar.
+  useEffect(() => {
+    const t = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const fresh = await getFeed()
+        setItems((prev) => mergeFeed(prev, fresh, activeRef.current))
+      } catch {
+        // rețeaua revine; încercăm la următorul tic
+      }
+    }, REFRESH_MS)
+    return () => clearInterval(t)
   }, [])
 
   // Clipul activ = cel care ocupă cel puțin 60% din ecran.
