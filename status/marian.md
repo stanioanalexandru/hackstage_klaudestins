@@ -1,8 +1,8 @@
-# Marian · 12:15
-- În lucru: K1 deploy Vercel; urmează M4 import din camere
-- Gata, pe main: M1 schelet `web/` (fără deploy), M2 schema rulată în Supabase, M3 `analiza/` (worker: uploaded → ready), M5 `/admin` (aprobă, ascunde, fixează)
+# Marian · 12:32
+- În lucru: M7 pe branch `marian/m7` (așteaptă acordul pentru `tags` în `moments`); K1 deploy la final
+- Gata, pe main: M1, M2, M3, M5, M8 (limite la vot, rulat în Supabase), M4 `analiza/importa.py camera`, M6 `analiza/importa.py demo`
 - Blocat: nimic
-- Am nevoie de la: David, clipurile de test (K3) și o filmare lungă de 2 min pentru M4
+- Am nevoie de la: David și Alex, acord pentru câmpul nou `tags` în `clips.moments` (M7); oricine, filmări reale pentru reglaj
 - De știut: stil = CSS simplu (fără Tailwind); fiecare pagină e `web/src/pages/<nume>/index.tsx` cu `export default`
 - De știut: clientul Supabase e în `web/src/lib/supabase.ts` (`import { supabase } from '../../lib/supabase'`)
 - De știut: `.env` folosește cheile noi Supabase: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (web), `SUPABASE_SECRET_KEY` (doar montaj/analiza, fost service_role). Vezi `.env.example`
