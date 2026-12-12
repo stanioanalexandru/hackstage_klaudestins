@@ -13,6 +13,9 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python prerandare.py  # D5: planul B, reclamele finale în media-local/finale/ + timpi.md
 .venv/bin/python date_test.py --camera  # filmare de TEST de 2 min, 16:9 (pentru M4)
 .venv/bin/python reclame.py --sponsor logo.png   # D8: aceleași variante, cu logo-ul sponsorului la final
+.venv/bin/python sincron.py test                 # D6: recunoaște piesa + secunda pe clipurile de concert de test
+.venv/bin/python sincron.py recunoaste --supabase # D6: scrie clips.song_id și song_offset_s
+.venv/bin/python sincron.py montaj --supabase     # D6: montaj din mai multe unghiuri, piesa curge continuu
 ```
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.

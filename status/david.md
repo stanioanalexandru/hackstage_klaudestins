@@ -1,6 +1,6 @@
 # David · 12:19
-- În lucru: P1, D6 recunoașterea piesei + montaj sincronizat din mai multe unghiuri
-- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor logo.png`)
+- În lucru: P1, D7 harta hook-ului în /studio
+- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri)
 - K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)

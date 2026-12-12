@@ -114,6 +114,19 @@ def piesa(bpm: int, chorus_s: float, durata: float = 45.0) -> np.ndarray:
             sn = rng.standard_normal(int(0.12 * sr)) * np.exp(-np.arange(int(0.12 * sr)) / 1500)
             out[t0:t0 + len(sn)] += 0.35 * sn[: n - t0]
         b += 1
+    # melodie care nu se repetă (pentatonică, aleatoare dar fixă pentru piesă): fără ea piesa e
+    # o buclă de 4 măsuri și secunda din piesă nu poate fi recunoscută (D6)
+    note_m = 440.0 * 2 ** (np.array([0, 3, 5, 7, 10, 12, 15, 17]) / 12)
+    r = np.random.default_rng(bpm)
+    for b in range(int(durata / beat)):
+        s0 = int(b * beat * sr)
+        L = min(int(beat * 0.9 * sr), n - s0)
+        if L <= 0:
+            break
+        f = note_m[r.integers(len(note_m))]
+        tt = np.arange(L) / sr
+        ton = (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt * 4)
+        out[s0:s0 + L] += ton * (0.3 if b * beat >= chorus_s else 0.2)
     # pad cu acorduri în refren
     t = np.arange(n) / sr
     m = t >= chorus_s
@@ -172,6 +185,46 @@ def logo_test():
     return out
 
 
+CONCERT = [  # (fișier, zonă, handle, secunda din piesă, durată, sursă video) · toate pe piesa test-120
+    ("concert01.mp4", "main_stage", "@ana", 14.0, 9, "testsrc2"),
+    ("concert02.mp4", "main_stage", "@mihai", 17.5, 10, "life"),
+    ("concert03.mp4", "main_stage", "@ioana", 21.0, 8, "mandelbrot"),
+    ("concert04.mp4", "main_stage", "@radu", 15.2, 12, "cellauto"),
+    ("concert05.mp4", "main_stage", "@elena", 24.0, 9, "testsrc2"),
+    ("concert06.mp4", "main_stage", "@vlad", 19.0, 11, "life"),
+]
+
+
+def concert():
+    """D6 · clipuri de TEST filmate „în fața scenei”: sunetul e piesa test-120 cântată live
+    (filtrată, mai încet, cu public peste), fiecare din alt unghi și la altă secundă din piesă."""
+    import soundfile as sf
+    dir_ = CLIPURI.parent / "concert"
+    dir_.mkdir(parents=True, exist_ok=True)
+    y, sr = sf.read(PIESE / "piesa_test_120.wav")
+    lista = []
+    for i, (nume, zona, handle, off, d, tip) in enumerate(CONCERT, 1):
+        seg = y[int(off * sr): int((off + d) * sr)].mean(axis=1)
+        seg = np.convolve(seg, np.ones(6) / 6, "same")                       # boxe de scenă: fără înalte
+        seg = 0.5 * seg + 0.5 * np.concatenate([np.zeros(900), seg[:-900]])  # ecou de sală
+        n = len(seg)
+        public_ = np.cumsum(rng.standard_normal(n)); public_ -= np.convolve(public_, np.ones(400) / 400, "same")
+        public_ /= np.abs(public_).max() + 1e-9
+        mix = 0.55 * seg + 0.18 * public_
+        wav = dir_ / f"_{nume}.wav"
+        sf.write(wav, np.stack([mix, mix], 1).astype(np.float32), sr)
+        w, h = (720, 1280) if i % 3 else (1280, 720)
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", sursa_video(tip, w, h, i + 20), "-i", str(wav),
+             "-t", str(d), "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-shortest", str(dir_ / nume)], check=True)
+        wav.unlink()
+        lista.append({"file": nume, "zone": zona, "handle": handle, "is_test": True, "adevar_song_offset_s": off,
+                      "moments": [{"start_s": 1.0, "end_s": 4.5, "score": 0.8, "emotion": "energie"}]})
+    (dir_ / "concert.json").write_text(json.dumps(lista, indent=2, ensure_ascii=False))
+    print(f"{len(lista)} clipuri de concert în {dir_}")
+
+
 def camera(durata: int = 120):
     """Filmare lungă de TEST „de pe camera festivalului”: 16:9, 2 min, clipurile de test unul după altul."""
     lista = MOMENTE_JSON.parent / "_lista.txt"
@@ -194,6 +247,8 @@ if __name__ == "__main__":
     import sys
     if "--camera" in sys.argv:
         camera()
+    elif "--concert" in sys.argv:
+        concert()
     elif "--logo" in sys.argv:
         logo_test()
     else:

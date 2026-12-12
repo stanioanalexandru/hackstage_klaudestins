@@ -8,6 +8,7 @@ randează variantele A/B/C, le urcă în bucket-ul `media` și scrie 3 rânduri 
     .venv/bin/python worker.py --piese           # urcă piesele din piese.json în `songs` + `media/piese/`
     .venv/bin/python worker.py --job-test        # creează un job pe prima piesă (pentru test)
     .venv/bin/python worker.py --clipuri-test    # urcă clipurile de TEST (is_test = true)
+    .venv/bin/python worker.py --concert-test    # urcă clipurile de concert de TEST (D6)
     .venv/bin/python worker.py --sterge-test     # șterge clipurile, job-urile și reclamele de test puse de aici
 
 Cheile se citesc din `.env` din rădăcina repo-ului: SUPABASE_URL și SUPABASE_SECRET_KEY
@@ -157,10 +158,10 @@ def sincronizeaza_piese(sb):
             print("adăugată", p["title"])
 
 
-def clipuri_test(sb):
+def clipuri_test(sb, sursa: Path = MOMENTE_JSON):
     from media import probe, thumbnail
-    for c in json.loads(MOMENTE_JSON.read_text()):
-        f = CLIPURI / c["file"]
+    for c in json.loads(sursa.read_text()):
+        f = sursa.parent / c["file"]
         cale = f"{PREFIX_TEST}/{c['file']}"
         (CACHE / "thumbs").mkdir(parents=True, exist_ok=True)
         thumb = thumbnail(f, CACHE / "thumbs" / (f.stem + ".jpg"), la=1.0)
@@ -211,6 +212,7 @@ def main():
     ap.add_argument("--o-data", action="store_true")
     ap.add_argument("--piese", action="store_true")
     ap.add_argument("--clipuri-test", action="store_true")
+    ap.add_argument("--concert-test", action="store_true", help="urcă clipurile de concert de TEST (D6)")
     ap.add_argument("--job-test", action="store_true")
     ap.add_argument("--sterge-test", action="store_true")
     a = ap.parse_args()
@@ -220,6 +222,8 @@ def main():
         return sincronizeaza_piese(sb)
     if a.clipuri_test:
         return clipuri_test(sb)
+    if a.concert_test:
+        return clipuri_test(sb, MEDIA / "concert" / "concert.json")
     if a.job_test:
         return job_test(sb)
     if a.sterge_test:
