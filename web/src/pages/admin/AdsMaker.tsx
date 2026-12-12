@@ -136,8 +136,8 @@ export default function AdsMaker() {
             </select>
           </label>
           <label className="amk-field">
-            <span>Credit on the end card</span>
-            <input value={credit} onChange={(e) => setCredit(e.target.value)} placeholder="@festival (optional)" disabled={!!sending} maxLength={30} />
+            <span>End card credit (optional)</span>
+            <input value={credit} onChange={(e) => setCredit(e.target.value)} placeholder="@festival" disabled={!!sending} maxLength={30} />
           </label>
         </div>
 
