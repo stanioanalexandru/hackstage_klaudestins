@@ -2,3 +2,9 @@ numpy
 opencv-python-headless
 supabase>=2.34
 python-dotenv
+# opțional: temele pe secundă (teme.py), model local MobileCLIP2-S0; fără ele analiza merge, montajul fără povești
+torch
+open_clip_torch
+timm
+safetensors
+pillow

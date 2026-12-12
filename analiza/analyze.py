@@ -220,6 +220,13 @@ def analyze(path):
                         "score": round(float(s), 2), "emotion": label(sig, a, b)})
     # e_score = 0.7 * cel mai bun moment + 0.3 * media clipului: răsplătește vârful, dar și clipurile constant bune
     e = 0.7 * moments[0]["score"] + 0.3 * float(sc.mean())
+    if quality["ok"]:
+        # tema fiecărei secunde (scenă, mulțime, artificii...), ca montajul să spună o poveste; model local, opțional
+        from teme import teme
+        t = teme(path, n)
+        if t:
+            quality["sec"]["tema"] = t["tema"]
+            quality["teme"] = t["clip"]
     return {"duration_s": round(dur, 1), "e_score": round(e, 2), "moments": moments, "quality": quality}
 
 
