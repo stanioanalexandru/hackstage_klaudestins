@@ -21,10 +21,10 @@ PULSE adună filmările publicului și ale festivalului, găsește momentele cu 
 
 ## Cum funcționează
 
-1. **Publicul urcă un clip.** De pe telefon, cu codul de pe brățară, alege zona festivalului și își dă acordul. Fără aplicație de instalat: totul merge din browser, dintr-un QR.
+1. **Publicul urcă un clip.** De pe telefon, cu codul de pe brățară, alege zona festivalului și își dă acordul. Fără aplicație de instalat: totul merge din browser.
 2. **PULSE analizează clipul.** Măsoară energia fiecărei secunde din mișcare și sunet, alege momentul cel mai puternic și îl etichetează: *explozie*, *energie* sau *atmosferă*. Clipurile neclare, întunecate, arse sau zguduite sunt lăsate deoparte automat, cu motivul scris.
 3. **Echipa festivalului aprobă.** Nimic nu apare public fără aprobarea organizatorului.
-4. **Feed-ul.** Clipurile aprobate apar unul sub altul, ca pe TikTok. Oricine poate vota. Un vot dat cu codul de festival cântărește mai mult decât unul dat de acasă.
+4. **Feed-ul.** Clipurile aprobate apar unul sub altul, ca pe TikTok. Oricine poate vota. Un vot dat cu codul de festival cântărește mai mult decât unul dat de acasă, iar primele locuri aflate in clasamentul clipurilor primesc premii stabilite de producție (ex: backstage access, merch, etc).
 5. **Studio: reclamele.** Echipa alege piesa (sau o lasă pe PULSE să aleagă), apasă „Generate” și primește trei variante, A, B și C, fiecare cu alt început. Filmările votate de public intră mai des în reclame.
 6. **Testarea.** Reclamele nu se votează. Le măsurăm după cât timp le privește lumea: o vizionare de peste 3 secunde contează ca succes. Un algoritm de testare A/B (Thompson Sampling) arată ce variantă câștigă și cu ce probabilitate, de exemplu „Varianta B e cea mai bună cu 78%”.
 7. **Ads maker (pentru echipă).** Festivalul urcă un lot întreg de filmări de pe camerele lui și primește reclamele fără alt pas. Fiecare variantă spune o mică poveste: drop-ul; scena și publicul; de la zi până la ultimul drop.
@@ -44,7 +44,7 @@ Fiecare reclamă are 15 secunde, e verticală (9:16), are sunet și urmează ace
 
 ### Exemplu
 
-**De ce unele cadre din exemplu sunt neclare sau au logo TikTok.** Pentru demo am folosit clipuri publice de pe TikTok, de la festivalul NIBIRU. TikTok le comprimă puternic și le pune watermark, iar de aici vin imaginea mai moale și sigla din colț. În folosirea reală, publicul urcă filmarea direct din telefon, la calitatea originală, deci reclamele vor fi clare și fără watermark.
+**De ce unele cadre din exemplu sunt neclare sau au logo TikTok.** Pentru demo am folosit clipuri publice de pe TikTok, de la festivalul NIBIRU. TikTok le comprimă puternic și le pune watermark, iar de aici vin locuri blurate in imagini și sigla din colț. În folosirea reală, publicul urcă filmarea direct din telefon, la calitatea originală, deci reclamele vor fi clare și fără watermark.
 
 ## Confidențialitate și siguranță
 
@@ -80,10 +80,6 @@ Prețurile sunt ipoteze pe care le validăm cu primii clienți. Primul pas: un p
 | `supabase/` | Baza de date: tabelele, funcțiile și scorurile |
 | `pitch/` | Prezentarea pentru juriu |
 
-```bash
-cp .env.example .env        # cheile Supabase
-cd web && npm install && npm run dev
-```
 
 Analiza și montajul au propriile instrucțiuni în [`analiza/README.md`](analiza/README.md) și [`montaj/README.md`](montaj/README.md). Ambele cer `ffmpeg`.
 
@@ -101,7 +97,6 @@ Analiza și montajul au propriile instrucțiuni în [`analiza/README.md`](analiz
 - Clipurile reale vin de la publicul hackathonului, cu acord, și de la organizatori.
 
 **Unelte AI:**
-- Codul a fost scris cu ajutorul **Claude Code** (Anthropic), folosit ca asistent de programare de toți cei trei membri ai echipei.
 - **Ce se vede în cadru** (scenă, mulțime, artificii, zi): MobileCLIP2 și clasificatoarele din macOS, ambele local, pe imagini micșorate și blurate. Nu detectează și nu recunosc persoane.
 - **`liquid/d1.3-ultra`** (prin OpenRouter): alege cadrele, notează momentele dintr-un lot și alege textele de pe ecran din biblioteca noastră. Primește doar cifre, etichete și textele bibliotecii, niciodată imagini, sunet, fețe sau nume. Dacă nu răspunde, decid regulile.
 - **ElevenLabs Music:** piesele de festival din demo sunt generate din prompturi text, instrumental, și sunt marcate „generată cu AI”.
