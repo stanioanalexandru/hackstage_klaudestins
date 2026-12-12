@@ -158,7 +158,7 @@ def label(sig, a, b):
 
 def gate(sig):
     """Poarta de calitate. Întoarce (usable, quality): `usable[s]` spune dacă secunda s poate intra într-o reclamă;
-    `quality` merge în `clips.quality`: {ok, reasons, warnings, usable_s, of_s}. Codurile sunt fixe, textul îl pune UI-ul:
+    `quality` merge în `clips.quality`: {ok, reasons, warnings, usable_s, of_s, sec}. Codurile sunt fixe, textul îl pune UI-ul:
     too_short, dark, overexposed, blurry, shaky, frozen (respingere), no_moment (nicio fereastră de 3 s bună), no_sound (doar avertisment)."""
     r, n = sig["raw"], len(sig["score"])
     dark = r["lit"] < GATE_DARK
@@ -190,8 +190,12 @@ def gate(sig):
         reasons.append({"code": "frozen", "s": n, "of": n})
     if (r["db"] < GATE_SILENT_DB).mean() >= 0.9:
         warnings.append({"code": "no_sound"})
+    # semnalele pe secundă (doar numere 0-1, nicio imagine): judecătorul AI din montaj le citește
+    r2 = lambda a: [round(float(x), 2) for x in a]
+    sec = {"motion": r2(sig["motion"]), "sound": r2(sig["sound"]), "rise": r2(sig["rise"]),
+           "image": r2(sig["quality"]), "usable": [int(u) for u in usable]}
     return usable, {"ok": not reasons, "reasons": reasons, "warnings": warnings,
-                    "usable_s": int(usable.sum()), "of_s": n}
+                    "usable_s": int(usable.sum()), "of_s": n, "sec": sec}
 
 
 def analyze(path):
