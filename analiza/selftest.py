@@ -64,6 +64,19 @@ def main():
         assert top["emotion"] in ("explozie", "energie"), top
         assert res["calm"]["e_score"] < res["burst"]["e_score"], res
         assert res["calm"]["moments"][0]["emotion"] == "atmosfera", res["calm"]
+        # poarta de calitate: primele 6 s neclare -> clipul trece, dar momentele sunt doar după 6 s; negru -> respins
+        half, black = os.path.join(d, "half.mp4"), os.path.join(d, "black.mp4")
+        ffmpeg("-y", "-f", "lavfi", "-i", "testsrc2=s=720x1280:r=30:d=14", "-vf", "gblur=sigma=14:enable='lt(t,6)'",
+               "-c:v", "libx264", "-preset", "ultrafast", half)
+        ffmpeg("-y", "-f", "lavfi", "-i", "testsrc2=s=720x1280:r=30:d=8", "-vf", "lutyuv=y=val*0.04",
+               "-c:v", "libx264", "-preset", "ultrafast", black)
+        rh = analyze(make_proxy(half, os.path.join(d, "half_proxy.mp4")))
+        rb = analyze(make_proxy(black, os.path.join(d, "black_proxy.mp4")))
+        print("half:", json.dumps(rh["quality"]), [(m["start_s"], m["end_s"]) for m in rh["moments"]])
+        print("black:", json.dumps(rb["quality"]))
+        assert rh["quality"]["ok"] and all(m["start_s"] >= 6 for m in rh["moments"]), rh
+        assert any(w["code"] == "blurry" for w in rh["quality"]["warnings"]), rh["quality"]
+        assert not rb["quality"]["ok"] and rb["quality"]["reasons"][0]["code"] == "dark", rb["quality"]
     print("OK")
 
 
