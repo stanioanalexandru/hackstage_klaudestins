@@ -1,5 +1,6 @@
-# Alex · 19:30
+# Alex · 19:33
 - În lucru: Ads maker pentru echipă (`/admin/ads`), cu acordul lui Marian și David: urci un lot, poarta de calitate respinge ce e negru, neclar, ars sau zguduit, un judecător AI (`liquid/d1.3-ultra`, doar cifre, fără imagini) notează momentele și alege începuturile, iar fiecare reclamă e verificată la final. Pe `alex/feed`, încă nu pe main
+- Pe `alex/feed`, la cererea lui Alex (montaj): textul din reclame se mișcă pe beat (`montaj/texte.py`: cârlig cuvânt cu cuvânt, 3·2·1 pe build, cuvânt mare magenta pe drop, fraze care se schimbă), și după începutul live. Piesele ElevenLabs „Main Stage Drop” și „Sunset Beach” sunt acum în `songs`, cu `chorus_s` 11,8 (drop la ~4 s în reclamă). David: cine rulează `montaj/worker.py` îl repornește
 - Nou (ads maker): poveștile pe teme (`montaj/povesti.py`, temele din `analiza/teme.py`, model local, fără fețe) peste motorul lui David; piese de festival cu ElevenLabs (`montaj/muzica.py`, generate cu AI); reclamele din loturi intră în feed doar după „Approve” în /admin/ads (`ads.approved`, migrarea `20261212_1735_alex_ads_aprobare.sql`, rulată; cele 21 existente au rămas în feed)
 - Pentru David: am reparat în `scena.py`: un artist într-un moment scoate tot clipul (celelalte momente treceau cu același artist), iar cu teme locale cântat + scenă = artist, publicul care cântă rămâne mulțime. Pe 17 clipuri Nibiru: 5 clipuri cu artiști ies, mulțimea `da2ci` revine
 - Pentru Marian: worker-ul de analiză care rulează acum e pe cod vechi (fără poartă și loturi); repornește-l după ce iei main. `analiza/selftest.py` e la limită: burst-ul dă energie 0,40 fix pe prag (ENERGY_MIN 0,4), pică uneori și pe main. Etichetele ies aproape toate `energie` pe TikTok-uri
@@ -17,4 +18,3 @@
 - Am nevoie de la: David, `OPENROUTER_API_KEY` în `.env` pe laptopul tău (cheia o ai de la Alex, nu în git și nu în `web/`)
 - De știut: kitul vizual e în `web/src/pages/feed/theme.css` + `ui.tsx` (Icon, Backdrop, Logo, TabBar, StaffShell); /clasament are jos linkul „Echipa festivalului: Studio”
 - De știut: `clip_progress(clip_id)` (migrarea 20261212_1219), `clip_scores` și `ad_scores` sunt rulate în Supabase
-- De știut: clipurile mele de test au handle @pulse_test și is_test = true; aplicația rulează local până la final (fără Vercel); K4 e încă deschis
