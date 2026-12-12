@@ -32,11 +32,11 @@ def main():
 
     with tempfile.TemporaryDirectory() as d:
         burst, calm = os.path.join(d, "burst.mp4"), os.path.join(d, "calm.mp4")
-        # 35 s orizontal, liniștit; între 10 și 13 s: mișcare + zgomot tare
+        # 50 s orizontal, liniștit; între 10 și 13 s: mișcare + zgomot tare
         # zgomot vizual = mișcare ne-rigidă (ca o mulțime); o translație a întregului cadru ar fi scăzută ca mișcare de cameră
         ffmpeg("-y", "-f", "lavfi", "-i", "smptebars=s=1280x720:r=30:d=50",
                "-f", "lavfi", "-i", "anoisesrc=a=0.01:r=44100:d=50",
-               "-filter_complex", "[0]noise=alls=80:allf=t+u:enable='between(t,10,13)'[v];[1]volume=40:enable='between(t,10,13)'[a]",
+               "-filter_complex", "[0]noise=alls=80:allf=t+u:enable='between(t,10,13)'[v];[1]volume=80:enable='between(t,10,13)'[a]",
                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", burst)
         # 15 s calm, fără pistă audio (testează pista mută adăugată)
         ffmpeg("-y", "-f", "lavfi", "-i", "smptebars=s=1080x1920:r=30:d=15", "-c:v", "libx264", "-preset", "ultrafast", calm)
