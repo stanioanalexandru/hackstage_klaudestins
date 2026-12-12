@@ -22,8 +22,8 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 
 **2:10–2:40 · Clasamentul, live**
 - Deschide `/clasament` → Reclame.
-> Voi ați votat acum câteva secunde. Votul de la festival, cu codul de pe brățară, cântărește mai mult decât cel de acasă. Vedeți ce început preferă publicul.
-- Spune numărul real de votanți de până acum (A5: ținta e minimum 20).
+> Reclamele nu se votează. Le testăm după cât timp le privește lumea: fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling arată ce început câștigă. Votul rămâne pentru filmări, iar cel de la festival, cu codul de pe brățară, cântărește mai mult decât cel de acasă.
+- Arată procentul Thompson pe reclame și spune numărul real de votanți pe filmări (A5: ținta e minimum 20).
 
 **2:40–3:00 · Slide 5, business și final**
 > Festivalul plătește pe ediție, label-ul pe campanie, sponsorul pe varianta cu logo. Prețurile sunt ipoteze pe care le validăm cu primii clienți.
@@ -31,7 +31,7 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 
 ## Varianta scurtă, 60 de secunde (evaluarea de noapte, Art. 5.6)
 
-> PULSE transformă filmările de la festival în reclame de 15 secunde. Publicul urcă clipuri cu codul de pe brățară *(arată `/urca`)*. Algoritmul găsește momentele cu cea mai multă energie din mișcare și sunet, fără să analizeze fețe *(arată un clip cu bara de energie în feed)*. Montajul face trei reclame pe beat, fiecare cu alt început *(arată o reclamă din feed)*. Publicul votează, iar clasamentul arată ce început funcționează *(arată `/clasament`)*. Festivalul primește reclame din propriul public, testate înainte să plătească pentru ele.
+> PULSE transformă filmările de la festival în reclame de 15 secunde. Publicul urcă clipuri cu codul de pe brățară *(arată `/urca`)*. Algoritmul găsește momentele cu cea mai multă energie din mișcare și sunet, fără să analizeze fețe *(arată un clip cu bara de energie în feed)*. Montajul face trei reclame pe beat, fiecare cu alt început *(arată o reclamă din feed)*. Reclamele nu se votează: clasamentul arată ce început ține publicul peste 3 secunde *(arată `/clasament`)*. Festivalul primește reclame din propriul public, testate înainte să plătească pentru ele.
 
 ## Ce verificăm înainte de 20:00
 
@@ -49,4 +49,4 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 - **„Cum știți ce simt oamenii?”** Nu știm și nu pretindem. Măsurăm energia: mișcare și sunet. Etichetele sunt reguli pe semnale, nu psihologie.
 - **„Ce faceți cu fețele?”** Nu le analizăm și nu le trimitem nicăieri. Omul care urcă își dă acordul, iar nimic nu apare public fără aprobarea organizatorului.
 - **„De ce web și nu aplicație?”** Ca să intrați acum, din QR, fără instalare. Aplicația nativă e pasul următor.
-- **„Ce se întâmplă cu boții la vot?”** Un vot pe dispozitiv pentru fiecare clip, iar votul cu cod de festival cântărește mai mult. Urmează limite pe cod și pe dispozitiv (Turnstile).
+- **„Ce se întâmplă cu boții la vot?”** Votăm doar filmările: un vot pe dispozitiv pentru fiecare clip, iar votul cu cod de festival cântărește mai mult. Urmează limite pe cod și pe dispozitiv (Turnstile).
