@@ -1,4 +1,4 @@
-# Alex · 13:40
+# Alex · 12:12
 - În lucru: A6 pitch (lipsește doar QR-ul), A5 la 17:15
 - Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament, README (Art. 5.2), pitch/ (slide-uri + script)
 - Blocat: nimic
