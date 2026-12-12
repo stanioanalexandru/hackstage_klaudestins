@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { castVote, hasVoted, logView } from './api'
-import type { FeedItem } from './types'
-import { Icon } from './ui'
+import type { Emotion, FeedItem, Variant } from './types'
+import { Icon, Toast } from './ui'
 
+// Display labels only; the values in the data stay as in the contract.
 const ZONE_LABEL: Record<string, string> = {
-  main_stage: 'Main stage', cafenea: 'Cafenea', distractie: 'Distracție', plaja: 'Plajă', camping: 'Camping',
+  main_stage: 'Main stage', cafenea: 'Café', distractie: 'Fun zone', plaja: 'Beach', camping: 'Camping',
 }
-const EMOTION_LABEL: Record<string, string> = {
-  explozie: 'începe cu explozie', energie: 'începe cu energie', atmosfera: 'începe cu atmosferă',
+const EMOTION_TITLE: Record<Emotion, string> = {
+  explozie: 'Opens with an explosion', energie: 'Opens with energy', atmosfera: 'Opens with atmosphere',
 }
+// PLAN.md: A opens with `explozie`, B with `energie`, C with `atmosfera`.
+const VARIANT_EMOTION: Record<Variant, Emotion> = { A: 'explozie', B: 'energie', C: 'atmosfera' }
 
 interface Props {
   item: FeedItem
@@ -22,9 +25,10 @@ interface Props {
 export default function FeedCard({ item, active, muted, code, onToggleMute, onNeedCode }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [voted, setVoted] = useState(() => hasVoted(item.id, item.item_type))
-  const [toast, setToast] = useState<{ text: string; icon?: 'flame' | 'home' } | null>(null)
+  const [toast, setToast] = useState<{ text: string; n: number } | null>(null)
+  const say = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }))
 
-  // Rulează doar clipul vizibil.
+  // Only the visible clip plays.
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
@@ -49,31 +53,32 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
     }
   }, [active, item.id, item.item_type])
 
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(null), 2200)
-    return () => clearTimeout(t)
-  }, [toast])
-
   async function vote(e: MouseEvent) {
     e.stopPropagation()
-    if (voted) return setToast({ text: 'Ai votat deja' })
+    if (voted) return say('You already voted')
     const res = await castVote(item.id, item.item_type, code)
     if (res.ok) {
       setVoted(true)
-      setToast(res.is_festival ? { text: 'Vot de festival', icon: 'flame' } : { text: 'Vot de acasă', icon: 'home' })
+      say(res.is_festival ? 'Festival vote counted' : 'Home vote counted')
     } else if (res.error === 'already_voted') {
       setVoted(true)
-      setToast({ text: 'Ai votat deja' })
+      say('You already voted')
     } else if (res.error === 'invalid_code') {
-      setToast({ text: 'Codul nu e valid' })
+      say('That code is not valid')
       onNeedCode()
     } else {
-      setToast({ text: 'Fără rețea, mai încearcă' })
+      say('No connection, try again')
     }
   }
 
+  function toggleMute(e: MouseEvent) {
+    e.stopPropagation()
+    onToggleMute()
+  }
+
   const isAd = item.item_type === 'ad'
+  const score = item.e_score !== null ? Math.round(item.e_score * 100) : null
+  const adEmotion = item.hook_emotion ?? (item.variant ? VARIANT_EMOTION[item.variant] : null)
 
   return (
     <section className="pf-card" onClick={onToggleMute}>
@@ -87,52 +92,95 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
         playsInline
         preload={active ? 'auto' : 'metadata'}
       />
+      <div className="pf-shade" aria-hidden />
 
-      {muted && active && (
-        <div className="pf-unmute">
-          <Icon name="sound-off" size={16} /> Atinge pentru sunet
+      {!isAd && (item.zone || item.pinned || item.is_test) && (
+        <div className="pf-tags pf-tags-top">
+          {item.pinned && <span className="pf-tag pl-glass"><Icon name="pin" size={13} /> Pinned</span>}
+          {item.zone && <span className="pf-tag pl-glass">{ZONE_LABEL[item.zone]}</span>}
+          {item.is_test && <span className="pl-test pf-test">test data</span>}
         </div>
       )}
 
-      <div className="pf-meta">
-        <div className="pf-tags">
-          {item.pinned && <span className="pf-tag"><Icon name="pin" size={13} /> Fixat</span>}
-          {isAd ? (
-            <span className="pf-tag pf-tag-ad">Reclamă {item.variant}</span>
-          ) : (
-            item.zone && <span className="pf-tag">{ZONE_LABEL[item.zone]}</span>
-          )}
-          {item.is_test && <span className="pf-tag pf-tag-test">date de test</span>}
-        </div>
+      <div className="pf-rail pl-glass" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className={`pf-vote ${voted ? 'is-voted' : ''}`}
+          onClick={vote}
+          aria-label={voted ? 'Voted' : 'Vote'}
+          aria-pressed={voted}
+        >
+          <span className="pf-vote-icon"><Icon name="flame" size={27} filled /></span>
+          <span className="pf-vote-label" aria-hidden>{voted ? 'Voted' : 'Vote'}</span>
+        </button>
+        <span className="pf-rail-line" aria-hidden />
+        <button
+          type="button"
+          className="pf-mute"
+          onClick={toggleMute}
+          aria-label={muted ? 'Sound is off. Tap for sound' : 'Sound is on. Tap to mute'}
+        >
+          <Icon name={muted ? 'sound-off' : 'sound-on'} size={20} />
+        </button>
+      </div>
+
+      <div className="pf-info pl-glass">
         {isAd ? (
-          <p className="pf-title">
-            <span className="pf-ad-title">Varianta {item.variant}</span>
-            {item.hook_emotion ? EMOTION_LABEL[item.hook_emotion] : ''}
-            <span className="pf-ai">Generată automat din clipurile publicului</span>
-          </p>
+          <>
+            <div className="pf-tags">
+              <span className={`pl-emo ${adEmotion ? `pl-emo-${adEmotion}` : ''}`}>
+                Ad{item.variant ? ` · variant ${item.variant}` : ''}
+              </span>
+              <span className="pf-tag pf-tag-line">Auto-edited</span>
+              {item.pinned && <span className="pf-tag pf-tag-line"><Icon name="pin" size={13} /> Pinned</span>}
+              {item.is_test && <span className="pl-test">test data</span>}
+            </div>
+            <b className="pf-ad-title">
+              {item.hook_emotion ? EMOTION_TITLE[item.hook_emotion] : item.variant ? `Variant ${item.variant}` : 'Ad'}
+            </b>
+            <p className="pf-ad-text">
+              Cut automatically from the crowd's clips. Vote for the opening you'd watch to the end.
+            </p>
+            {item.variant && (
+              <div className="pf-variants" role="img" aria-label={`Variant ${item.variant} of 3`}>
+                {(['A', 'B', 'C'] as const).map((v) => (
+                  <span
+                    key={v}
+                    className={`pf-variant pf-variant-${VARIANT_EMOTION[v]} ${v === item.variant ? 'is-on' : ''}`}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         ) : (
-          <p className="pf-title">
-            filmat de <strong>{item.handle}</strong>
-            {item.e_score !== null && (
-              <span className="pf-energy">
-                <Icon name="bolt" size={14} filled /> energie <b>{Math.round(item.e_score * 100)}</b>
-                <span className="pf-energy-bar"><span style={{ width: `${item.e_score * 100}%` }} /></span>
+          <>
+            <div className="pf-clip-row">
+              {item.handle && (
+                <div className="pf-by">
+                  <small>shot by</small>
+                  <b>{item.handle}</b>
+                </div>
+              )}
+              {score !== null && (
+                <div className="pf-score" aria-label={`Energy ${score} out of 100`}>
+                  <b>{score}</b>
+                  <small>Energy</small>
+                </div>
+              )}
+            </div>
+            {score !== null && (
+              <span className="pf-meter" aria-hidden>
+                <span style={{ width: `${score}%` }} />
               </span>
             )}
-          </p>
+          </>
         )}
       </div>
 
-      <button className={`pf-vote ${voted ? 'is-voted' : ''}`} onClick={vote} aria-label="Votează">
-        <span className="pf-vote-icon"><Icon name="flame" size={28} filled={voted} /></span>
-        <span className="pf-vote-label">{voted ? 'Votat' : 'Votează'}</span>
-      </button>
-
       {toast && (
-        <div className="pf-toast">
-          {toast.icon && <Icon name={toast.icon} size={16} filled={toast.icon === 'flame'} />}
+        <Toast key={toast.n} onDone={() => setToast(null)}>
           {toast.text}
-        </div>
+        </Toast>
       )}
     </section>
   )

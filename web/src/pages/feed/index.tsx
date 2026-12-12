@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getFeed, getSavedCode, saveCode } from './api'
 import CodeSheet from './CodeSheet'
 import FeedCard from './FeedCard'
@@ -9,6 +9,8 @@ import './feed.css'
 const REFRESH_MS = 15000
 const keyOf = (i: FeedItem) => `${i.item_type}:${i.id}`
 const isMockItem = (i: FeedItem) => i.id.includes('-test')
+// Header shows only part of the saved code: K7MX··QP.
+const maskCode = (c: string) => (c.length > 6 ? `${c.slice(0, 4)}··${c.slice(-2)}` : c)
 
 function mergeFeed(prev: FeedItem[] | null, fresh: FeedItem[], active: number): FeedItem[] {
   if (!prev || prev.length === 0) return fresh
@@ -33,6 +35,8 @@ export default function FeedPage() {
   const [code, setCode] = useState<string | null>(() => getSavedCode())
   const [sheetOpen, setSheetOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
+  // Stable, so the Sheet does not re-run its focus effect on every feed refresh.
+  const closeSheet = useCallback(() => setSheetOpen(false), [])
 
   const activeRef = useRef(0)
   activeRef.current = active
@@ -81,23 +85,28 @@ export default function FeedPage() {
     <>
       <div className="pl pf-root">
         <Backdrop />
-        <header className="pf-header">
+        <header className="pf-header pl-glass">
           <Logo />
-          <button className={`pf-code-btn ${code ? 'has-code' : ''}`} onClick={() => setSheetOpen(true)}>
+          <button
+            type="button"
+            className={`pf-code-btn ${code ? 'has-code' : ''}`}
+            onClick={() => setSheetOpen(true)}
+            aria-label={code ? 'Festival code saved. Change it' : 'Festival code?'}
+          >
             <Icon name="ticket" size={15} />
-            {code ?? 'Ai cod de festival?'}
+            {code ? maskCode(code) : 'Festival code?'}
           </button>
         </header>
 
         <div className="pf-list" ref={listRef}>
-          {error && <div className="pf-empty">Nu am putut încărca feed-ul. Verifică rețeaua.</div>}
+          {error && <div className="pf-empty">Could not load the feed. Check your connection.</div>}
           {!error && items === null && (
             <div className="pf-empty">
               <Logo />
-              Se încarcă clipurile…
+              Loading clips…
             </div>
           )}
-          {items?.length === 0 && <div className="pf-empty">Încă nu sunt clipuri aprobate.</div>}
+          {items?.length === 0 && <div className="pf-empty">No approved clips yet.</div>}
           {items?.map((item, i) => (
             <div key={`${item.item_type}:${item.id}`} data-index={i} className="pf-slot">
               {Math.abs(i - active) <= 1 ? (
@@ -116,10 +125,11 @@ export default function FeedPage() {
           ))}
         </div>
 
-        {sheetOpen && <CodeSheet current={code} onSave={handleSaveCode} onClose={() => setSheetOpen(false)} />}
       </div>
       {/* în afara .pf-root (position: fixed face un context de stivă propriu), ca z-index-ul barei să conteze */}
       <TabBar />
+      {/* outside .pf-root too, so the sheet covers the bottom bar */}
+      {sheetOpen && <CodeSheet current={code} onSave={handleSaveCode} onClose={closeSheet} />}
     </>
   )
 }
