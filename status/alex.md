@@ -1,4 +1,4 @@
-# Alex · 12:32
+# Alex · 13:07
 - În lucru: îmbunătățiri de cod (P0 gata)
 - Gata, pe main: A1, A2, A3, A4, ecranul de după upload (energie + moment), /clasament?ecran=1 pentru proiector, README, pitch/ fără QR
 - Blocat: nimic
@@ -7,3 +7,5 @@
 - De știut: view-urile `clip_scores` și `ad_scores` sunt rulate în Supabase; Marian le poate folosi în /admin
 - De știut: clipurile mele de test din `clips` au handle @pulse_test și is_test = true
 - De știut: aplicația rulează local până la final (fără Vercel); K4 e încă deschis
+- Design: kit Magenta (#15101A / #F7F1F4 / #FF2E7E, Unbounded + Manrope) pe feed, /urca, /clasament, ecran mare; fundal animat; fără emoji. Tema în `web/src/pages/feed/theme.css`.
+- Am nevoie de la: Marian, aceleași culori și Manrope pe bara de jos și body (`index.css`).

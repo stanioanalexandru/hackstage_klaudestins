@@ -22,6 +22,7 @@ export default function CodeSheet({ current, onSave, onClose }: Props) {
           if (valid) onSave(value)
         }}
       >
+        <span className="pf-sheet-grip" />
         <h2>Ai cod de festival?</h2>
         <p>Codul de pe brățară face ca votul tău să conteze ca vot de festival. Fără cod votezi de acasă.</p>
         <input
@@ -36,7 +37,7 @@ export default function CodeSheet({ current, onSave, onClose }: Props) {
           inputMode="text"
         />
         {value.length === 8 && !valid && <p className="pf-error">Codul are 8 caractere, fără 0, O, 1, I sau L.</p>}
-        <button type="submit" disabled={!valid}>Salvează codul</button>
+        <button type="submit" className="pl-btn" disabled={!valid}>Salvează codul</button>
         {current && (
           <button type="button" className="pf-link" onClick={() => onSave(null)}>
             Șterge codul (votez de acasă)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Backdrop, Icon, Logo } from '../feed/ui'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 
 // Clasamentul pentru proiector: /clasament?ecran=1. Rândurile își schimbă locul animat după fiecare vot.
@@ -66,7 +67,8 @@ function Board({ title, rows, bumped, limit }: { title: string; rows: ScoreRow[]
               </small>
             </span>
             <span className="pe-votes">
-              🎟️ {r.votes_festival} <span>🏠 {r.votes_home}</span>
+              <span><Icon name="ticket" size={17} /> {r.votes_festival}</span>
+              <span><Icon name="home" size={17} /> {r.votes_home}</span>
             </span>
             <span className="pe-score">{Math.round(r.scor * 100)}</span>
           </div>
@@ -83,10 +85,11 @@ export default function Ecran() {
   const totalVotes = [...clips.rows, ...ads.rows].reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
 
   return (
-    <div className="pe-root">
+    <div className="pl pe-root">
+      <Backdrop />
       <header className="pe-header">
-        <span className="pe-logo">PULSE</span>
-        <span className="pe-live"><i /> LIVE · {totalVotes} voturi</span>
+        <Logo />
+        <span className="pe-live"><i /> LIVE · <b>{totalVotes}</b> voturi</span>
         <Link to="/clasament" className="pe-exit">ieși</Link>
       </header>
       <div className="pe-grid">

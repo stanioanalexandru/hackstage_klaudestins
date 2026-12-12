@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Icon } from '../feed/ui'
 import { getProgress, type ClipProgress } from './api'
 
-const EMOTION: Record<string, { label: string; icon: string; text: string }> = {
-  explozie: { label: 'explozie', icon: '💥', text: 'Sunetul și mișcarea cresc brusc împreună: material de început de reclamă.' },
-  energie: { label: 'energie', icon: '⚡', text: 'Mișcare și sunet puternice, constante: merge în mijlocul reclamei.' },
-  atmosfera: { label: 'atmosferă', icon: '🌅', text: 'Imagine bună și liniștită: respirația dintre vârfuri.' },
+const EMOTION: Record<string, { label: string; icon: 'burst' | 'bolt' | 'wave'; text: string }> = {
+  explozie: { label: 'explozie', icon: 'burst', text: 'Sunetul și mișcarea cresc brusc împreună: material de început de reclamă.' },
+  energie: { label: 'energie', icon: 'bolt', text: 'Mișcare și sunet puternice, constante: merge în mijlocul reclamei.' },
+  atmosfera: { label: 'atmosferă', icon: 'wave', text: 'Imagine bună și liniștită: respirația dintre vârfuri.' },
 }
 
 const POLL_MS = 3000
@@ -44,7 +45,7 @@ export default function Progress({ clipId }: { clipId: string }) {
   if (!p || p.status === 'uploaded' || p.status === 'processing') {
     return (
       <div className="pu-progress">
-        <div className="pu-spinner" aria-hidden />
+        <div className="pu-scan" aria-hidden><i /><i /><i /><i /><i /></div>
         <p>{timedOut ? 'Sunt multe clipuri la rând. Clipul tău e salvat; rezultatul apare aici imediat ce e gata.' : 'Algoritmul îți măsoară energia clipului…'}</p>
       </div>
     )
@@ -64,7 +65,7 @@ export default function Progress({ clipId }: { clipId: string }) {
       {top && emo && (
         <div className="pu-moment">
           <div className="pu-moment-head">
-            {emo.icon} Momentul tău: <strong>{emo.label}</strong>, secunda {top.start_s.toFixed(0)}–{top.end_s.toFixed(0)}
+            <Icon name={emo.icon} size={18} /> Momentul tău: <strong>{emo.label}</strong>, secunda {top.start_s.toFixed(0)}–{top.end_s.toFixed(0)}
           </div>
           <p>{emo.text}</p>
         </div>

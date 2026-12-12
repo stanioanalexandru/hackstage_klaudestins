@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap');
+
+/* Kitul vizual PULSE (Magenta): trei culori, două fonturi. Comun pentru feed, /urca și /clasament.
+   Noapte = fundal (~70% din ecran). Hârtie = text și locul 1. Magenta = acțiunea principală, votul, scorul.
+   Nu există o a patra culoare: restul sunt transparențe ale celor trei. */
+
+.pl {
+  --night: #15101a;
+  --paper: #f7f1f4;
+  --accent: #ff2e7e;
+  --on-accent: #15101a;
+
+  --muted: rgba(247, 241, 244, 0.66);
+  --faint: rgba(247, 241, 244, 0.4);
+  --line: rgba(247, 241, 244, 0.12);
+  --surface: rgba(247, 241, 244, 0.05);
+  --surface-2: rgba(247, 241, 244, 0.09);
+  --glass: rgba(21, 16, 26, 0.55);
+  --accent-soft: rgba(255, 46, 126, 0.16);
+
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  font-family: var(--body);
+  color: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+.pl h1, .pl h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.015em; line-height: 1.1; }
+.pl ::selection { background: var(--accent); color: var(--on-accent); }
+
+.pl-icon { display: inline-block; flex: none; vertical-align: -0.2em; }
+
+/* Logo: PULSE + punct magenta care bate ca o inimă. */
+.pl-logo { font-family: var(--display); font-weight: 800; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.12em; }
+.pl-logo-dot { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--accent); animation: pl-beat 1.2s ease-in-out infinite; }
+@keyframes pl-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.45); } 30% { transform: scale(1); } 45% { transform: scale(1.25); } }
+
+/* Fundal animat. Doar transform și opacity, ca să meargă fluid și pe telefoane mai vechi. */
+.pl-bg {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background-color: var(--night);
+}
+.pl-bg::after {
+  /* granulație fină, ca pe un afiș tipărit */
+  content: ''; position: absolute; inset: -50%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.97 0 0 0 0 0.95 0 0 0 0 0.96 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+}
+.pl-glow { position: absolute; border-radius: 50%; will-change: transform; }
+.pl-glow-a {
+  width: 120vmax; height: 120vmax; top: -60vmax; right: -55vmax;
+  background: radial-gradient(closest-side, rgba(255, 46, 126, 0.42), rgba(255, 46, 126, 0.12) 45%, transparent 72%);
+  animation: pl-drift-a 26s ease-in-out infinite alternate;
+}
+.pl-glow-b {
+  width: 95vmax; height: 95vmax; bottom: -55vmax; left: -45vmax;
+  background: radial-gradient(closest-side, rgba(255, 46, 126, 0.22), rgba(247, 241, 244, 0.05) 50%, transparent 72%);
+  animation: pl-drift-b 34s ease-in-out infinite alternate;
+}
+@keyframes pl-drift-a { to { transform: translate(-18vmax, 22vmax) scale(1.15); } }
+@keyframes pl-drift-b { to { transform: translate(22vmax, -16vmax) scale(0.9); } }
+
+.pl-ring {
+  position: absolute; left: 50%; top: 58%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin;
+  border-radius: 50%; border: 1px solid rgba(255, 46, 126, 0.55);
+  opacity: 0; transform: scale(0.15);
+  animation: pl-ring 7.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.pl-ring:nth-of-type(4) { animation-delay: 2.5s; }
+.pl-ring:nth-of-type(5) { animation-delay: 5s; }
+@keyframes pl-ring {
+  0% { opacity: 0; transform: scale(0.15); }
+  12% { opacity: 0.55; }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-glow, .pl-ring, .pl-logo-dot { animation: none; }
+  .pl-ring { opacity: 0.15; transform: scale(1); }
+}
+
+/* Câmpuri și butoane comune pentru paginile cu formular. */
+.pl input:not([type='checkbox']):not([type='file']) {
+  font-family: var(--body); background: var(--surface); border: 1px solid var(--line); color: var(--paper);
+  border-radius: 12px; padding: 0.8rem 0.9rem; outline: none; transition: border-color 0.15s, background 0.15s;
+}
+.pl input:not([type='checkbox']):not([type='file']):focus { border-color: var(--accent); background: var(--surface-2); }
+.pl input::placeholder { color: var(--faint); }
+
+.pl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  font-family: var(--display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.01em;
+  padding: 1rem 1.2rem; border-radius: 14px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent);
+  transition: transform 0.12s, opacity 0.15s;
+}
+.pl-btn:active { transform: scale(0.98); }
+.pl-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+.pl-btn-ghost { background: transparent; color: var(--paper); border: 1px solid var(--line); }
+
+.pl-chip {
+  font-family: var(--body); font-weight: 600; font-size: 0.9rem;
+  padding: 0.55rem 0.95rem; border-radius: 999px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); color: var(--paper);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.pl-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+.pl-eyebrow { font-family: var(--display); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.pl-test { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--faint); color: var(--muted); white-space: nowrap; }
+.pl .err { color: var(--accent); font-weight: 600; }

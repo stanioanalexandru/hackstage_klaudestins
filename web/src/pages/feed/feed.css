@@ -1,14 +1,13 @@
-/* Feed PULSE · toate clasele încep cu pf- ca să nu se lovească de restul aplicației. */
+/* Feed PULSE · toate clasele încep cu pf- ca să nu se lovească de restul aplicației. Culorile vin din theme.css. */
 
 .pf-root {
   position: fixed;
   /* lasă loc pentru bara de navigare din App.tsx (.nav, fixată jos) */
   inset: 0 0 calc(50px + env(safe-area-inset-bottom)) 0;
-  background: #000;
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--night);
   overflow: hidden;
 }
+.pf-root .pl-bg { position: absolute; z-index: 0; }
 
 .pf-header {
   position: absolute;
@@ -17,24 +16,29 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
-  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 28px;
+  background: linear-gradient(rgba(21, 16, 26, 0.75), transparent);
   pointer-events: none;
 }
-.pf-logo { font-weight: 900; letter-spacing: 0.15em; font-size: 18px; }
+.pf-header .pl-logo { font-size: 20px; }
 .pf-code-btn {
   pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid rgba(247, 241, 244, 0.35);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--paper);
   border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 8px 14px;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 700;
 }
-.pf-code-btn.has-code { border-color: #ff3d7f; background: rgba(255, 61, 127, 0.25); }
+.pf-code-btn.has-code { border-color: var(--accent); color: var(--paper); letter-spacing: 0.08em; }
+.pf-code-btn.has-code .pl-icon { color: var(--accent); }
 
 .pf-list {
+  position: relative; z-index: 1;
   height: 100%;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
@@ -45,65 +49,101 @@
 
 .pf-slot { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 
-.pf-card { position: relative; height: 100%; width: 100%; overflow: hidden; background: #111; }
-.pf-placeholder { background: #0b0b0b; }
+.pf-card { position: relative; height: 100%; width: 100%; overflow: hidden; background: transparent; }
+.pf-placeholder { background: transparent; }
 
 .pf-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .pf-unmute {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  background: rgba(0, 0, 0, 0.55); padding: 10px 16px; border-radius: 999px; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
   pointer-events: none;
 }
 
 .pf-meta {
-  position: absolute; left: 0; right: 88px; bottom: 0;
-  padding: 16px 16px 20px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 48px 96px 22px 16px;
+  background: linear-gradient(transparent, rgba(21, 16, 26, 0.85));
 }
-.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.pf-tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
-.pf-tag-ad { background: #ff3d7f; }
-.pf-tag-test { background: rgba(255, 200, 0, 0.3); color: #ffd84d; }
-.pf-title { margin: 0; font-size: 16px; line-height: 1.35; }
-.pf-ai { display: block; font-size: 12px; opacity: 0.75; margin-top: 4px; }
-.pf-energy { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 6px; opacity: 0.95; }
-.pf-energy-bar { width: 90px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
-.pf-energy-bar span { display: block; height: 100%; background: linear-gradient(90deg, #ffb800, #ff3d7f); }
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pf-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: rgba(247, 241, 244, 0.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.pf-tag-ad { background: var(--accent); color: var(--on-accent); }
+.pf-tag-test { background: transparent; border: 1px dashed rgba(247, 241, 244, 0.55); color: var(--paper); }
+.pf-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 500; }
+.pf-title strong { font-family: var(--display); font-weight: 700; font-size: 17px; display: block; margin-top: 2px; letter-spacing: -0.01em; }
+.pf-ad-title { font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; display: block; }
+.pf-ai { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.pf-energy { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; margin-top: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+.pf-energy .pl-icon { color: var(--accent); }
+.pf-energy b { font-family: var(--display); font-size: 15px; letter-spacing: 0; }
+.pf-energy-bar { width: 96px; height: 4px; border-radius: 2px; background: rgba(247, 241, 244, 0.22); overflow: hidden; }
+.pf-energy-bar span { display: block; height: 100%; background: var(--accent); }
 
 .pf-vote {
-  position: absolute; right: 12px; bottom: 24px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  width: 68px; padding: 10px 0; border: 0; border-radius: 18px;
-  background: rgba(0, 0, 0, 0.35); color: #fff;
+  position: absolute; right: 14px; bottom: 26px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 66px; padding: 0; border: 0; background: none; color: var(--paper);
+  font-family: var(--body); cursor: pointer;
 }
-.pf-vote-icon { font-size: 34px; line-height: 1; transition: transform 0.15s; }
-.pf-vote:active .pf-vote-icon { transform: scale(1.25); }
-.pf-vote-label { font-size: 12px; font-weight: 700; }
-.pf-vote.is-voted { background: rgba(255, 61, 127, 0.35); }
+.pf-vote-icon {
+  width: 58px; height: 58px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(247, 241, 244, 0.3);
+  transition: transform 0.15s, background 0.2s, border-color 0.2s;
+}
+.pf-vote:active .pf-vote-icon { transform: scale(0.92); }
+.pf-vote-label { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 1px 8px rgba(21, 16, 26, 0.8); }
+.pf-vote.is-voted .pf-vote-icon {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  animation: pf-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+  box-shadow: 0 0 0 0 rgba(255, 46, 126, 0.6);
+}
+@keyframes pf-pop { 0% { transform: scale(0.7); } 100% { transform: scale(1); } }
 
 .pf-toast {
-  position: absolute; top: calc(env(safe-area-inset-top) + 64px); left: 50%; transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8); padding: 8px 14px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+  position: absolute; z-index: 5; top: calc(env(safe-area-inset-top) + 70px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--paper); color: var(--night);
+  padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap;
+  animation: pf-toast 0.25s ease-out;
 }
+.pf-toast .pl-icon { color: var(--accent); }
+@keyframes pf-toast { from { opacity: 0; transform: translate(-50%, -8px); } }
 
-.pf-empty { height: 100%; display: grid; place-items: center; padding: 24px; text-align: center; opacity: 0.8; }
+.pf-empty {
+  height: 100%; display: grid; place-content: center; gap: 10px; padding: 24px; text-align: center;
+  color: var(--muted); font-weight: 600;
+}
+.pf-empty .pl-logo { font-size: 34px; color: var(--paper); justify-self: center; }
 
-.pf-sheet-backdrop { position: absolute; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-end; }
+.pf-sheet-backdrop {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-end;
+  background: rgba(21, 16, 26, 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
 .pf-sheet {
-  width: 100%; background: #1a1a1a; border-radius: 20px 20px 0 0;
-  padding: 20px;
-  display: flex; flex-direction: column; gap: 12px;
+  width: 100%; background: var(--night); border-top: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  padding: 10px 20px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+  animation: pf-sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.pf-sheet h2 { margin: 0; font-size: 20px; }
-.pf-sheet p { margin: 0; font-size: 14px; opacity: 0.8; line-height: 1.4; }
+@keyframes pf-sheet { from { transform: translateY(100%); } }
+.pf-sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); align-self: center; margin-bottom: 6px; }
+.pf-sheet h2 { margin: 0; font-size: 22px; }
+.pf-sheet p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
 .pf-sheet input {
-  font-size: 24px; letter-spacing: 0.25em; text-align: center; font-family: ui-monospace, Menlo, monospace;
-  padding: 12px; border-radius: 12px; border: 1px solid #444; background: #000; color: #fff;
+  font-size: 26px; letter-spacing: 0.3em; text-align: center; font-family: var(--display); font-weight: 700;
+  padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--paper); outline: none;
 }
-.pf-sheet button[type='submit'] {
-  padding: 14px; border: 0; border-radius: 12px; background: #ff3d7f; color: #fff; font-size: 16px; font-weight: 700;
-}
-.pf-sheet button[type='submit']:disabled { opacity: 0.4; }
-.pf-error { color: #ff8a8a; opacity: 1 !important; }
-.pf-link { background: none; border: 0; color: #aaa; text-decoration: underline; font-size: 14px; }
+.pf-sheet input:focus { border-color: var(--accent); }
+.pf-sheet input::placeholder { color: var(--faint); font-weight: 500; }
+.pf-error { color: var(--accent) !important; font-weight: 600; }
+.pf-link { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 14px; font-family: var(--body); cursor: pointer; }

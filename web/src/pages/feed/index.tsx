@@ -3,6 +3,7 @@ import { getFeed, getSavedCode, saveCode } from './api'
 import CodeSheet from './CodeSheet'
 import FeedCard from './FeedCard'
 import type { FeedItem } from './types'
+import { Backdrop, Icon, Logo } from './ui'
 import './feed.css'
 
 const REFRESH_MS = 15000
@@ -77,17 +78,24 @@ export default function FeedPage() {
   }
 
   return (
-    <div className="pf-root">
+    <div className="pl pf-root">
+      <Backdrop />
       <header className="pf-header">
-        <span className="pf-logo">PULSE</span>
+        <Logo />
         <button className={`pf-code-btn ${code ? 'has-code' : ''}`} onClick={() => setSheetOpen(true)}>
-          {code ? `🎟️ ${code}` : 'Ai cod de festival?'}
+          <Icon name="ticket" size={15} />
+          {code ?? 'Ai cod de festival?'}
         </button>
       </header>
 
       <div className="pf-list" ref={listRef}>
         {error && <div className="pf-empty">Nu am putut încărca feed-ul. Verifică rețeaua.</div>}
-        {!error && items === null && <div className="pf-empty">Se încarcă…</div>}
+        {!error && items === null && (
+          <div className="pf-empty">
+            <Logo />
+            Se încarcă clipurile…
+          </div>
+        )}
         {items?.length === 0 && <div className="pf-empty">Încă nu sunt clipuri aprobate.</div>}
         {items?.map((item, i) => (
           <div key={`${item.item_type}:${item.id}`} data-index={i} className="pf-slot">

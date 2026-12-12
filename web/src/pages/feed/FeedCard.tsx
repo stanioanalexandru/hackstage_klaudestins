@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { castVote, hasVoted, logView } from './api'
 import type { FeedItem } from './types'
+import { Icon } from './ui'
 
 const ZONE_LABEL: Record<string, string> = {
   main_stage: 'Main stage', cafenea: 'Cafenea', distractie: 'Distracție', plaja: 'Plajă', camping: 'Camping',
@@ -21,7 +22,7 @@ interface Props {
 export default function FeedCard({ item, active, muted, code, onToggleMute, onNeedCode }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [voted, setVoted] = useState(() => hasVoted(item.id, item.item_type))
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; icon?: 'flame' | 'home' } | null>(null)
 
   // Rulează doar clipul vizibil.
   useEffect(() => {
@@ -56,19 +57,19 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
 
   async function vote(e: MouseEvent) {
     e.stopPropagation()
-    if (voted) return setToast('Ai votat deja')
+    if (voted) return setToast({ text: 'Ai votat deja' })
     const res = await castVote(item.id, item.item_type, code)
     if (res.ok) {
       setVoted(true)
-      setToast(res.is_festival ? 'Vot de festival 🔥' : 'Vot de acasă ❤️')
+      setToast(res.is_festival ? { text: 'Vot de festival', icon: 'flame' } : { text: 'Vot de acasă', icon: 'home' })
     } else if (res.error === 'already_voted') {
       setVoted(true)
-      setToast('Ai votat deja')
+      setToast({ text: 'Ai votat deja' })
     } else if (res.error === 'invalid_code') {
-      setToast('Codul nu e valid')
+      setToast({ text: 'Codul nu e valid' })
       onNeedCode()
     } else {
-      setToast('Fără rețea, mai încearcă')
+      setToast({ text: 'Fără rețea, mai încearcă' })
     }
   }
 
@@ -87,11 +88,15 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
         preload={active ? 'auto' : 'metadata'}
       />
 
-      {muted && active && <div className="pf-unmute">🔇 Atinge pentru sunet</div>}
+      {muted && active && (
+        <div className="pf-unmute">
+          <Icon name="sound-off" size={16} /> Atinge pentru sunet
+        </div>
+      )}
 
       <div className="pf-meta">
         <div className="pf-tags">
-          {item.pinned && <span className="pf-tag">📌 Fixat</span>}
+          {item.pinned && <span className="pf-tag"><Icon name="pin" size={13} /> Fixat</span>}
           {isAd ? (
             <span className="pf-tag pf-tag-ad">Reclamă {item.variant}</span>
           ) : (
@@ -101,7 +106,8 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
         </div>
         {isAd ? (
           <p className="pf-title">
-            Varianta {item.variant}, {item.hook_emotion ? EMOTION_LABEL[item.hook_emotion] : ''}
+            <span className="pf-ad-title">Varianta {item.variant}</span>
+            {item.hook_emotion ? EMOTION_LABEL[item.hook_emotion] : ''}
             <span className="pf-ai">Generată automat din clipurile publicului</span>
           </p>
         ) : (
@@ -109,7 +115,7 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
             filmat de <strong>{item.handle}</strong>
             {item.e_score !== null && (
               <span className="pf-energy">
-                ⚡ energie {Math.round(item.e_score * 100)}
+                <Icon name="bolt" size={14} filled /> energie <b>{Math.round(item.e_score * 100)}</b>
                 <span className="pf-energy-bar"><span style={{ width: `${item.e_score * 100}%` }} /></span>
               </span>
             )}
@@ -118,11 +124,16 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
       </div>
 
       <button className={`pf-vote ${voted ? 'is-voted' : ''}`} onClick={vote} aria-label="Votează">
-        <span className="pf-vote-icon">{voted ? '🔥' : '🤍'}</span>
+        <span className="pf-vote-icon"><Icon name="flame" size={28} filled={voted} /></span>
         <span className="pf-vote-label">{voted ? 'Votat' : 'Votează'}</span>
       </button>
 
-      {toast && <div className="pf-toast">{toast}</div>}
+      {toast && (
+        <div className="pf-toast">
+          {toast.icon && <Icon name={toast.icon} size={16} filled={toast.icon === 'flame'} />}
+          {toast.text}
+        </div>
+      )}
     </section>
   )
 }

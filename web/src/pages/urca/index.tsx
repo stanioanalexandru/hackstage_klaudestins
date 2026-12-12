@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getSavedCode, looksLikeCode, saveCode } from '../feed/api'
 import type { Zone } from '../feed/types'
+import { Backdrop, Icon, Logo } from '../feed/ui'
 import Progress from './Progress'
 import { MAX_BYTES, MAX_SECONDS, ZONES, normalizeHandle, readDuration, uploadClip, type UploadError } from './api'
 import './urca.css'
@@ -70,21 +71,27 @@ export default function Urca() {
 
   if (phase === 'done') {
     return (
-      <main className="pu-root">
+      <main className="pl pu-root">
+        <Backdrop />
         <div className="pu-done">
-          <div className="pu-done-icon">🎉</div>
+          <div className="pu-done-icon"><Icon name="check" size={38} /></div>
           <h1>Clipul a ajuns la noi</h1>
           <p>După ce e aprobat, apare în feed cu „filmat de {normalizeHandle(handle)}”.</p>
           {clipId && <Progress clipId={clipId} />}
-          <button className="pu-primary" onClick={reset}>Mai urcă un clip</button>
-          <Link className="pu-link" to="/">Înapoi la feed</Link>
+          <button className="pl-btn pu-primary" onClick={reset}>Mai urcă un clip</button>
+          <Link className="pu-link" to="/"><Icon name="arrow-left" size={16} /> Înapoi la feed</Link>
         </div>
       </main>
     )
   }
 
   return (
-    <main className="pu-root">
+    <main className="pl pu-root">
+      <Backdrop />
+      <div className="pu-top">
+        <Logo />
+      </div>
+      <span className="pl-eyebrow">Filmează. Urcă. Intră în reclamă.</span>
       <h1>Urcă un clip</h1>
       <p className="pu-sub">Cele mai bune momente ajung în reclama festivalului.</p>
 
@@ -111,7 +118,7 @@ export default function Urca() {
               <button
                 key={z.value}
                 type="button"
-                className={`pu-chip ${zone === z.value ? 'is-on' : ''}`}
+                className={`pl-chip ${zone === z.value ? 'is-on' : ''}`}
                 onClick={() => setZone(z.value)}
               >
                 {z.label}
@@ -133,14 +140,25 @@ export default function Urca() {
           <small>Apare în reclamă: „filmat de {normalizeHandle(handle) || '@…'}”.</small>
         </label>
 
-        <label className="pu-field pu-file">
-          <span>Clipul (maximum 30 s și 50 MB)</span>
-          <input type="file" accept="video/*" onChange={pickFile} />
-          {file && (
-            <small>
-              ✓ {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB{duration !== null ? ` · ${duration.toFixed(0)} s` : ''}
-            </small>
-          )}
+        <label className="pu-field">
+          <span>Clipul</span>
+          <input className="pu-file-input" type="file" accept="video/*" onChange={pickFile} />
+          <span className={`pu-drop ${file ? 'has-file' : ''}`}>
+            <Icon name={file ? 'check' : 'upload'} size={26} />
+            {file ? (
+              <>
+                <strong>{file.name}</strong>
+                <small>
+                  {(file.size / 1024 / 1024).toFixed(1)} MB{duration !== null ? ` · ${duration.toFixed(0)} s` : ''} · apasă ca să schimbi
+                </small>
+              </>
+            ) : (
+              <>
+                <strong>Alege clipul din telefon</strong>
+                <small>maximum 30 s și 50 MB, de preferat vertical</small>
+              </>
+            )}
+          </span>
           {fileError && <small className="err">{fileError}</small>}
         </label>
 
@@ -154,7 +172,7 @@ export default function Urca() {
 
         {error && <p className="err">{error}</p>}
 
-        <button className="pu-primary" type="submit" disabled={!canSend || phase === 'sending'}>
+        <button className="pl-btn pu-primary" type="submit" disabled={!canSend || phase === 'sending'}>
           {phase === 'sending' ? 'Se urcă…' : 'Urcă clipul'}
         </button>
       </form>

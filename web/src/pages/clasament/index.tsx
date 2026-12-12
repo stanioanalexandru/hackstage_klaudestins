@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Backdrop, Icon, Logo } from '../feed/ui'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 import './clasament.css'
@@ -22,7 +23,7 @@ function Bar({ label, value, hint }: { label: string; value: number; hint: strin
 function Row({ row, place }: { row: ScoreRow; place: number }) {
   return (
     <li className={`pc-row ${place <= 3 ? `pc-top pc-top-${place}` : ''}`}>
-      <div className="pc-place">{row.pinned ? '📌' : place}</div>
+      <div className="pc-place">{row.pinned ? <Icon name="pin" size={20} /> : place}</div>
       <div className="pc-thumb">
         {row.thumb_url ? (
           <img src={row.thumb_url} alt="" loading="lazy" />
@@ -37,7 +38,7 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
         </div>
         <div className="pc-sub">
           {row.subtitle}
-          {row.is_test && <span className="pc-test">date de test</span>}
+          {row.is_test && <span className="pl-test">date de test</span>}
         </div>
         <div className="pc-bars">
           <Bar label="V" value={row.v} hint="Voturi: 60% festival, 40% acasă" />
@@ -45,7 +46,9 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
           <Bar label="R" value={row.r} hint="Cât de des e privit cel puțin 3 s" />
         </div>
         <div className="pc-votes">
-          🎟️ {row.votes_festival} festival · 🏠 {row.votes_home} acasă · 👀 {row.views} afișări
+          <span><Icon name="ticket" size={13} /> {row.votes_festival} festival</span>
+          <span><Icon name="home" size={13} /> {row.votes_home} acasă</span>
+          <span><Icon name="eye" size={13} /> {row.views} afișări</span>
         </div>
       </div>
     </li>
@@ -86,7 +89,12 @@ function Lista() {
   }, [tab, load])
 
   return (
-    <main className="pc-root">
+    <main className="pl pc-root">
+      <Backdrop />
+      <div className="pc-top-bar">
+        <Logo />
+      </div>
+      <span className="pl-eyebrow">Live, din voturi și energie</span>
       <h1>Clasament</h1>
       <p className="pc-sub-title">
         Scor clip = 40% voturi + 30% energie + 30% atenție. Scor reclamă = 60% voturi + 40% atenție.
@@ -112,7 +120,7 @@ function Lista() {
       </ol>
 
       {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
-      <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector ↗</Link>
+      <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector <Icon name="arrow-up-right" size={14} /></Link>
     </main>
   )
 }
