@@ -81,6 +81,12 @@ def _cutie(cadre: np.ndarray, x: int, y: int, j: int) -> tuple[int, int, int, in
     ys, xs = np.nonzero(m)
     bx0, bx1 = min(xs.min() + x0, x), max(xs.max() + x0, x + w)
     by0, by1 = min(ys.min() + y0, y), max(ys.max() + y0, y + h)
+    # Pe fundal deschis (cer) tot ce e lângă siglă pare alb și pe loc: atunci luăm cutia obișnuită a siglei.
+    fx0 = x - (0.1 if stanga else 0.3) * w
+    fx1 = x + w + (0.3 if stanga else 0.1) * w
+    fy0, fy1 = y - 2.1 * h, y + 1.9 * h
+    if (bx1 - bx0) * (by1 - by0) > 1.5 * (fx1 - fx0) * (fy1 - fy0):
+        bx0, by0, bx1, by1 = int(fx0), int(fy0), int(fx1), int(fy1)
     return bx0 - 3, by0 - 3, bx1 + 3, by1 + 3
 
 
@@ -129,7 +135,7 @@ def detecteaza(path: Path) -> list[dict]:
     """[{t0, t1, x, y, w, h}] în pixelii clipului: zonele de acoperit și cât timp."""
     path = Path(path)
     st = path.stat()
-    cheie = hashlib.sha256(f"{path.resolve()}:{st.st_size}:{st.st_mtime_ns}:v3".encode()).hexdigest()[:24]
+    cheie = hashlib.sha256(f"{path.resolve()}:{st.st_size}:{st.st_mtime_ns}:v5".encode()).hexdigest()[:24]
     f = CACHE / f"{cheie}.json"
     if f.exists():
         return json.loads(f.read_text())
