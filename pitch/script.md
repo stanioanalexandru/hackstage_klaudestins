@@ -1,5 +1,7 @@
 # PULSE · scriptul pentru jurizare
 
+> **Scriptul curent e în [`SCRIPT_PREJURIZARE_20.md`](./SCRIPT_PREJURIZARE_20.md), refăcut pe impact (oameni și organizatori). Fișierul ăsta e varianta veche.**
+
 Vorbește Alex. Marian operează analiza și `/admin`. David operează `/studio` și planul B.
 Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimbă slide-ul, iar Cmd+P salvează PDF.
 

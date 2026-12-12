@@ -115,23 +115,26 @@ async function icon(name, color, px = 256) {
   const nb = (t) => t.replace(/(\d) (s|ms|px|€|zile|secunde)\b/g, "$1\u00A0$2").replace(/(\d) €/g, "$1\u00A0€");
   const tb = (s, text, o) => s.addText(typeof text === "string" ? nb(text) : text.map((r) => ({ ...r, text: nb(r.text) })), { isTextBox: true, margin: 0, fontFace: undefined, ...o });
 
+
+  // Firul pitch-ului: impactul. Oamenii (fanii) ajung în reclama festivalului; organizatorii primesc conținut,
+  // reels de 15 s și reclame deja testate de public.
+
   // =============== 1 · COVER ===============
   sec("Deschidere");
   {
     const s = pres.addSlide({ masterName: "PULSE Cover", sectionTitle: "Deschidere" });
     tb(s, "LIVE & FESTIVALS  ·  HACKSTAGE.AI", { x: M, y: 0.7, w: 7, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 12, color: C.accent1, charSpacing: 3, objectName: "Categoria" });
-    // logo: PULSE + magenta dot (Unbounded ExtraBold, 4.141 em wide)
     const lx = M, ly = 1.55, fs = 88, lw = 4.141 * fs / 72;
     tb(s, "PULSE", { x: lx, y: ly, w: lw + 0.2, h: 1.35, fontFace: HEAD, fontSize: fs, color: C.background1, valign: "middle", objectName: "Logo" });
     s.addShape(pres.shapes.OVAL, { x: lx + lw + 0.1, y: ly + 0.86, w: 0.26, h: 0.26, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Logo punct" });
 
     tb(s, [
-      { text: "Filmările de la festival devin reclame de 15 secunde, ", options: { color: C.background1 } },
-      { text: "testate de public", options: { color: C.accent1, bold: true } },
-      { text: " înainte de primul euro dat pe ads.", options: { color: C.background1 } },
+      { text: "Oamenii filmează festivalul și ajung în reclama lui. ", options: { color: C.background1 } },
+      { text: "Organizatorii primesc reels", options: { color: C.accent1, bold: true } },
+      { text: " și reclame de 15 s, testate de public.", options: { color: C.background1 } },
     ], { x: M, y: 3.15, w: 6.6, h: 1.3, fontSize: 22, lineSpacingMultiple: 1.15, valign: "top", objectName: "Promisiune" });
 
-    const stats = [["< 1 min", "3 reclame 9:16, pe beat"], ["< $0,001", "costul AI pe lot"], ["0 fețe", "analizate sau trimise la AI"]];
+    const stats = [["< 1 min", "3 reels 9:16, pe beat"], ["1 click", "aprobarea echipei"], ["0 fețe", "analizate sau trimise la AI"]];
     stats.forEach(([n, l], i) => {
       const x = M + i * 2.4;
       tb(s, n, { x, y: 4.85, w: 2.1, h: 0.55, fontFace: HEAD, fontSize: 24, color: C.background1, objectName: "Cifra " + (i + 1) });
@@ -139,7 +142,6 @@ async function icon(name, color, px = 256) {
     });
     tb(s, "Alex  ·  David  ·  Marian", { x: M, y: 6.75, w: 5, h: 0.3, fontSize: 12, color: C.accent6, objectName: "Echipa" });
 
-    // three ad variants, fanned like phones
     const v = [
       { k: "A", l: "explozie", c: C.accent1, hx: HEX.magenta, x: 7.55, y: 1.75, rot: -9 },
       { k: "C", l: "atmosferă", c: C.accent3, hx: HEX.sea, x: 10.35, y: 1.75, rot: 9 },
@@ -152,110 +154,129 @@ async function icon(name, color, px = 256) {
         shadow: { type: "outer", color: p.hx, blur: p.front ? 28 : 14, offset: 0, angle: 90, opacity: p.front ? 0.55 : 0.3 } });
       if (p.rot === 0) {
         tb(s, p.k, { x: p.x + 0.25, y: p.y + 0.3, w: 1.2, h: 1.0, fontFace: HEAD, fontSize: 60, color: p.c, objectName: "Litera " + p.k });
-        tb(s, "Hook", { x: p.x + 0.27, y: p.y + 1.45, w: 1.8, h: 0.3, fontSize: 12, color: C.background2, objectName: "Hook eticheta" });
-        tb(s, p.l, { x: p.x + 0.27, y: p.y + 1.72, w: 1.9, h: 0.4, fontFace: HEAD, fontSize: 16, color: C.background1, objectName: "Hook nume" });
-        // retention bar
+        tb(s, "Reel", { x: p.x + 0.27, y: p.y + 1.45, w: 1.8, h: 0.3, fontSize: 12, color: C.background2, objectName: "Reel eticheta" });
+        tb(s, p.l, { x: p.x + 0.27, y: p.y + 1.72, w: 1.9, h: 0.4, fontFace: HEAD, fontSize: 16, color: C.background1, objectName: "Reel nume" });
         s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: p.x + 0.27, y: p.y + h - 1.0, w: w - 0.54, h: 0.1, rectRadius: 0.05, fill: { color: C.accent5 }, line: { color: C.accent5 }, objectName: "Retentie fundal" });
         s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: p.x + 0.27, y: p.y + h - 1.0, w: (w - 0.54) * 0.78, h: 0.1, rectRadius: 0.05, fill: { color: p.c }, line: { color: p.c }, objectName: "Retentie" });
-        tb(s, "retenție 3 s", { x: p.x + 0.27, y: p.y + h - 0.75, w: 1.8, h: 0.3, fontSize: 11, color: C.background2, objectName: "Retentie eticheta" });
+        tb(s, "privit peste 3 s", { x: p.x + 0.27, y: p.y + h - 0.75, w: 1.8, h: 0.3, fontSize: 11, color: C.background2, objectName: "Retentie eticheta" });
       } else {
         tb(s, p.k, { x: p.k === "C" ? p.x + 2.05 - 1.15 : p.x + 0.25, y: p.y + 0.3, w: 1.0, h: 0.9, align: p.k === "C" ? "right" : "left", fontFace: HEAD, fontSize: 48, color: p.c, rotate: p.rot, objectName: "Litera " + p.k });
       }
     }
-    notes[1] = "TIMP: 0:00–0:15\n„Bună seara! Suntem PULSE, categoria Live & Festivals. Transformăm filmările făcute de fani și de camerele festivalului în reclame de 15 secunde, tăiate pe beat și testate de public înainte să cheltui 1 euro pe ads.”";
-    s.addNotes(notes[1]);
+    s.addNotes("TIMP: 0:00–0:15\n„Bună seara! Suntem PULSE, categoria Live & Festivals. La festival, oamenii filmează tot. Cu PULSE, filmările lor ajung în reclama festivalului, iar organizatorii primesc în aceeași seară reels și reclame de 15 secunde, testate de public.”\n(David apasă acum „Generează” în /studio, cu piesa „Main Stage Drop”, ca reels-urile să fie gata la demo.)");
   }
 
-  // =============== 2 · PROBLEMA ===============
-  sec("Problema și soluția");
+  // =============== 2 · PROBLEMA, DIN AMBELE PĂRȚI ===============
+  sec("Impact");
   {
-    const s = content("Problema și soluția", "01 · PROBLEMA", "Mii de oameni filmează festivalul. Clipurile rămân în galerie");
-    const items = [
-      ["LuSmartphone", "În galerie", "Conținut autentic, nefolosit", "Fanii filmează exact drop-urile și emoția. Aproape nimic nu ajunge într-o campanie oficială."],
-      ["LuHourglass", "3–7 zile", "Producție lentă și scumpă", "O agenție taie reel-uri din câteva camere. Până ies reclamele, hype-ul a trecut."],
-      ["LuCircleDollarSign", "Pe ghicite", "Buget de ads nevalidat", "Se plătește promovare fără să știi ce hook de 3 secunde oprește scroll-ul."],
+    const s = content("Impact", "01 · PROBLEMA", "Același festival, două pierderi");
+    const sides = [
+      ["LuUsers", "OAMENII", "Filmează tot, dar nimeni nu vede", [
+        "Drop-ul, mulțimea, apusul: clipurile rămân în galerie.",
+        "Conținutul lor nu le aduce nimic: nici vizibilitate, nici premii.",
+      ]],
+      ["LuTent", "ORGANIZATORII", "Vor conținut în fiecare zi", [
+        "Reels din câteva camere, făcute de o agenție în 3–7 zile.",
+        "Reclame plătite pe ghicite: ce început oprește scroll-ul?",
+      ]],
     ];
-    const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2;
-    for (const [i, [ico, big, lab, desc]] of items.entries()) {
-      const x = M + i * (cw + gap), y = 2.75;
-      card(s, x, y, cw, 3.65, "Problema " + (i + 1));
-      await iconDot(s, x + 0.4, y + 0.4, 0.8, ico, HEX.magenta, "Problema " + (i + 1));
-      tb(s, big, { x: x + 0.4, y: y + 1.45, w: cw - 0.8, h: 0.6, fontFace: HEAD, fontSize: 26, color: C.background1, objectName: "Problema titlu " + (i + 1) });
-      tb(s, lab, { x: x + 0.4, y: y + 2.1, w: cw - 0.8, h: 0.35, fontSize: 15, bold: true, color: C.accent1, objectName: "Problema eticheta " + (i + 1) });
-      tb(s, desc, { x: x + 0.4, y: y + 2.5, w: cw - 0.8, h: 0.95, fontSize: 14, color: C.background2, valign: "top", lineSpacingMultiple: 1.1, objectName: "Problema text " + (i + 1) });
+    const cw = (W - 2 * M - 0.4) / 2, y = 2.6, ch = 3.75;
+    for (const [i, [ico, k, t, pts]] of sides.entries()) {
+      const x = M + i * (cw + 0.4);
+      card(s, x, y, cw, ch, "Parte " + (i + 1));
+      await iconDot(s, x + 0.4, y + 0.4, 0.8, ico, HEX.magenta, "Parte " + (i + 1));
+      tb(s, k, { x: x + 1.45, y: y + 0.45, w: cw - 1.8, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 12, color: C.accent1, charSpacing: 3, objectName: "Parte eticheta " + (i + 1) });
+      tb(s, t, { x: x + 1.45, y: y + 0.78, w: cw - 1.8, h: 0.45, fontSize: 18, bold: true, color: C.background1, objectName: "Parte titlu " + (i + 1) });
+      pts.forEach((p, j) => {
+        const py = y + 1.7 + j * 0.95;
+        s.addShape(pres.shapes.OVAL, { x: x + 0.45, y: py + 0.1, w: 0.13, h: 0.13, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: `Punct ${i + 1}.${j + 1}` });
+        tb(s, p, { x: x + 0.8, y: py, w: cw - 1.2, h: 0.8, fontSize: 16, color: C.background2, valign: "top", lineSpacingMultiple: 1.1, objectName: `Pierdere ${i + 1}.${j + 1}` });
+      });
     }
-    s.addNotes("TIMP: 0:15–0:35\n„La un festival ca Beach, Please! sau NIBIRU, zeci de mii de oameni filmează non-stop cele mai tari drop-uri, dar aproape toate clipurile astea rămân în galeria telefonului. Între timp, festivalul plătește o agenție zile întregi să facă reclame din câteva camere și apoi cheltuie mii de euro pe Meta și TikTok ghicind care hook de 3 secunde oprește scroll-ul.”");
+    s.addNotes("TIMP: 0:15–0:35\n„La un festival ca Beach, Please! sau NIBIRU, zeci de mii de oameni filmează drop-urile, mulțimea, apusul. Clipurile rămân în galerie și nu le aduc nimic. În același timp, festivalul are nevoie de conținut zilnic: plătește o agenție zile întregi pentru reels din câteva camere și apoi plătește reclame pe ghicite.”");
   }
 
-  // =============== 3 · SOLUȚIA ===============
+  // =============== 3 · PENTRU OAMENI ===============
   {
-    const s = content("Problema și soluția", "02 · SOLUȚIA", "De la clip la reclamă, în cinci pași");
+    const s = content("Impact", "02 · CE CÂȘTIGĂ OAMENII", "Clipul tău ajunge în reclama festivalului");
+    const items = [
+      ["LuTicket", "Urcă din QR", "Codul de pe brățară și un clip de max. 45 s. Fără cont, fără instalare."],
+      ["LuFlame", "Votează, urcă în top", "Votul de la festival cântărește mai mult. Topul intră mai des în reels."],
+      ["LuMonitor", "Pe ecranul mare", "Clasamentul live, cu @handle, făcut pentru ecranele festivalului."],
+      ["LuClapperboard", "În reclama oficială", "Vede drumul clipului: aprobat, locul în top, „Ești în reclama B”."],
+    ];
+    const gap = 0.3, cw = (W - 2 * M - 3 * gap) / 4, y = 2.6, ch = 3.4;
+    for (const [i, [ico, t, d]] of items.entries()) {
+      const x = M + i * (cw + gap);
+      card(s, x, y, cw, ch, "Fan " + (i + 1));
+      await iconDot(s, x + 0.35, y + 0.35, 0.75, ico, HEX.magenta, "Fan " + (i + 1));
+      tb(s, t, { x: x + 0.35, y: y + 1.35, w: cw - 0.6, h: 0.75, fontSize: 17, bold: true, color: C.background1, valign: "top", objectName: "Fan titlu " + (i + 1) });
+      tb(s, d, { x: x + 0.35, y: y + 2.15, w: cw - 0.6, h: 1.15, fontSize: 14, color: C.background2, valign: "top", lineSpacingMultiple: 1.1, objectName: "Fan text " + (i + 1) });
+    }
+    tb(s, "Premiile pentru top (upgrade VIP, merch) le stabilim cu festivalul: codul de pe brățară le face posibile.", { x: M, y: 6.25, w: W - 2 * M, h: 0.3, fontSize: 12, color: C.accent6, objectName: "Nota premii" });
+    s.addNotes("TIMP: 0:35–0:55\n„Pentru oameni: scanezi QR-ul, pui codul de pe brățară și urci clipul, fără cont și fără aplicație de instalat. Votezi filmările celorlalți, iar votul de la festival cântărește mai mult. Topul ajunge pe ecranul mare, cu @handle-ul tău, și intră mai des în reels. Și vezi în aplicație tot drumul clipului, până la «Ești în reclama B». Premiile pentru top le stabilim cu festivalul.”");
+  }
+
+  // =============== 4 · PENTRU ORGANIZATORI ===============
+  {
+    const s = content("Impact", "03 · CE CÂȘTIGĂ ORGANIZATORII", "Conținut și reclame, în aceeași seară");
+    const items = [
+      ["LuInbox", "Conținut deja triat", "Clipuri notate: energie, momentul ales, eticheta. Cele proaste, respinse automat."],
+      ["LuShieldCheck", "Control total", "Aprobă cu un click sau o tastă. Nimic nu apare public fără echipă."],
+      ["LuScissors", "Reels în sub un minut", "3 variante de 15 s, 9:16, pe beat, din clipurile fanilor sau din camerele festivalului."],
+      ["LuTrendingUp", "Reclama aleasă de public", "Feed-ul arată ce variantă ține oamenii peste 3 s. Ea merge în ads."],
+    ];
+    const gap = 0.3, cw = (W - 2 * M - 3 * gap) / 4, y = 2.6, ch = 3.4;
+    for (const [i, [ico, t, d]] of items.entries()) {
+      const x = M + i * (cw + gap);
+      card(s, x, y, cw, ch, "Echipa " + (i + 1), i === 2 ? { line: C.accent1, lw: 2 } : {});
+      await iconDot(s, x + 0.35, y + 0.35, 0.75, ico, i === 2 ? HEX.night : HEX.magenta, "Echipa " + (i + 1), i === 2 ? C.accent1 : undefined);
+      tb(s, t, { x: x + 0.35, y: y + 1.35, w: cw - 0.6, h: 0.75, fontSize: 17, bold: true, color: C.background1, valign: "top", objectName: "Echipa titlu " + (i + 1) });
+      tb(s, d, { x: x + 0.35, y: y + 2.15, w: cw - 0.6, h: 1.15, fontSize: 14, color: C.background2, valign: "top", lineSpacingMultiple: 1.1, objectName: "Echipa text " + (i + 1) });
+    }
+    tb(s, "Pentru label: Harta Hook-ului, secunda din piesă pe care o filmează cei mai mulți oameni.", { x: M, y: 6.25, w: W - 2 * M, h: 0.3, fontSize: 12, color: C.accent6, objectName: "Nota label" });
+    s.addNotes("TIMP: 0:55–1:15\n„Pentru organizatori: primesc un flux de conținut deja triat. Fiecare clip vine cu scorul de energie, momentul ales și eticheta, iar clipurile negre, neclare sau zguduite sunt respinse automat. Echipa aprobă cu un click și nimic nu apare public fără ea. Din clipurile aprobate sau din camerele festivalului ies 3 reels de 15 secunde, pe beat, în sub un minut. Iar feed-ul le spune ce variantă ține oamenii: aceea devine reclama plătită.”");
+  }
+
+  // =============== 5 · CUM MERGE ===============
+  sec("Produs");
+  {
+    const s = content("Produs", "04 · CUM MERGE", "Din telefon în reel, apoi în reclamă");
     const steps = [
       ["LuUpload", "Urcă", "Fanul din QR sau echipa, de pe camere"],
       ["LuActivity", "Analizează", "Energia mulțimii, local, pe fiecare secundă"],
-      ["LuShieldCheck", "Aprobă", "Organizatorul decide, cu un click"],
-      ["LuScissors", "Montează", "3 variante 9:16 pe beat, în sub un minut"],
-      ["LuThumbsUp", "Testează", "Retenția din feed alege reclama câștigătoare"],
+      ["LuShieldCheck", "Aprobă", "Echipa decide, cu un click"],
+      ["LuScissors", "Montează", "3 reels 9:16 pe beat, în sub un minut"],
+      ["LuThumbsUp", "Testează", "Retenția din feed alege reclama"],
     ];
-    const n = steps.length, colW = (W - 2 * M) / n, d = 1.0, cy = 2.75;
-    // connector line behind the circles
+    const n = steps.length, colW = (W - 2 * M) / n, d = 1.0, cy = 2.55;
     s.addShape(pres.shapes.LINE, { x: M + colW / 2, y: cy + d / 2, w: colW * (n - 1), h: 0, line: { color: C.accent1, width: 1.5, transparency: 50, dashType: "dash" }, objectName: "Flux linie" });
     for (const [i, [ico, t, desc]] of steps.entries()) {
       const cx = M + colW * i + colW / 2;
       s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy, w: d, h: d, fill: { color: i === 3 ? C.accent1 : C.text2 }, line: { color: C.accent1, width: 1.5 }, objectName: "Pas cerc " + (i + 1) });
       s.addImage({ data: await icon(ico, i === 3 ? HEX.night : HEX.magenta), x: cx - 0.25, y: cy + 0.25, w: 0.5, h: 0.5, altText: t, objectName: "Pas icon " + (i + 1) });
-      tb(s, String(i + 1).padStart(2, "0"), { x: cx - colW / 2 + 0.15, y: cy + 1.2, w: colW - 0.3, h: 0.3, fontSize: 11, bold: true, color: C.accent6, align: "center", charSpacing: 2, objectName: "Pas nr " + (i + 1) });
-      tb(s, t, { x: cx - colW / 2 + 0.1, y: cy + 1.45, w: colW - 0.2, h: 0.45, fontFace: HEAD, fontSize: 17, color: C.background1, align: "center", objectName: "Pas titlu " + (i + 1) });
-      tb(s, desc, { x: cx - colW / 2 + 0.2, y: cy + 1.95, w: colW - 0.4, h: 0.75, fontSize: 13, color: C.background2, align: "center", valign: "top", objectName: "Pas text " + (i + 1) });
+      tb(s, t, { x: cx - colW / 2 + 0.1, y: cy + 1.2, w: colW - 0.2, h: 0.45, fontFace: HEAD, fontSize: 17, color: C.background1, align: "center", objectName: "Pas titlu " + (i + 1) });
+      tb(s, desc, { x: cx - colW / 2 + 0.2, y: cy + 1.7, w: colW - 0.4, h: 0.75, fontSize: 13, color: C.background2, align: "center", valign: "top", objectName: "Pas text " + (i + 1) });
     }
-    const modes = [
-      ["MOD FAN", "Codul de pe brățară, un clip de max. 45 s. Topul votat intră în reclame."],
-      ["MOD ECHIPĂ", "Un lot de pe camerele festivalului în /admin/ads: 3 reclame, aprobate cu un click."],
+    const g = [
+      ["LuEyeOff", "Zero fețe analizate", "Scenele se clasifică local, pe cadre de 64 px blurate (Art. 9.5)."],
+      ["LuCpu", "AI-ul vede doar cifre", "Scoruri și etichete, niciodată video. Sub $0,001 pe lot."],
+      ["LuBadgeCheck", "Poartă de calitate", "La intrare și la final: 15 s, 9:16, cu sunet."],
     ];
-    const mw = (W - 2 * M - 0.4) / 2;
-    modes.forEach(([k, t], i) => {
-      const x = M + i * (mw + 0.4), y = 5.55;
-      card(s, x, y, mw, 0.95, "Mod " + (i + 1), { r: 0.14 });
-      tb(s, k, { x: x + 0.3, y: y + 0.15, w: 2, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Mod eticheta " + (i + 1) });
-      tb(s, t, { x: x + 0.3, y: y + 0.43, w: mw - 0.6, h: 0.4, fontSize: 13, color: C.background1, objectName: "Mod text " + (i + 1) });
-    });
-    s.addNotes("TIMP: 0:35–0:55\n„Cu PULSE, telefonul din mâna fanului devine senzorul, zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în /admin/ads. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în mai puțin de un minut. Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele le testăm după cât timp le privește lumea.”");
+    const gw = (W - 2 * M - 0.6) / 3, gy = 5.15;
+    for (const [i, [ico, t, dd]] of g.entries()) {
+      const x = M + i * (gw + 0.3);
+      card(s, x, gy, gw, 1.35, "Garantie " + (i + 1), { r: 0.14 });
+      await iconDot(s, x + 0.25, gy + 0.3, 0.6, ico, HEX.magenta, "Garantie " + (i + 1));
+      tb(s, t, { x: x + 1.05, y: gy + 0.22, w: gw - 1.25, h: 0.35, fontSize: 15, bold: true, color: C.background1, objectName: "Garantie titlu " + (i + 1) });
+      tb(s, dd, { x: x + 1.05, y: gy + 0.6, w: gw - 1.25, h: 0.65, fontSize: 12, color: C.background2, valign: "top", objectName: "Garantie text " + (i + 1) });
+    }
+    s.addNotes("TIMP: 1:15–1:30\n„Cum merge: clipul se urcă, analiza măsoară local energia mulțimii din mișcare și sunet, echipa aprobă, motorul montează 3 reels pe beat, iar feed-ul le testează. Nu analizăm fețe și nu trimitem nicio imagine la vreo unealtă AI: judecătorul AI vede doar cifre și costă sub o zecime de cent pe lot.”");
   }
 
-  // =============== 4 · TEHNOLOGIE ===============
-  sec("Tehnologie");
+  // =============== 6 · DIN REELS, RECLAMĂ ===============
   {
-    const s = content("Tehnologie", "03 · TEHNOLOGIE ȘI PRIVACY", "Măsurăm energia mulțimii, nu fețele oamenilor");
-    const lw = 5.7, y = 2.65;
-    card(s, M, y, lw, 3.85, "Scor energie card");
-    tb(s, "Scorul de energie, pe fiecare secundă", { x: M + 0.35, y: y + 0.3, w: lw - 0.7, h: 0.35, fontSize: 15, bold: true, color: C.background1, objectName: "Grafic titlu" });
-    s.addChart(pres.charts.BAR, [{ name: "Pondere", labels: ["Mișcare mulțime", "Energie audio", "Creștere bruscă", "Claritate imagine"], values: [35, 30, 20, 15] }], {
-      x: M + 0.2, y: y + 0.75, w: lw - 0.4, h: 2.95, barDir: "bar", objectName: "Grafic ponderi",
-      catAxisOrientation: "maxMin", valAxisHidden: true, valAxisMaxVal: 42, valAxisMinVal: 0,
-      valGridLine: { style: "none" }, catGridLine: { style: "none" },
-      catAxisLabelColor: HEX.paper, catAxisLabelFontFace: "+mn-lt", catAxisLabelFontSize: 13, catAxisLineShow: false,
-      chartColors: [HEX.magenta], barGapWidthPct: 55,
-      showValue: true, dataLabelPosition: "outEnd", dataLabelColor: HEX.paper, dataLabelFontFace: "+mn-lt", dataLabelFontSize: 13, dataLabelFontBold: true, dataLabelFormatCode: '0"%"',
-      showLegend: false, showTitle: false,
-    });
-    const rows = [
-      ["LuEyeOff", "Zero recunoaștere facială", "Scenele se clasifică local, pe cadre de 64 px blurate. Nicio față nu pleacă de pe laptop (Art. 9.5)."],
-      ["LuCpu", "Judecătorul AI vede doar cifre", "Primește scoruri și etichete, niciodată video. Costă sub $0,001 pe lot."],
-      ["LuBadgeCheck", "Poartă de calitate", "Respinge clipurile negre, neclare sau zguduite și verifică reclama finală: 15 s, 9:16, sunet."],
-    ];
-    const rx = M + lw + 0.5, rw = W - M - rx;
-    for (const [i, [ico, t, d]] of rows.entries()) {
-      const ry = y + 0.05 + i * 1.3;
-      await iconDot(s, rx, ry, 0.75, ico, HEX.magenta, "Garantie " + (i + 1));
-      tb(s, t, { x: rx + 1.0, y: ry, w: rw - 1.0, h: 0.38, fontSize: 16, bold: true, color: C.background1, objectName: "Garantie titlu " + (i + 1) });
-      tb(s, d, { x: rx + 1.0, y: ry + 0.4, w: rw - 1.0, h: 0.75, fontSize: 14, color: C.background2, valign: "top", objectName: "Garantie text " + (i + 1) });
-    }
-    s.addNotes("TIMP: 0:55–1:15\n„Important: nu analizăm fețe și nu trimitem nicio imagine la vreo unealtă AI (Art. 9.5). Măsurăm local energia mulțimii din mișcare, sunet, creștere bruscă și claritate. Avem poartă de calitate automată și un judecător AI care vede doar cifre și costă sub 0,001 dolari pe lot.”");
-  }
-
-  // =============== 5 · HOOK-URI ===============
-  {
-    const s = content("Tehnologie", "04 · HOOK-URI ȘI VALIDARE", "Trei începuturi. Publicul alege câștigătorul");
+    const s = content("Produs", "05 · DIN REELS, RECLAMĂ", "Trei reels. Publicul alege reclama");
     const v = [
       ["A", "explozie", "Drop, artificii, lumini. Cel mai puternic vârf din prima secundă.", C.accent1, HEX.magenta, "15%"],
       ["B", "energie", "Mulțimea care sare. Ritm constant, cadru larg, FOMO autentic.", C.accent2, HEX.violet, "78%"],
@@ -264,50 +285,49 @@ async function icon(name, color, px = 256) {
     const cw = 2.2, gap = 0.3, y = 2.65, ch = 3.85;
     v.forEach(([k, l, d, c, hx, pct], i) => {
       const x = M + i * (cw + gap), win = k === "B";
-      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: cw, h: ch, rectRadius: 0.2, objectName: "Hook " + k,
+      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: cw, h: ch, rectRadius: 0.2, objectName: "Reel " + k,
         fill: { color: C.accent4, transparency: 15 }, line: { color: c, width: win ? 2.5 : 1 },
         ...(win ? { shadow: { type: "outer", color: hx, blur: 20, offset: 0, angle: 90, opacity: 0.45 } } : {}) });
-      tb(s, k, { x: x + 0.25, y: y + 0.2, w: 1, h: 0.85, fontFace: HEAD, fontSize: 44, color: c, objectName: "Hook litera " + k });
-      tb(s, l, { x: x + 0.25, y: y + 1.1, w: cw - 0.4, h: 0.4, fontFace: HEAD, fontSize: 15, color: C.background1, objectName: "Hook nume " + k });
-      tb(s, d, { x: x + 0.25, y: y + 1.55, w: cw - 0.45, h: 1.3, fontSize: 13, color: C.background2, valign: "top", objectName: "Hook text " + k });
-      tb(s, pct, { x: x + 0.25, y: y + ch - 0.8, w: cw - 0.5, h: 0.4, fontFace: HEAD, fontSize: 18, color: win ? c : C.background2, objectName: "Hook sanse " + k });
-      tb(s, "șanse să câștige", { x: x + 0.25, y: y + ch - 0.42, w: cw - 0.5, h: 0.25, fontSize: 10, color: C.accent6, objectName: "Hook sanse eticheta " + k });
+      tb(s, k, { x: x + 0.25, y: y + 0.2, w: 1, h: 0.85, fontFace: HEAD, fontSize: 44, color: c, objectName: "Reel litera " + k });
+      tb(s, l, { x: x + 0.25, y: y + 1.1, w: cw - 0.4, h: 0.4, fontFace: HEAD, fontSize: 15, color: C.background1, objectName: "Reel nume " + k });
+      tb(s, d, { x: x + 0.25, y: y + 1.55, w: cw - 0.45, h: 1.3, fontSize: 13, color: C.background2, valign: "top", objectName: "Reel text " + k });
+      tb(s, pct, { x: x + 0.25, y: y + ch - 0.8, w: cw - 0.5, h: 0.4, fontFace: HEAD, fontSize: 18, color: win ? c : C.background2, objectName: "Reel sanse " + k });
+      tb(s, "șanse să câștige", { x: x + 0.25, y: y + ch - 0.42, w: cw - 0.5, h: 0.25, fontSize: 10, color: C.accent6, objectName: "Reel sanse eticheta " + k });
     });
-    tb(s, "Exemplu de clasament, cu șansele calculate prin Thompson Sampling", { x: M, y: y + ch + 0.08, w: 7.2, h: 0.28, fontSize: 10, italic: true, color: C.accent6, objectName: "Hook nota" });
+    tb(s, "Exemplu de clasament, cu șansele calculate prin Thompson Sampling", { x: M, y: y + ch + 0.08, w: 7.2, h: 0.28, fontSize: 10, italic: true, color: C.accent6, objectName: "Reel nota" });
 
     const rx = M + 3 * cw + 2 * gap + 0.5, rw = W - M - rx;
     card(s, rx, y, rw, 1.55, "Formula card", { fill: C.accent1, t: 88, line: C.accent1 });
-    tb(s, "CUM CÂȘTIGĂ O RECLAMĂ", { x: rx + 0.3, y: y + 0.22, w: rw - 0.6, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Formula eticheta" });
+    tb(s, "CUM DEVINE UN REEL RECLAMĂ", { x: rx + 0.3, y: y + 0.22, w: rw - 0.6, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Formula eticheta" });
     tb(s, [
-      { text: "Retenție ", options: { color: C.background1 } }, { text: "≥ 3 s", options: { color: C.accent1, breakLine: true } },
-      { text: "fără vot, doar atenție", options: { color: C.background2, fontFace: "Manrope", fontSize: 14 } },
+      { text: "Privit ", options: { color: C.background1 } }, { text: "≥ 3 s", options: { color: C.accent1, breakLine: true } },
+      { text: "atenția reală, nu like-uri", options: { color: C.background2, fontFace: "Manrope", fontSize: 14 } },
     ], { x: rx + 0.3, y: y + 0.55, w: rw - 0.6, h: 0.85, fontFace: HEAD, fontSize: 19, lineSpacingMultiple: 1.1, objectName: "Formula" });
     const pts = [
-      ["Reclamele nu se votează: contează cât timp le privește publicul în feed."],
-      ["Thompson Sampling: fiecare vizionare de peste 3 s e un succes."],
-      ["Votul e pentru filmări: clipurile din top intră mai des în reclame."],
+      "Reels-urile intră în feed. Contează cât timp le privesc oamenii.",
+      "Thompson Sampling: fiecare vizionare de peste 3 s e un succes.",
+      "Câștigătoarea devine reclama plătită, deja validată de public.",
     ];
-    pts.forEach(([t], i) => {
+    pts.forEach((t, i) => {
       const py = y + 1.9 + i * 0.67;
       s.addShape(pres.shapes.OVAL, { x: rx + 0.02, y: py + 0.09, w: 0.13, h: 0.13, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Punct " + (i + 1) });
       tb(s, t, { x: rx + 0.35, y: py, w: rw - 0.35, h: 0.6, fontSize: 14, color: C.background1, valign: "top", objectName: "Regula " + (i + 1) });
     });
-    s.addNotes("TIMP: 1:15–1:35\n„Generăm 3 variante cu începuturi diferite: A explozie, B energie, C atmosferă. Sunetul pornește live din telefon și intră sincronizat sub 25 ms pe master-ul de studio. Reclamele nu se votează: le măsurăm după retenție. Fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling ne spune matematic care variantă câștigă. Votul publicului rămâne pentru filmări: 60% festival, 40% acasă, iar clipurile din top primesc un bonus când montajul alege momentele. Fiecare variantă începe totuși cu alt clip, ca reclamele să nu iasă la fel. În plus, pentru label generăm Harta Hook-ului: exact ce secundă din piesă filmează fanii cel mai mult.”\n\nProcentele de pe slide sunt un exemplu; în demo arătăm cifrele reale din /clasament.");
+    s.addNotes("TIMP: 1:30–1:45\n„Fiecare reel începe altfel: A cu explozie, B cu energie, C cu atmosferă. Reels-urile nu se votează: intră în feed și contează cât timp le privesc oamenii. Fiecare vizionare de peste 3 secunde e un succes, iar Thompson Sampling ne spune care variantă câștigă. Aceea devine reclama plătită, deja validată de public.”\n\nProcentele de pe slide sunt un exemplu; în demo arătăm cifrele reale din clasamentul reclamelor (contul echipei).");
   }
 
-  // =============== 6 · DEMO ===============
+  // =============== 7 · DEMO ===============
   sec("Demo");
   {
-    const s = content("Demo", "05 · PROTOTIP FUNCȚIONAL", "Demo live. Nu e mockup, rulează acum");
-    // LIVE pill
+    const s = content("Demo", "06 · PROTOTIP FUNCȚIONAL", "Demo live, din ambele părți");
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: W - M - 1.25, y: 0.5, w: 1.25, h: 0.42, rectRadius: 0.21, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Live pastila" });
     s.addShape(pres.shapes.OVAL, { x: W - M - 1.05, y: 0.65, w: 0.12, h: 0.12, fill: { color: C.text1 }, line: { color: C.text1 }, objectName: "Live punct" });
     tb(s, "LIVE", { x: W - M - 0.85, y: 0.5, w: 0.7, h: 0.42, fontFace: "Manrope ExtraBold", fontSize: 13, color: C.text1, charSpacing: 2, valign: "middle", objectName: "Live text" });
 
     const st = [
-      ["Marian", "/admin", "Clipul analizat: scorul de energie, momentul ales, eticheta. Îl aprobă.", "LuActivity"],
-      ["David", "/studio", "Apasă „Generează” la început: 3 reclame 9:16, tăiate pe beat, în sub un minut.", "LuScissors"],
-      ["Alex", "Feed + /clasament", "Feed-ul 9:16, topul filmărilor și, pentru echipă, șansele Thompson pe fiecare reclamă.", "LuTrophy"],
+      ["Alex", "Fanul", "/urca, drumul clipului, votul în feed și topul de pe ecranul mare.", "LuSmartphone"],
+      ["Marian", "Echipa", "/admin: clipul analizat, scorul și momentul ales. Îl aprobă cu un click.", "LuShieldCheck"],
+      ["David", "Reels", "/studio: 3 reels 9:16 pe beat. Apoi clasamentul reclamelor, din contul echipei.", "LuClapperboard"],
     ];
     const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.75, ch = 3.0;
     for (const [i, [who, page, d, ico]] of st.entries()) {
@@ -319,63 +339,38 @@ async function icon(name, color, px = 256) {
       tb(s, d, { x: x + 0.35, y: y + 1.65, w: cw - 0.7, h: 0.85, fontSize: 14, color: C.background2, valign: "top", objectName: "Demo text " + (i + 1) });
       tb(s, who.toUpperCase(), { x: x + 0.35, y: y + ch - 0.48, w: cw - 0.7, h: 0.28, fontFace: "Manrope ExtraBold", fontSize: 10, color: C.accent6, charSpacing: 2, objectName: "Demo cine " + (i + 1) });
     }
-    tb(s, "React + TypeScript + Supabase  ·  Python: OpenCV, librosa, ffmpeg  ·  rulează pe telefon", { x: M, y: 6.1, w: W - 2 * M, h: 0.35, fontSize: 13, color: C.background2, objectName: "Stack" });
-    s.addNotes("TIMP: 1:35–2:15 (DEMO LIVE)\n„Hai să vă arătăm că merge live acum, nu e mockup.”\n- Marian arată în /admin un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.\n- David apasă „Generează reclame” în /studio încă de la slide-ul 1 (un job durează 45–55 s), cu piesa „Main Stage Drop” (ElevenLabs) aleasă manual, nu „Automatic”. Dacă nu e gata la demo, pornește imediat varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”.\n- Alex arată feed-ul 9:16 și /clasament (topul filmărilor), apoi, logat cu contul echipei, clasamentul reclamelor din bara Crew (/clasament?crew=1): procentul Thompson Sampling pe fiecare variantă, din retenție.");
+    tb(s, "React + TypeScript + Supabase  ·  Python: OpenCV, librosa, ffmpeg  ·  aplicația merge din browserul telefonului", { x: M, y: 6.1, w: W - 2 * M, h: 0.35, fontSize: 13, color: C.background2, objectName: "Stack" });
+    s.addNotes("TIMP: 1:45–2:25 (DEMO LIVE)\n„Hai să vă arătăm, din ambele părți.”\n- Alex (fanul): /urca cu un cod de brățară, drumul clipului, votul în feed, topul pe /clasament (și ecranul mare, /clasament?ecran=1).\n- Marian (echipa): în /admin, un clip analizat (scor energie, moment ales, etichetă); îl aprobă cu un click.\n- David (reels): reels-urile pornite de la slide-ul 1 în /studio, cu piesa „Main Stage Drop” (ElevenLabs), nu „Automatic”. Un job durează 45–55 s. Dacă nu sunt gata, pornește varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”. Apoi, logat cu contul echipei, clasamentul reclamelor din bara Crew (/clasament?crew=1): procentul Thompson pe fiecare variantă.");
   }
 
-  // =============== 7 · BUSINESS ===============
+  // =============== 8 · IMPACT ȘI BUSINESS ===============
   sec("Business");
   {
-    const s = content("Business", "06 · MODEL DE BUSINESS", "Trei clienți plătitori, aceeași infrastructură");
+    const s = content("Business", "07 · IMPACT ȘI BUSINESS", "Oamenii folosesc gratuit. Plătesc cei care primesc reclamele");
     const segs = [
-      ["LuTent", "Festivaluri", "5–15k €", "pe ediție, licență", "Reclame din propriul public, chiar în seara show-ului."],
-      ["LuDisc3", "Case de discuri", "1,5–4k €", "pe campanie", "Reclame UGC pe master-ul piesei și Harta Hook-ului."],
-      ["LuBadgeCheck", "Sponsori", "2–5k €", "pe pachet", "Logo pe varianta deja validată de public, cu brand-safety."],
+      ["LuTent", "Festivaluri", "5–15k €", "pe ediție", "Reels din propriul public chiar în seara show-ului, plus fani implicați."],
+      ["LuDisc3", "Case de discuri", "1,5–4k €", "pe campanie", "Reels pe master-ul piesei și Harta Hook-ului."],
+      ["LuBadgeCheck", "Sponsori", "2–5k €", "pe pachet", "Logo pe reel-ul deja validat de public."],
     ];
-    const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.65, ch = 3.55;
+    const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.6, ch = 2.55;
     for (const [i, [ico, seg, price, unit, d]] of segs.entries()) {
       const x = M + i * (cw + gap);
       card(s, x, y, cw, ch, "Client " + (i + 1));
-      await iconDot(s, x + 0.35, y + 0.35, 0.7, ico, HEX.magenta, "Client " + (i + 1));
-      tb(s, seg, { x: x + 1.25, y: y + 0.35, w: cw - 1.5, h: 0.7, fontSize: 17, bold: true, color: C.background1, valign: "middle", objectName: "Client nume " + (i + 1) });
-      tb(s, price, { x: x + 0.35, y: y + 1.3, w: cw - 0.7, h: 0.65, fontFace: HEAD, fontSize: 30, color: C.accent1, objectName: "Client pret " + (i + 1) });
-      tb(s, unit, { x: x + 0.35, y: y + 1.95, w: cw - 0.7, h: 0.3, fontSize: 13, color: C.background2, objectName: "Client unitate " + (i + 1) });
-      tb(s, d, { x: x + 0.35, y: y + 2.45, w: cw - 0.7, h: 0.8, fontSize: 14, color: C.background1, valign: "top", objectName: "Client valoare " + (i + 1) });
+      await iconDot(s, x + 0.3, y + 0.3, 0.6, ico, HEX.magenta, "Client " + (i + 1));
+      tb(s, seg, { x: x + 1.1, y: y + 0.3, w: cw - 1.3, h: 0.6, fontSize: 16, bold: true, color: C.background1, valign: "middle", objectName: "Client nume " + (i + 1) });
+      tb(s, [{ text: price, options: { fontFace: HEAD, fontSize: 24, color: C.accent1 } }, { text: "  " + unit, options: { fontSize: 13, color: C.background2 } }],
+        { x: x + 0.3, y: y + 1.05, w: cw - 0.6, h: 0.5, valign: "middle", objectName: "Client pret " + (i + 1) });
+      tb(s, d, { x: x + 0.3, y: y + 1.65, w: cw - 0.6, h: 0.8, fontSize: 13, color: C.background1, valign: "top", objectName: "Client valoare " + (i + 1) });
     }
-    tb(s, "Publicul folosește aplicația gratuit. Prețurile sunt ipoteze de piață, de validat cu primii clienți pilot.", { x: M, y: 6.35, w: W - 2 * M, h: 0.3, fontSize: 11, color: C.accent6, objectName: "Nota preturi" });
-    s.addNotes("TIMP: 2:15–2:30\n„De ce are sens ca business? Avem 3 clienți direcți pe aceeași infrastructură:\n1. Festivalurile (licență pe ediție, ipoteză 5–15k €) primesc reclame din propriul public chiar în seara show-ului.\n2. Casele de discuri (1,5–4k € / campanie): reclame UGC sincronizate pe master și Harta Hook-ului.\n3. Sponsorii (2–5k € / pachet): logo pe varianta #1 deja validată, cu brand-safety.”");
-  }
-
-  // =============== 8 · UNIT ECONOMICS ===============
-  {
-    const s = content("Business", "07 · UNIT ECONOMICS", "Din 3–7 zile de agenție, în sub un minut");
-    const tw = 7.6, y = 2.65;
-    const rows = [
-      ["Prima reclamă", "3–7 zile", "< 1 min"],
-      ["Cost pe variantă", "500–2.000 €", "< 0,01 €"],
-      ["Testul hook-ului", "buget de ads", "retenție 3 s"],
-    ];
-    const c1 = 2.4, c2 = 2.45, c3 = tw - c1 - c2, rh = 1.0;
-    tb(s, "AGENȚIE", { x: M + c1, y, w: c2, h: 0.35, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent6, charSpacing: 2, objectName: "Col agentie" });
-    tb(s, "PULSE", { x: M + c1 + c2 + 0.3, y, w: c3, h: 0.35, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Col pulse" });
-    card(s, M + c1 + c2, y + 0.45, c3, rh * rows.length + 0.1, "PULSE coloana", { fill: C.accent1, t: 88, line: C.accent1 });
-    rows.forEach(([k, a, p], i) => {
-      const ry = y + 0.5 + i * rh;
-      if (i > 0) s.addShape(pres.shapes.LINE, { x: M, y: ry, w: c1 + c2 - 0.2, h: 0, line: { color: C.accent5, width: 1 }, objectName: "Separator " + i });
-      tb(s, k, { x: M, y: ry, w: c1 - 0.2, h: rh, fontSize: 15, bold: true, color: C.background1, valign: "middle", objectName: "Criteriu " + (i + 1) });
-      tb(s, a, { x: M + c1, y: ry, w: c2 - 0.2, h: rh, fontFace: HEAD, fontSize: 18, color: C.background2, valign: "middle", objectName: "Agentie " + (i + 1) });
-      tb(s, p, { x: M + c1 + c2 + 0.3, y: ry, w: c3 - 0.35, h: rh, fontFace: HEAD, fontSize: 18, color: C.background1, valign: "middle", objectName: "Pulse " + (i + 1) });
+    const nums = [["< 1 min", "de la clipuri la 3 reels (agenție: 3–7 zile)"], ["< 1 cent", "costul de generare pe reel"], ["reach gratuit", "fanul care se vede în reclamă o distribuie"]];
+    const nw = (W - 2 * M) / 3, ny = 5.4;
+    nums.forEach(([n, l], i) => {
+      const x = M + i * nw;
+      tb(s, n, { x, y: ny, w: nw - 0.3, h: 0.5, fontFace: HEAD, fontSize: 22, color: C.background1, objectName: "Impact cifra " + (i + 1) });
+      tb(s, l, { x, y: ny + 0.52, w: nw - 0.3, h: 0.35, fontSize: 12, color: C.background2, objectName: "Impact eticheta " + (i + 1) });
     });
-    tb(s, "Costurile de agenție sunt estimări de piață.", { x: M, y: 6.35, w: tw, h: 0.3, fontSize: 11, color: C.accent6, objectName: "Nota agentie" });
-
-    const rx = M + tw + 0.5, rw = W - M - rx;
-    card(s, rx, y, rw, 3.55, "Marja card");
-    tb(s, "> 90%", { x: rx + 0.35, y: y + 0.3, w: rw - 0.7, h: 0.95, fontFace: HEAD, fontSize: 48, color: C.accent1, objectName: "Marja" });
-    tb(s, "marjă brută: generarea costă sub un cent", { x: rx + 0.35, y: y + 1.25, w: rw - 0.7, h: 0.6, fontSize: 14, color: C.background1, valign: "top", objectName: "Marja eticheta" });
-    s.addShape(pres.shapes.LINE, { x: rx + 0.35, y: y + 2.0, w: rw - 0.7, h: 0, line: { color: C.accent5, width: 1 }, objectName: "Marja separator" });
-    await iconDot(s, rx + 0.35, y + 2.25, 0.55, "LuRepeat", HEX.magenta, "Flywheel");
-    tb(s, "Fanul primește „Ești în reclama B” și o distribuie: reach organic, gratuit.", { x: rx + 1.1, y: y + 2.2, w: rw - 1.4, h: 1.05, fontSize: 13, color: C.background2, valign: "top", objectName: "Flywheel text" });
-    s.addNotes("TIMP: 2:30–2:45\n„Costul nostru de generare e sub 1 cent, marja brută trece de 90%, și înlocuim 3–7 zile de agenție cu mai puțin de un minut. Plus efectul de flywheel: când fanul vede în aplicație «Ești în reclama B», o distribuie organic.”");
+    tb(s, "Prețurile și costurile de agenție sunt ipoteze de piață, de validat cu primii clienți pilot.", { x: M, y: 6.45, w: W - 2 * M, h: 0.28, fontSize: 10, color: C.accent6, objectName: "Nota preturi" });
+    s.addNotes("TIMP: 2:25–2:45\n„Oamenii folosesc aplicația gratuit. Plătesc cei care primesc reclamele: festivalul, pe ediție, cu reels din propriul public chiar în seara show-ului; casa de discuri, pe campanie, cu reels pe master și Harta Hook-ului; sponsorul, cu logo pe reel-ul deja validat. Generarea costă sub un cent, durează sub un minut în loc de zile de agenție, iar fanul care se vede în reclamă o distribuie singur. Prețurile sunt ipoteze, le validăm cu primii clienți.”");
   }
 
   // =============== 9 · URMEAZĂ ===============
@@ -384,7 +379,7 @@ async function icon(name, color, px = 256) {
     const s = content("Final", "08 · URMEAZĂ", "Până mâine la 10:00, apoi primul pilot");
     const ph = [
       ["Până mâine, 10:00", ["Brand-safety legat în pipeline", "Praguri calibrate pe footage real", "Upload care reia după căderea 4G", "Deploy public"]],
-      ["Luna 1", ["Pilot gratuit la un concert sau showcase", "Țintă: Global Records, NIBIRU", "Măsurăm CPA și retenția de 3 s"]],
+      ["Luna 1", ["Pilot gratuit la un concert sau showcase", "Premii pentru top, legate de brățară", "Măsurăm reach-ul și retenția de 3 s"]],
       ["Sezonul 2027", ["5–8 festivaluri din România și UE", "15+ campanii de label", "Apoi: meciuri, turnee, lansări de film"]],
     ];
     const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 3.05;
@@ -396,7 +391,7 @@ async function icon(name, color, px = 256) {
       tb(s, items.map((it, j) => ({ text: it, options: { bullet: { indent: 14 }, breakLine: j < items.length - 1 } })),
         { x, y: y + 1.2, w: cw - 0.1, h: 2.4, fontSize: 16, color: C.background2, valign: "top", paraSpaceAfter: 10, objectName: "Etapa lista " + (i + 1) });
     });
-    s.addNotes("TIMP: 2:45–2:55\n„Până mâine la 10:00 continuăm exact acest produs: integrăm complet moderarea brand-safety în pipeline, calibrăm pragurile pe footage real, adăugăm upload resumable pentru rețele aglomerate de festival și deploy public. După hackathon, țintim primul pilot gratuit cu Global Records sau NIBIRU ca să validăm ROAS-ul.”");
+    s.addNotes("TIMP: 2:45–2:55\n„Până mâine la 10:00: legăm moderarea de conținut în pipeline, calibrăm pragurile pe filmări reale, facem upload-ul să reia după căderea 4G și deploy public. Apoi un pilot gratuit la un concert, cu premii pentru top legate de brățară, ca să măsurăm reach-ul și retenția.”");
   }
 
   // =============== 10 · FINAL ===============
@@ -404,9 +399,9 @@ async function icon(name, color, px = 256) {
     const s = pres.addSlide({ masterName: "PULSE Closing", sectionTitle: "Final" });
     tb(s, "MULȚUMIM", { x: M, y: 0.7, w: 5, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 12, color: C.accent1, charSpacing: 3, objectName: "Multumim" });
     tb(s, [
-      { text: "Nu noi alegem hook-ul.", options: { color: C.background1, breakLine: true } },
-      { text: "Îl alege publicul.", options: { color: C.accent1 } },
-    ], { x: M, y: 1.6, w: 11.5, h: 2.3, fontFace: HEAD, fontSize: 48, lineSpacingMultiple: 1.1, valign: "top", objectName: "Mesaj final" });
+      { text: "Oamenii apar în reclamă.", options: { color: C.background1, breakLine: true } },
+      { text: "Festivalul are reels testate.", options: { color: C.accent1 } },
+    ], { x: M, y: 1.6, w: 11.9, h: 2.3, fontFace: HEAD, fontSize: 38, lineSpacingMultiple: 1.15, valign: "top", objectName: "Mesaj final" });
     const team = [
       ["Alex", "Aplicația: feed, /urca, clasament, Ads Maker, pitch"],
       ["David", "Motorul de montaj, sincronul audio, /studio"],
@@ -420,7 +415,7 @@ async function icon(name, color, px = 256) {
       tb(s, r, { x, y: y + 0.8, w: cw - 0.2, h: 0.6, fontSize: 13, color: C.background2, valign: "top", objectName: "Rol " + (i + 1) });
     });
     tb(s, "PULSE  ·  Live & Festivals  ·  HACKSTAGE.AI", { x: M, y: 6.85, w: 7, h: 0.3, fontSize: 11, color: C.accent6, objectName: "Subsol final" });
-    s.addNotes("TIMP: 2:55–3:00\n„Nu noi alegem hook-ul. Îl alege publicul. Mulțumim, așteptăm întrebările!”\nLasă slide-ul pe ecran în timpul celor 2 minute de Q&A. Răspunsurile pregătite sunt în pitch/SCRIPT_PREJURIZARE_20.md.");
+    s.addNotes("TIMP: 2:55–3:00\n„Oamenii apar în reclama festivalului. Festivalul primește reels testate de public, în aceeași seară. Mulțumim, așteptăm întrebările!”\nLasă slide-ul pe ecran în timpul celor 2 minute de Q&A. Răspunsurile pregătite sunt în pitch/SCRIPT_PREJURIZARE_20.md.");
   }
 
   await pres.writeFile({ fileName: OUT });
