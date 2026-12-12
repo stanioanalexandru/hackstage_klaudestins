@@ -32,6 +32,7 @@ import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
 
 BUCKET = "media"
+BUCKET_PIESE = "piese"          # privat: melodiile nu au link public
 CACHE = MEDIA / "cache"
 PREFIX_TEST = "test-montaj"
 
@@ -82,8 +83,15 @@ def fisier_piesa(sb, piesa: dict) -> Path:
     local = PIESE / piesa["file_name"]
     if local.exists():
         return local
-    url = sb.storage.from_(BUCKET).get_public_url(f"piese/{piesa['file_name']}")
-    return descarca(url, CACHE / "piese" / piesa["file_name"])
+    dest = CACHE / "piese" / piesa["file_name"]
+    if not dest.exists() or dest.stat().st_size == 0:
+        try:
+            date = sb.storage.from_(BUCKET_PIESE).download(piesa["file_name"])
+        except Exception:                            # piesele de test mai vechi sunt în bucket-ul public
+            return descarca(sb.storage.from_(BUCKET).get_public_url(f"piese/{piesa['file_name']}"), dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(date)
+    return dest
 
 
 def clipuri_aprobate(sb) -> list[dict]:
@@ -190,8 +198,8 @@ def ruleaza_o_data(sb) -> int:
 
 def sincronizeaza_piese(sb):
     for p in json.loads(PIESE_JSON.read_text()):
-        urca(sb, PIESE / p["file_name"], f"piese/{p['file_name']}",
-             "audio/wav" if p["file_name"].endswith(".wav") else "audio/mpeg")
+        date, tip = (PIESE / p["file_name"]).read_bytes(), "audio/wav" if p["file_name"].endswith(".wav") else "audio/mpeg"
+        reincearca(lambda: sb.storage.from_(BUCKET_PIESE).upload(p["file_name"], date, {"content-type": tip, "upsert": "true"}))
         rand = {k: p[k] for k in ("title", "artist", "file_name", "chorus_s", "bpm")}
         exista = sb.table("songs").select("id").eq("file_name", p["file_name"]).execute().data
         if exista:

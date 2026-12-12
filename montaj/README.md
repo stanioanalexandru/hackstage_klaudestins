@@ -66,3 +66,7 @@ Fiecare moment primește un tip: `artist`, `multime`, `distractie`, `peisaj` sau
 - Un om poate corecta: câmpul `scena` pe clip sau pe moment are prioritate (încă nu există în bază sau în admin).
 - Merge doar pe macOS cu `swiftc`; în rest montajul rulează ca înainte, fără regulă.
 - Pragurile sunt reglate pe 17 clipuri, fără verificare pe altele. Muzica pusă peste clip (TikTok) poate păcăli partea de sunet.
+
+## Piesele în Supabase
+
+`worker.py --piese` urcă piesele din `media-local/piese/piese.json` în bucket-ul privat `piese` și scrie rândul în `songs`. Nu au link public; le descarcă doar worker-ul, cu cheia secretă.
