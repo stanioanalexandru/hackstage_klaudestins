@@ -16,9 +16,9 @@
 .ps-field select { width: 100%; max-width: 100%; }
 
 /* Track cards */
-.ps-tracks { display: flex; flex-direction: column; gap: 8px; max-height: 16rem; overflow-y: auto; }
+.ps-tracks { display: flex; flex-direction: column; gap: 8px; max-height: 19rem; overflow-y: auto; }
 .ps-track {
-  display: flex; flex-direction: column; gap: 2px; text-align: left; min-height: 44px;
+  display: flex; flex-direction: column; gap: 2px; text-align: left; min-height: 44px; flex: none;
   padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: transparent;
   color: var(--paper); font: inherit; cursor: pointer; transition: border-color 0.15s, background 0.15s;
 }
@@ -38,7 +38,7 @@
 
 /* Recent runs */
 .ps-recent { gap: 10px; }
-.ps-recent ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ps-recent ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .ps-recent button {
   width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left;
   padding: 8px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--surface);

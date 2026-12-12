@@ -17,7 +17,7 @@ import scena
 import selectie
 import sunet
 import tranzitii
-from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL, SUNET,
+from config import (CLIPURI, DURATA, DURATA_FINAL, HANDLE_IN_RECLAMA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL, SUNET,
                     TEXT_VARIANTE, VARIANTE)
 from media import la_cadre, probe, randeaza, thumbnail, verifica
 
@@ -159,10 +159,10 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             t += d
             segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"] and not x, "m": m,
                              "nivel": niveluri[i] if niveluri else None})
-        handles = [s["m"]["clip"].get("handle") for s in segmente]
+        handles = [s["m"]["clip"].get("handle") for s in segmente] if HANDLE_IN_RECLAMA else []
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor,
-                                **({"eticheta": eticheta} if eticheta else {}))
+                                **({"eticheta": eticheta} if eticheta else {})) if handles or sponsor or eticheta else None
         txt = endcard.text_ecran(texte[varianta], out / f"_text_{varianta}.png") if texte and texte.get(varianta) else None
         coloana, de_la = cale_piesa, start_piesa
         if potrivire:

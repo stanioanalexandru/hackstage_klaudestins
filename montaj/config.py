@@ -14,7 +14,8 @@ W, H, FPS = 720, 1280, 30
 DURATA = 15.0                         # secunde
 VOLUM_PIESA = 1.0
 VOLUM_PUBLIC = 0.2
-DURATA_FINAL = 2.0                    # cât stă „filmat de @handle” pe ecran
+DURATA_FINAL = 2.0                    # cât stă cadrul de final pe ecran (logo, mențiune AI, handle-uri)
+HANDLE_IN_RECLAMA = False             # „filmat de @handle” la final; False = reclama rămâne curată
 
 # Valori fixe din contract (PLAN.md)
 ZONE = ["main_stage", "cafenea", "distractie", "plaja", "camping"]

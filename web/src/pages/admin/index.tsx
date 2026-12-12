@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Icon, Toast } from '../feed/ui'
+import { getClipRanking, type ScoreRow } from '../clasament/api'
 import { reasonText, type Quality } from './quality'
 import './admin.css'
 
@@ -18,10 +19,12 @@ type Flag = 'approved' | 'hidden' | 'pinned'
 const TABS = {
   pending: { label: 'To review', f: (c: Clip) => c.status === 'ready' && !c.approved && !c.hidden },
   approved: { label: 'Approved', f: (c: Clip) => c.approved && !c.hidden },
+  ranking: { label: 'Ranking', f: (c: Clip) => c.status === 'ready' && c.approved && !c.hidden },
   hidden: { label: 'Hidden', f: (c: Clip) => c.hidden },
   all: { label: 'All', f: () => true },
 } as const
 type Tab = keyof typeof TABS
+type Ranked = ScoreRow & { place: number }
 
 // Display labels only. DB values stay as in PLAN.md.
 const ZONES: Record<string, string> = {
@@ -35,6 +38,7 @@ const KEYS: Record<string, Flag> = { a: 'approved', h: 'hidden', p: 'pinned' }
 const zoneLabel = (z: string | null) => (z ? ZONES[z] ?? z : null)
 const emoLabel = (e: string) => EMOTIONS[e] ?? e
 const score = (c: Clip) => (c.e_score == null ? '–' : String(Math.round(c.e_score * 100)))
+const pct = (x: number) => Math.round(x * 100)
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 function ago(iso: string) {
@@ -51,8 +55,26 @@ function toastText(k: Flag, v: boolean) {
   return v ? 'Pinned' : 'Unpinned'
 }
 
+// The team also sees hidden and waiting clips, so for the team clip_scores measures votes against those too.
+// Measure them against the ranked clips only, so place and score match what the public sees.
+function asPublic(rows: ScoreRow[]) {
+  const mf = Math.max(1, ...rows.map((r) => r.votes_festival))
+  const mh = Math.max(1, ...rows.map((r) => r.votes_home))
+  return rows
+    .map((r) => {
+      const v = (0.6 * r.votes_festival) / mf + (0.4 * r.votes_home) / mh
+      return { ...r, v, scor: 0.4 * v + 0.3 * (r.e ?? 0) + 0.3 * r.r }
+    })
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.scor - a.scor)
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+const votesText = (r: ScoreRow) => `${plural(r.votes_festival + r.votes_home, 'vote')} · ${plural(r.views, 'view')}`
+
 export default function Admin() {
   const [clips, setClips] = useState<Clip[]>([])
+  const [ranks, setRanks] = useState<Map<string, Ranked>>(new Map())
+  const [rankErr, setRankErr] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [tab, setTab] = useState<Tab>('pending')
   const [err, setErr] = useState('')
@@ -67,6 +89,12 @@ export default function Admin() {
     if (error) setErr('Could not load the clips: ' + error.message)
     else { setClips(data as Clip[]); setErr('') }
     setLoaded(true)
+    // Same order as the public ranking. If it fails, moderation keeps working.
+    try {
+      const rows = asPublic(await getClipRanking())
+      setRanks(new Map(rows.map((x, i) => [x.id, { ...x, place: i + 1 }])))
+      setRankErr(false)
+    } catch { setRankErr(true) }
   }, [])
 
   useEffect(() => {
@@ -85,6 +113,9 @@ export default function Admin() {
   }
 
   const list = clips.filter(TABS[tab].f)
+  const ranking = tab === 'ranking'
+  const place = (c: Clip) => ranks.get(c.id)?.place ?? Infinity // just approved: last, until the next refresh
+  if (ranking) list.sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)))
   const sel = list.find((c) => c.id === selId) ?? list[0] ?? null
 
   // Act on a clip: if it leaves the current tab, select its neighbour so the next one is ready.
@@ -138,16 +169,19 @@ export default function Admin() {
         </div>
 
         {err && <p className="err adm-err" role="alert">{err}</p>}
+        {ranking && rankErr && <p className="err adm-err" role="alert">Could not refresh the ranking. Trying again in 5 s.</p>}
 
         {list.length > 0 ? (
           <ul className="adm-rows">
             {list.map((c) => {
               const m = c.moments?.[0]
               const on = sel?.id === c.id
-              const sub = [zoneLabel(c.zone) ?? SOURCES[c.source] ?? c.source, m && emoLabel(m.emotion)].filter(Boolean).join(' · ')
+              const rk = ranks.get(c.id)
+              const sub = ranking ? (rk ? votesText(rk) : 'Waiting for a score') : [zoneLabel(c.zone) ?? SOURCES[c.source] ?? c.source, m && emoLabel(m.emotion)].filter(Boolean).join(' · ')
               return (
                 <li key={c.id}>
-                  <button type="button" className={'adm-row' + (on ? ' is-on' : '')} aria-current={on ? 'true' : undefined} onClick={() => pick(c)}>
+                  <button type="button" className={'adm-row' + (ranking ? ' adm-row-ranked' : '') + (on ? ' is-on' : '')} aria-current={on ? 'true' : undefined} onClick={() => pick(c)}>
+                    {ranking && <b className="adm-place" aria-label={rk ? 'Place ' + rk.place : 'No place yet'}>{rk?.place ?? '–'}</b>}
                     <span className="adm-thumb">
                       {c.thumb_url && <img src={c.thumb_url} alt="" loading="lazy" />}
                       {m && <i className={'adm-dot adm-dot-' + m.emotion} />}
@@ -163,7 +197,9 @@ export default function Admin() {
                         </span>
                       )}
                     </span>
-                    <b className="adm-row-score" aria-label={'Energy ' + score(c)}>{score(c)}</b>
+                    {ranking
+                      ? <b className="adm-row-score" aria-label={'Score ' + (rk ? pct(rk.scor) : 'not ready')}>{rk ? pct(rk.scor) : '–'}</b>
+                      : <b className="adm-row-score" aria-label={'Energy ' + score(c)}>{score(c)}</b>}
                   </button>
                 </li>
               )
@@ -173,20 +209,20 @@ export default function Admin() {
           <p className="adm-empty">{loaded ? 'Nothing here. New clips show up within 5 s.' : 'Loading clips…'}</p>
         )}
 
-        <small className="adm-foot">Newest first · refreshes every 5 s</small>
+        <small className="adm-foot">{ranking ? 'Pinned, then best score · refreshes every 5 s' : 'Newest first · refreshes every 5 s'}</small>
       </div>
 
       <section ref={detailRef} className="adm-detail pl-glass" aria-label="Selected clip">
-        {sel ? <Detail key={sel.id} c={sel} playing={playing === sel.id} muted={muted}
-          onPlay={() => setPlaying(sel.id)} onMute={() => setMuted(!muted)} onAct={(k) => act(sel, k)} />
+        {sel ? <Detail key={sel.id} c={sel} rank={TABS.ranking.f(sel) ? ranks.get(sel.id) : undefined} total={ranks.size} playing={playing === sel.id} muted={muted}
+          onPlay={() => setPlaying(sel.id)} onMute={setMuted} onAct={(k) => act(sel, k)} />
           : <p className="adm-empty">Select a clip from the list.</p>}
       </section>
     </main>
   )
 }
 
-function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
-  c: Clip; playing: boolean; muted: boolean; onPlay: () => void; onMute: () => void; onAct: (k: Flag) => void
+function Detail({ c, rank, total, playing, muted, onPlay, onMute, onAct }: {
+  c: Clip; rank?: Ranked; total: number; playing: boolean; muted: boolean; onPlay: () => void; onMute: (m: boolean) => void; onAct: (k: Flag) => void
 }) {
   const m = c.moments?.[0]
   const done = c.status === 'ready'
@@ -204,8 +240,10 @@ function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
         <div className="adm-media">
           {playing && c.proxy_url ? (
             <>
-              <video src={c.proxy_url} controls autoPlay playsInline muted={muted} />
-              <button type="button" className="pl-iconbtn adm-mute" onClick={onMute} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+              {/* the native mute in controls changes the video directly; keep our button in step */}
+              <video src={c.proxy_url} controls autoPlay playsInline muted={muted}
+                onVolumeChange={(e) => onMute(e.currentTarget.muted)} />
+              <button type="button" className="pl-iconbtn adm-mute" onClick={() => onMute(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
                 <Icon name={muted ? 'sound-off' : 'sound-on'} size={18} />
               </button>
             </>
@@ -249,6 +287,8 @@ function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
           <b>{score(c)}</b>
           <span>energy{m && <> · {emoLabel(m.emotion)} at {mmss(m.start_s)}–{mmss(m.end_s)}</>}</span>
         </div>
+
+        {rank && <RankBox r={rank} total={total} />}
 
         <ul className="adm-check">
           {c.source === 'telefon' && (
@@ -295,6 +335,33 @@ function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+// Where the clip stands and why: score = 40% votes + 30% energy + 30% attention (PLAN.md).
+function RankBox({ r, total }: { r: Ranked; total: number }) {
+  const parts = [
+    { label: 'Votes', weight: 40, x: r.v, note: `${r.votes_festival} festival · ${r.votes_home} home` },
+    { label: 'Energy', weight: 30, x: r.e ?? 0, note: 'from the analysis' },
+    { label: 'Attention', weight: 30, x: r.r, note: `watched 3 s or more · ${plural(r.views, 'view')}` },
+  ]
+  return (
+    <div className="adm-rank">
+      <div className="adm-rank-head">
+        <b>#{r.place}</b>
+        <span>of {total} in the ranking{r.pinned && ' · pinned to the top'}</span>
+        <strong>{pct(r.scor)}<small> score</small></strong>
+      </div>
+      <ul>
+        {parts.map((p) => (
+          <li key={p.label}>
+            <span>{p.label} <small>{p.note}</small></span>
+            <b>{Math.round(p.x * p.weight)}<small>/{p.weight}</small></b>
+            <i aria-hidden><i style={{ width: Math.min(100, pct(p.x)) + '%' }} /></i>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

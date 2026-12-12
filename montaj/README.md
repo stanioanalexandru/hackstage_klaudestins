@@ -95,3 +95,17 @@ Rulează după regulile din `scena.py`: un clip cu alt artist care cântă sau c
 
 Verificat local pe 17 TikTok-uri Nibiru (nu urcate nicăieri): 3 reclame QA PASS, aproximativ 8–9 din 14 tăieturi continuă același cadru.
 Piesele de festival se generează cu `muzica.py` (ElevenLabs music_v1, instrumentale, generate cu AI: se declară).
+
+## Piesa aleasă automat (`piesa_auto.py`)
+
+În Studio, „Automatic” e implicit: job-ul pleacă fără `song_id`, iar worker-ul alege piesa și o scrie înapoi în job.
+
+1. Ascultă clipurile aprobate și le compară cu piesele din `songs`.
+2. Dacă se aude un artist, reclama e pe piesa lui și începe cu clipul lui. Cu mai mulți artiști, fiecare Generate o ia pe cea cu cele mai puține reclame până atunci.
+3. Dacă nu se aude niciunul, ia o piesă generată (ElevenLabs). Nu pune piesa unui artist peste clipuri în care nu cântă.
+
+Un clip de început ales de om hotărăște și piesa. Toți workerii de montaj trebuie să ruleze codul nou: cei vechi pică la job-urile fără `song_id`.
+
+Finalul reclamei e curat: fără „filmat de @handle” (se reactivează cu `HANDLE_IN_RECLAMA` în `config.py`). Pe ultimele 2 secunde apare text doar dacă muzica e generată cu AI, dacă montajul e un lot ales de AI sau dacă e reclamă cu sponsor.
+
+Reclamele nu intră singure în feed (`ads.approved = false`): le vede doar echipa. Publicul vede una doar după „Approve” în `/admin/ads`.

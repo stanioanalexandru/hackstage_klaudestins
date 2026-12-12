@@ -81,6 +81,23 @@
 .adm-energy b { font-family: var(--display); font-size: 60px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .adm-energy span { font-size: 15px; color: var(--muted); }
 
+/* Ranking: place in the list + why the clip stands there */
+.adm-row-ranked { grid-template-columns: 26px 40px minmax(0, 1fr) auto; }
+.adm-place { font-family: var(--display); font-size: 18px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adm-row.is-on .adm-place { color: var(--paper); }
+.adm-rank { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+.adm-rank-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.adm-rank-head > b { font-family: var(--display); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.adm-rank-head > span { font-size: 14px; color: var(--muted); }
+.adm-rank-head > strong { margin-left: auto; font-family: var(--display); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.adm-rank-head small { font: 600 13px var(--body); color: var(--muted); }
+.adm-rank ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.adm-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; align-items: baseline; font-size: 14px; }
+.adm-rank li small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.adm-rank li > b { font-variant-numeric: tabular-nums; }
+.adm-rank li > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line-top); overflow: hidden; }
+.adm-rank li > i > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
 .adm-check { margin: 0; padding: 14px 16px; list-style: none; border-radius: 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.4; }
 .adm-check li { display: flex; gap: 8px; align-items: flex-start; }
 .adm-check .pl-icon { margin-top: 1px; color: var(--muted); }

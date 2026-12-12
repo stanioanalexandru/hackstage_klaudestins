@@ -8,6 +8,7 @@ import soundfile as sf
 
 import beat
 import miscare
+import piesa_auto
 import scena
 import selectie
 import sunet
@@ -74,6 +75,17 @@ def main():
         chei = lambda l: [m["cheie"][0] for m in l]
         assert chei(scena.potrivite(m6, "te")) == ["ozuna", "m1", "m2", "m3"]
         assert chei(scena.potrivite(m6[:5], "te")) == ["ozuna", "gratar", "m1"]
+
+        # piesa automată: cea din clipuri; mai mulți artiști se rotesc; niciun artist → piesă generată
+        fan = lambda i, s, off=20.0: {"id": i, "handle": f"@{i}", "song_id": s, "song_offset_s": off if s else None, "durata": 30.0,
+                                      "moments": [{"start_s": 5, "end_s": 8, "score": 0.5, "emotion": "energie"}]}
+        bib = [{"id": "te", "title": "Te", "artist": "Ozuna", "chorus_s": 33.0}, {"id": "hot", "title": "Hot", "artist": "Inna", "chorus_s": 33.0},
+               {"id": "el", "title": "Drop", "artist": "PULSE (generată cu AI, ElevenLabs)", "chorus_s": 8.0}]
+        care = lambda cl, uz={}, hook=None: piesa_auto.alege(bib, cl, uz, lambda p: 200.0, hook)[0]["id"]
+        doi = [fan("a", "te"), fan("b", "hot"), fan("c", None)]
+        assert care([fan("a", "te"), fan("c", None)]) == "te"
+        assert care(doi, {"hot": 1}) == "te" and care(doi, {"te": 2, "hot": 1}) == "hot"
+        assert care(doi, {"te": 5}, "a") == "te" and care([fan("c", None)]) == "el"
 
         clip(d / "salt.mp4", 3.0)
         start = miscare.pe_beat(d / "salt.mp4", 1.0, 1.0, [0.5], 1.0, 4.0)

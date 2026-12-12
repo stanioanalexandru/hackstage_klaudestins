@@ -24,6 +24,7 @@ import shutil
 import sys
 import time
 import traceback
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
@@ -32,9 +33,11 @@ from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
 import judecator
+import piesa_auto
 import povesti
 import qa
 import reclame
+from media import probe
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
 
 BUCKET = "media"
@@ -124,17 +127,18 @@ def clipuri_aprobate(sb, batch_id: str | None = None) -> list[dict]:
     return reale if len(reale) >= 5 else rows        # destule clipuri reale: cele sintetice de test nu se amestecă
 
 
-_fara_piesa: set = set()       # clipuri ascultate deja, în care nu se aude nicio piesă din bibliotecă
+_fara_piesa: dict = {}         # clip ascultat fără rezultat → piesele cu care a fost comparat
 
 
 def recunoaste_piese(sb, clipuri: list[dict]):
     """Scrie song_id + song_offset_s la clipurile neascultate încă (vezi sincron.py). O eroare nu oprește reclama."""
-    noi = [c for c in clipuri if c.get("song_offset_s") is None and c["id"] not in _fara_piesa]
+    piese = sb.table("songs").select("*").execute().data
+    ids = {p["id"] for p in piese}                   # piesă nouă în bază: clipurile nerecunoscute se ascultă din nou
+    noi = [c for c in clipuri if c.get("song_offset_s") is None and not ids <= _fara_piesa.get(c["id"], set())]
     if not noi:
         return
     try:
         import sincron
-        piese = sb.table("songs").select("*").execute().data
         for p in piese:
             p["path"] = fisier_piesa(sb, p)
             sincron.chroma_piesa(p["path"])
@@ -142,7 +146,7 @@ def recunoaste_piese(sb, clipuri: list[dict]):
             gasite = list(ex.map(lambda c: sincron.recunoaste(CACHE / "clipuri" / c["file"], piese), noi))
         for c, r in zip(noi, gasite):
             if not r:
-                _fara_piesa.add(c["id"])
+                _fara_piesa[c["id"]] = ids
                 continue
             c["song_id"], c["song_offset_s"] = r[0]["id"], r[1]
             sb.table("clips").update({"song_id": r[0]["id"], "song_offset_s": round(r[1], 2)}).eq("id", c["id"]).execute()
@@ -153,11 +157,10 @@ def recunoaste_piese(sb, clipuri: list[dict]):
 
 def proceseaza(sb, job: dict):
     t0 = time.time()
-    piese = sb.table("songs").select("*").eq("id", job["song_id"]).execute().data
-    if not piese:
+    piese = sb.table("songs").select("*").execute().data
+    piesa = next((p for p in piese if p["id"] == job["song_id"]), None)
+    if job["song_id"] and not piesa:
         raise RuntimeError(f"piesa {job['song_id']} nu există în songs")
-    piesa = piese[0]
-    cale_piesa = fisier_piesa(sb, piesa)
 
     clipuri = clipuri_aprobate(sb, job.get("batch_id"))
     if not clipuri:
@@ -168,6 +171,14 @@ def proceseaza(sb, job: dict):
         descarca(c["proxy_url"], CACHE / "clipuri" / c["file"])
 
     recunoaste_piese(sb, clipuri)
+    if not piesa:                                    # Studio pe „Automatic”: piesa vine din clipuri (piesa_auto.py)
+        for c in clipuri:
+            c["durata"] = probe(CACHE / "clipuri" / c["file"])["durata"]
+        folosiri = Counter(j["song_id"] for j in sb.table("jobs").select("song_id").eq("status", "done").execute().data)
+        piesa, motiv = piesa_auto.alege(piese, clipuri, folosiri, lambda p: probe(fisier_piesa(sb, p))["durata"], job.get("hook_clip_id"))
+        sb.table("jobs").update({"song_id": piesa["id"]}).eq("id", job["id"]).execute()
+        print(f"  piesa aleasă automat: {piesa['title']} ({motiv})", flush=True)
+    cale_piesa = fisier_piesa(sb, piesa)
 
     out = RECLAME / job["id"]
     # lot din /admin/ads: judecătorul AI notează momentele (doar cifre, fără imagini) și alege începuturile
@@ -183,7 +194,9 @@ def proceseaza(sb, job: dict):
                             cale_clip=lambda c: CACHE / "clipuri" / c["file"],
                             hook_clip=job.get("hook_clip_id"),
                             hooks=ai and ai["hooks"],
-                            eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste else None)
+                            # muzica generată cu AI se declară în reclamă (Art. 9.2); altfel finalul rămâne curat
+                            eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste
+                            else "muzică generată cu AI · PULSE" if "elevenlabs" in (piesa.get("artist") or "").lower() else None)
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
     # poarta de la final: ce pică nu se urcă și nu apare în feed
@@ -211,16 +224,11 @@ def proceseaza(sb, job: dict):
         "file_url": urls[(r["variant"], "file")],
         "thumb_url": urls[(r["variant"], "thumb")],
         "is_test": test,
-        # lot din /admin/ads: filmări de cameră cu oameni care n-au dat acordul -> în feed doar după „Approve”;
-        # job din /studio: clipurile au fost deja aprobate unul câte unul în /admin
-        "approved": not job.get("batch_id"),
+        # nicio reclamă nu intră singură în feed, acolo sunt clipurile oamenilor; echipa o vede în /studio și /admin/ads,
+        # iar publicul doar dacă cineva apasă „Approve”
+        "approved": False,
     } for r in rez]
-    try:
-        sb.table("ads").insert(randuri).execute()
-    except Exception as e:
-        if "approved" not in str(e) or job.get("batch_id"):
-            raise   # fără coloana `approved`, reclamele unui lot nu se publică (migrarea 20261212_1735)
-        sb.table("ads").insert([{k: v for k, v in r.items() if k != "approved"} for r in randuri]).execute()
+    sb.table("ads").insert(randuri).execute()
     print(f"job {job['id'][:8]}: {len(rez)} reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
     if job.get("batch_id"):
