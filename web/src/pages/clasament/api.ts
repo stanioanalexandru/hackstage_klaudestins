@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase'
+import { probBest, rataEstimata } from '../feed/bandit'
 import type { Emotion, Variant, Zone } from '../feed/types'
 
 // Citește view-urile clip_scores și ad_scores (supabase/migrations/20261212_1300_alex_scores_views.sql).
@@ -50,6 +51,7 @@ interface ClipScore {
 
 interface AdScore {
   id: string
+  job_id: string | null
   variant: Variant | null
   hook_emotion: Emotion | null
   file_url: string | null
@@ -58,6 +60,7 @@ interface AdScore {
   votes_festival: number
   votes_home: number
   views: number
+  hooked_views: number
   v: number
   r: number
   scor: number
@@ -114,4 +117,67 @@ export async function getAdRanking(): Promise<ScoreRow[]> {
       scor: Number(a.scor),
     }))
     .sort((a, b) => b.scor - a.scor)
+}
+
+// A8: testul A/B/C. Un job = o campanie cu 3 variante; pentru fiecare, P(e cea mai bună) din Thompson sampling.
+
+export interface Arm {
+  id: string
+  variant: Variant | null
+  label: string
+  thumb_url: string | null
+  video_url: string | null
+  views: number
+  hooked_views: number
+  votes_festival: number
+  votes_home: number
+  rata: number // cât de des ține omul, estimat (media Beta)
+  p_best: number // 0..1
+}
+
+export interface Campaign {
+  job_id: string
+  created_at: string
+  is_test: boolean
+  arms: Arm[] // în ordinea A, B, C
+  leader: Arm
+}
+
+export async function getCampaigns(): Promise<Campaign[]> {
+  const [scores, ads] = await Promise.all([
+    supabase.from('ad_scores').select('*'),
+    supabase.from('ads').select('id, job_id, created_at'),
+  ])
+  if (scores.error) throw scores.error
+  const createdOf = new Map(((ads.data ?? []) as { id: string; created_at: string }[]).map((a) => [a.id, a.created_at]))
+  const jobs = new Map<string, AdScore[]>()
+  for (const a of (scores.data ?? []) as AdScore[]) {
+    const j = a.job_id ?? a.id
+    jobs.set(j, [...(jobs.get(j) ?? []), a])
+  }
+  const out: Campaign[] = []
+  for (const [job_id, group] of jobs) {
+    group.sort((x, y) => (x.variant ?? 'Z').localeCompare(y.variant ?? 'Z'))
+    const stats = group.map((a) => ({
+      views: Number(a.views),
+      hooked_views: Number(a.hooked_views),
+      votes_festival: Number(a.votes_festival),
+      votes_home: Number(a.votes_home),
+    }))
+    const p = probBest(stats)
+    const arms: Arm[] = group.map((a, i) => ({
+      id: a.id,
+      variant: a.variant,
+      label: a.hook_emotion ? EMOTION_LABEL[a.hook_emotion] : '',
+      thumb_url: a.thumb_url,
+      video_url: a.file_url,
+      ...stats[i],
+      rata: rataEstimata(stats[i]),
+      p_best: p[i],
+    }))
+    const leader = arms.reduce((b, a) => (a.p_best > b.p_best ? a : b), arms[0])
+    const created = group.map((a) => createdOf.get(a.id) ?? '').sort().at(-1) ?? ''
+    out.push({ job_id, created_at: created, is_test: group.some((a) => a.is_test), arms, leader })
+  }
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at))
 }

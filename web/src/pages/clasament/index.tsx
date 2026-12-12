@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Backdrop, Icon, Logo, TabBar } from '../feed/ui'
+import AbTest, { CampaignPicker, useCampaigns } from './AbTest'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 import './clasament.css'
@@ -66,6 +67,11 @@ function Lista() {
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [error, setError] = useState(false)
   const [updated, setUpdated] = useState<Date | null>(null)
+  const campaigns = useCampaigns(REFRESH_MS)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const campaign = campaigns.data?.find((c) => c.job_id === jobId) ?? campaigns.data?.[0] ?? null
+  // În tab-ul Reclame, lista arată doar variantele setului ales, ca A, B, C să nu se amestece între seturi.
+  const shown = tab === 'ad' && campaign && rows ? rows.filter((r) => campaign.arms.some((a) => a.id === r.id)) : rows
 
   const load = useCallback(async (which: Tab) => {
     try {
@@ -110,6 +116,13 @@ function Lista() {
         </button>
       </div>
 
+      {tab === 'ad' && campaign && (
+        <>
+          <CampaignPicker campaigns={campaigns.data ?? []} value={campaign.job_id} onChange={setJobId} />
+          <AbTest campaign={campaign} />
+        </>
+      )}
+
       {error && <p className="err">Nu am putut încărca clasamentul. Reîncerc automat.</p>}
       {!error && rows === null && <p className="pc-empty">Se încarcă…</p>}
       {rows?.length === 0 && (
@@ -117,7 +130,7 @@ function Lista() {
       )}
 
       <ol className="pc-list">
-        {rows?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
+        {shown?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
       </ol>
 
       {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
