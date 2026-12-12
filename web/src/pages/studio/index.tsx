@@ -29,10 +29,12 @@ const DESCRIERE: Record<string, string> = {
   'piesa_test_120.wav': 'Synthetic beat used to test the editor.',
   'piesa_test_128.wav': 'Synthetic beat used to test the editor.',
 }
-// Free to publish = made for PULSE with AI (no artist rights involved). Anything marked test is not for the feed.
-const liberaDePublicat = (s: Song) => /elevenlabs|generată cu ai|generata cu ai/i.test(s.artist ?? '') && !/test/i.test(s.artist ?? '')
+// Free to publish = made for PULSE with AI (no artist rights involved), or from the official channels of
+// Global Records artists, which the HackStage rules allow for the event (Regulament, Art. 9.1). Test is not for the feed.
+const globalRecords = (s: Song) => /global records/i.test(s.artist ?? '')
+const liberaDePublicat = (s: Song) => (/elevenlabs|generată cu ai|generata cu ai/i.test(s.artist ?? '') || globalRecords(s)) && !/test/i.test(s.artist ?? '')
 const doarTest = (s: Song) => /test/i.test(s.artist ?? '') || /test/i.test(s.title ?? '')
-const artistCurat = (s: Song) => (s.artist ?? '').replace(/\s*\((test intern|generată, test|generată cu AI, ElevenLabs)\)\s*/i, '').trim()
+const artistCurat = (s: Song) => (s.artist ?? '').replace(/\s*\((test intern|generată, test|generată cu AI, ElevenLabs|Global Records[^)]*)\)\s*/i, '').trim()
 
 export default function Studio() {
   const [songs, setSongs] = useState<Song[]>([])
@@ -155,7 +157,7 @@ export default function Studio() {
             <div className="ps-group" role="radiogroup" aria-labelledby="ps-track-label">
               <span id="ps-track-label" className="ps-step"><i>1</i> Music under the ad</span>
               {!songs.length && <p className="ps-muted">No music in the database yet.</p>}
-              {libere.length > 0 && <small className="ps-muted">Free to publish: made for PULSE with AI, no artist rights needed.</small>}
+              {libere.length > 0 && <small className="ps-muted">Free to publish: made for PULSE with AI, or by Global Records artists from their official channels (allowed for HackStage, Rules Art. 9.1).</small>}
               <div className="ps-tracks">
                 {libere.map((s) => (
                   <button key={s.id} type="button" role="radio" aria-checked={s.id === songId}
@@ -164,7 +166,7 @@ export default function Studio() {
                       <b>{s.title ?? 'Untitled'}</b>
                       <span className="ps-badge ps-badge-ok">Free to publish</span>
                     </span>
-                    <small>{DESCRIERE[s.file_name ?? ''] ?? (s.bpm ? `${Math.round(s.bpm)} BPM` : 'Festival track')}</small>
+                    <small>{DESCRIERE[s.file_name ?? ''] ?? (globalRecords(s) ? `${artistCurat(s)} · Global Records, official channel` : s.bpm ? `${Math.round(s.bpm)} BPM` : 'Festival track')}</small>
                   </button>
                 ))}
               </div>
