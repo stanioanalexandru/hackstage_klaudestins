@@ -167,16 +167,16 @@ export function StaffShell({ children, onSignOut }: { children: ReactNode; onSig
           </Link>
           <nav className="pl-staff-tabs" aria-label="Tools">
             <NavLink to="/studio" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
-              <Icon name="film" size={16} /> Ads
+              <Icon name="film" size={16} /> Make ads
             </NavLink>
             <NavLink to="/admin/ads" className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
-              <Icon name="upload" size={16} /> Ads maker
+              <Icon name="upload" size={16} /> Upload footage
             </NavLink>
             <NavLink to="/admin" end className={({ isActive }) => `pl-staff-tab${isActive ? ' is-on' : ''}`}>
               <Icon name="shield" size={16} /> Moderation
             </NavLink>
             <Link to="/clasament?crew=1" className="pl-staff-tab">
-              <Icon name="podium" size={16} /> Ad ranking
+              <Icon name="podium" size={16} /> Ad results
             </Link>
           </nav>
           <div className="pl-staff-actions">

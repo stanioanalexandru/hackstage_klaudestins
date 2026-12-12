@@ -190,3 +190,8 @@
   .pc-live::before, .pe-live::before, .pe-bump, .pe-first.pe-bump { animation: none; }
   .pe-row, .pc-bar-track span, .ab-track span, .pc-tabs button { transition: none; }
 }
+
+/* Echipa, fără reclame publicate: ce înseamnă rezultatele și unde se publică */
+.pc-howads { padding: 20px; border-radius: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pc-howads h2 { margin: 0; font-size: 18px; }
+.pc-howads p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 14px; }

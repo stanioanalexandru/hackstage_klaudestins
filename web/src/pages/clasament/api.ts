@@ -151,12 +151,18 @@ export interface Campaign {
 export async function getCampaigns(): Promise<Campaign[]> {
   const [scores, ads] = await Promise.all([
     supabase.from('ad_scores').select('*'),
-    supabase.from('ads').select('id, job_id, created_at'),
+    supabase.from('ads').select('id, job_id, created_at, approved'),
   ])
   if (scores.error) throw scores.error
-  const createdOf = new Map(((ads.data ?? []) as { id: string; created_at: string }[]).map((a) => [a.id, a.created_at]))
+  type AdRow = { id: string; created_at: string; approved?: boolean | null }
+  const rows = (ads.data ?? []) as AdRow[]
+  const createdOf = new Map(rows.map((a) => [a.id, a.created_at]))
+  // Doar reclamele din feed (ads.approved): pe celelalte nu le vede nimeni, deci nu au ce rezultate să arate.
+  // Fără coloana approved (baza veche), toate.
+  const inFeed = ads.error ? null : new Set(rows.filter((a) => a.approved).map((a) => a.id))
   const jobs = new Map<string, AdScore[]>()
   for (const a of (scores.data ?? []) as AdScore[]) {
+    if (inFeed && !inFeed.has(a.id)) continue
     const j = a.job_id ?? a.id
     jobs.set(j, [...(jobs.get(j) ?? []), a])
   }

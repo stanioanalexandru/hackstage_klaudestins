@@ -14,7 +14,7 @@ const pct = (x: number) => `${Math.round(x * 100)}`
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'clip', label: 'Clips' },
-  { id: 'ad', label: 'Ads' },
+  { id: 'ad', label: 'Ads in the feed' },
 ]
 
 function Bar({ label, value, hint }: { label: string; value: number; hint: string }) {
@@ -94,7 +94,8 @@ function Lista() {
   const [jobId, setJobId] = useState<string | null>(null)
   const campaign = campaigns.data?.find((c) => c.job_id === jobId) ?? campaigns.data?.[0] ?? null
   // În tab-ul Reclame, lista arată doar variantele setului ales, ca A, B, C să nu se amestece între seturi.
-  const shown = tab === 'ad' && campaign && rows ? rows.filter((r) => campaign.arms.some((a) => a.id === r.id)) : rows
+  // Fără nicio reclamă publicată, lista e goală: reclamele nepublicate nu le vede nimeni, deci nu au rezultate.
+  const shown = tab === 'ad' && rows ? (campaign ? rows.filter((r) => campaign.arms.some((a) => a.id === r.id)) : campaigns.data ? [] : null) : rows
 
   const load = useCallback(async (which: Tab) => {
     try {
@@ -173,8 +174,16 @@ function Lista() {
 
         {error && <p className="err">Could not load the ranking. Retrying automatically.</p>}
         {!error && rows === null && <p className="pc-empty">Loading…</p>}
-        {rows?.length === 0 && (
-          <p className="pc-empty">{tab === 'clip' ? 'No approved clips yet.' : 'No ads generated yet.'}</p>
+        {tab === 'clip' && rows?.length === 0 && <p className="pc-empty">No approved clips yet.</p>}
+        {tab === 'ad' && campaigns.data && !campaign && (
+          <section className="pl-glass pc-howads">
+            <h2>No ad is in the feed yet</h2>
+            <p>
+              Ads are not voted on. Once you publish an ad set, the feed shows A, B and C to the crowd and counts who keeps
+              watching for at least 3 seconds. The opening that holds people best wins, and it shows up here live.
+            </p>
+            <Link className="pl-btn" to="/studio">Make and publish ads <Icon name="arrow-up-right" size={14} /></Link>
+          </section>
         )}
 
         <ol className="pc-list">
