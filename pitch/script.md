@@ -18,7 +18,7 @@ Slide-urile: deschide `pitch/index.html` în browser, săgețile ← → schimb�
 **1:20–2:10 · Slide 4, reclama**
 - David apasă „Generează reclame” în `/studio`.
 > Din momentele cu cea mai multă energie, PULSE taie trei reclame de 15 secunde pe beat, cu piesa la calitate de studio. Fiecare începe altfel: A cu explozie, B cu energie, C cu atmosferă.
-- **Dacă generarea durează peste 20 de secunde:** David pornește reclamele pre-randate și spunem asta: „ca să nu vă ținem, iată varianta randată acum o oră”.
+- **Generarea durează 45–55 s** (măsurat azi): David apasă „Generează” încă de la primul slide, cu piesa de test aleasă manual. Dacă nu e gata la timp, pornește reclamele pre-randate și spunem asta: „ca să nu vă ținem, iată varianta randată acum o oră”.
 
 **2:10–2:40 · Clasamentul, live**
 - Deschide `/clasament` → Reclame.

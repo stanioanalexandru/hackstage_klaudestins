@@ -131,7 +131,7 @@ async function icon(name, color, px = 256) {
       { text: " înainte de primul euro dat pe ads.", options: { color: C.background1 } },
     ], { x: M, y: 3.15, w: 6.6, h: 1.3, fontSize: 22, lineSpacingMultiple: 1.15, valign: "top", objectName: "Promisiune" });
 
-    const stats = [["~10 s", "3 reclame 9:16, pe beat"], ["< $0,001", "costul AI pe lot"], ["0 fețe", "analizate sau trimise la AI"]];
+    const stats = [["< 1 min", "3 reclame 9:16, pe beat"], ["< $0,001", "costul AI pe lot"], ["0 fețe", "analizate sau trimise la AI"]];
     stats.forEach(([n, l], i) => {
       const x = M + i * 2.4;
       tb(s, n, { x, y: 4.85, w: 2.1, h: 0.55, fontFace: HEAD, fontSize: 24, color: C.background1, objectName: "Cifra " + (i + 1) });
@@ -194,7 +194,7 @@ async function icon(name, color, px = 256) {
       ["LuUpload", "Urcă", "Fanul din QR sau echipa, de pe camere"],
       ["LuActivity", "Analizează", "Energia mulțimii, local, pe fiecare secundă"],
       ["LuShieldCheck", "Aprobă", "Organizatorul decide, cu un click"],
-      ["LuScissors", "Montează", "3 variante 9:16 pe beat, în ~10 s"],
+      ["LuScissors", "Montează", "3 variante 9:16 pe beat, în sub un minut"],
       ["LuThumbsUp", "Testează", "Retenția din feed alege reclama câștigătoare"],
     ];
     const n = steps.length, colW = (W - 2 * M) / n, d = 1.0, cy = 2.75;
@@ -219,7 +219,7 @@ async function icon(name, color, px = 256) {
       tb(s, k, { x: x + 0.3, y: y + 0.15, w: 2, h: 0.3, fontFace: "Manrope ExtraBold", fontSize: 11, color: C.accent1, charSpacing: 2, objectName: "Mod eticheta " + (i + 1) });
       tb(s, t, { x: x + 0.3, y: y + 0.43, w: mw - 0.6, h: 0.4, fontSize: 13, color: C.background1, objectName: "Mod text " + (i + 1) });
     });
-    s.addNotes("TIMP: 0:35–0:55\n„Cu PULSE, telefonul din mâna fanului devine senzorul, zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în /admin/ads. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în 10 secunde. Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele le testăm după cât timp le privește lumea.”");
+    s.addNotes("TIMP: 0:35–0:55\n„Cu PULSE, telefonul din mâna fanului devine senzorul, zero hardware nou. Fanul scanează un QR cu codul de pe brățară și urcă un clip; sau echipa festivalului urcă direct un lot de pe camere în /admin/ads. Analiza scoate momentele de vârf, organizatorul aprobă cu un click, motorul taie 3 reclame pe beat în mai puțin de un minut. Publicul votează filmările în feed, iar clipurile din top intră mai des în reclame; reclamele le testăm după cât timp le privește lumea.”");
   }
 
   // =============== 4 · TEHNOLOGIE ===============
@@ -250,7 +250,7 @@ async function icon(name, color, px = 256) {
       tb(s, t, { x: rx + 1.0, y: ry, w: rw - 1.0, h: 0.38, fontSize: 16, bold: true, color: C.background1, objectName: "Garantie titlu " + (i + 1) });
       tb(s, d, { x: rx + 1.0, y: ry + 0.4, w: rw - 1.0, h: 0.75, fontSize: 14, color: C.background2, valign: "top", objectName: "Garantie text " + (i + 1) });
     }
-    s.addNotes("TIMP: 0:55–1:15\n„Important: nu analizăm fețe și nu trimitem clipuri în cloud (Art. 9.5). Măsurăm local energia mulțimii din mișcare, sunet, creștere bruscă și claritate. Avem poartă de calitate automată, filtru de brand-safety local și un judecător AI care vede doar cifre și costă sub 0,001 dolari pe lot.”");
+    s.addNotes("TIMP: 0:55–1:15\n„Important: nu analizăm fețe și nu trimitem nicio imagine la vreo unealtă AI (Art. 9.5). Măsurăm local energia mulțimii din mișcare, sunet, creștere bruscă și claritate. Avem poartă de calitate automată și un judecător AI care vede doar cifre și costă sub 0,001 dolari pe lot.”");
   }
 
   // =============== 5 · HOOK-URI ===============
@@ -306,7 +306,7 @@ async function icon(name, color, px = 256) {
 
     const st = [
       ["Marian", "/admin", "Clipul analizat: scorul de energie, momentul ales, eticheta. Îl aprobă.", "LuActivity"],
-      ["David", "/studio", "Apasă „Generează”: 3 reclame 9:16, tăiate pe beat, în ~10 secunde.", "LuScissors"],
+      ["David", "/studio", "Apasă „Generează” la început: 3 reclame 9:16, tăiate pe beat, în sub un minut.", "LuScissors"],
       ["Alex", "Feed + /clasament", "Feed-ul 9:16, voturile pe filmări și șansele Thompson pentru fiecare reclamă.", "LuTrophy"],
     ];
     const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.75, ch = 3.0;
@@ -320,7 +320,7 @@ async function icon(name, color, px = 256) {
       tb(s, who.toUpperCase(), { x: x + 0.35, y: y + ch - 0.48, w: cw - 0.7, h: 0.28, fontFace: "Manrope ExtraBold", fontSize: 10, color: C.accent6, charSpacing: 2, objectName: "Demo cine " + (i + 1) });
     }
     tb(s, "React + TypeScript + Supabase  ·  Python: OpenCV, librosa, ffmpeg  ·  rulează pe telefon", { x: M, y: 6.1, w: W - 2 * M, h: 0.35, fontSize: 13, color: C.background2, objectName: "Stack" });
-    s.addNotes("TIMP: 1:35–2:15 (DEMO LIVE)\n„Hai să vă arătăm că merge live acum, nu e mockup.”\n- Marian arată în /admin un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.\n- David apasă „Generează reclame” în /studio. Dacă trece de 15 secunde, pornește imediat varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”.\n- Alex arată feed-ul 9:16 și /clasament: voturile reale pe filmări și procentul Thompson Sampling pe reclame (din retenție).");
+    s.addNotes("TIMP: 1:35–2:15 (DEMO LIVE)\n„Hai să vă arătăm că merge live acum, nu e mockup.”\n- Marian arată în /admin un clip analizat (scor energie, moment ales, etichetă) și îl aprobă.\n- David apasă „Generează reclame” în /studio încă de la slide-ul 1 (un job durează 45–55 s), cu piesa de test aleasă manual. Dacă nu e gata la demo, pornește imediat varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”.\n- Alex arată feed-ul 9:16 și /clasament: voturile reale pe filmări și procentul Thompson Sampling pe reclame (din retenție).");
   }
 
   // =============== 7 · BUSINESS ===============
@@ -348,10 +348,10 @@ async function icon(name, color, px = 256) {
 
   // =============== 8 · UNIT ECONOMICS ===============
   {
-    const s = content("Business", "07 · UNIT ECONOMICS", "Din 3–7 zile de agenție, în 10 secunde");
+    const s = content("Business", "07 · UNIT ECONOMICS", "Din 3–7 zile de agenție, în sub un minut");
     const tw = 7.6, y = 2.65;
     const rows = [
-      ["Prima reclamă", "3–7 zile", "~10 s"],
+      ["Prima reclamă", "3–7 zile", "< 1 min"],
       ["Cost pe variantă", "500–2.000 €", "< 0,01 €"],
       ["Testul hook-ului", "buget de ads", "retenție 3 s"],
     ];
@@ -375,7 +375,7 @@ async function icon(name, color, px = 256) {
     s.addShape(pres.shapes.LINE, { x: rx + 0.35, y: y + 2.0, w: rw - 0.7, h: 0, line: { color: C.accent5, width: 1 }, objectName: "Marja separator" });
     await iconDot(s, rx + 0.35, y + 2.25, 0.55, "LuRepeat", HEX.magenta, "Flywheel");
     tb(s, "Fanul primește „Ești în reclama B” și o distribuie: reach organic, gratuit.", { x: rx + 1.1, y: y + 2.2, w: rw - 1.4, h: 1.05, fontSize: 13, color: C.background2, valign: "top", objectName: "Flywheel text" });
-    s.addNotes("TIMP: 2:30–2:45\n„Costul nostru de generare e sub 1 cent, marja brută trece de 90%, și înlocuim 3–7 zile de agenție cu 10 secunde. Plus efectul de flywheel: când fanul primește notificarea «Ești în reclama B», o distribuie organic.”");
+    s.addNotes("TIMP: 2:30–2:45\n„Costul nostru de generare e sub 1 cent, marja brută trece de 90%, și înlocuim 3–7 zile de agenție cu mai puțin de un minut. Plus efectul de flywheel: când fanul vede în aplicație «Ești în reclama B», o distribuie organic.”");
   }
 
   // =============== 9 · URMEAZĂ ===============
