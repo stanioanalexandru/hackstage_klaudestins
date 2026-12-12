@@ -1,6 +1,8 @@
-# Alex · 11:30
-- În lucru: A1, feed pe date inventate (web/src/pages/feed/)
-- Gata, pe main: nimic încă
+# Alex · 11:55
+- În lucru: A1, feed pe date inventate, gata pe branch (alex/feed), netestat încă pe telefon real
+- Gata, pe main: .gitignore din root
 - Blocat: nimic
-- Am nevoie de la: Marian, scheletul web/ (M1) ca să leg feed-ul la rută; spune ce folosești pentru stil (CSS simplu / Tailwind)
-- De știut: am hotărât web (PWA), nu iOS nativ; feed-ul folosește doar React + CSS din folderul meu, fără pachete noi
+- Am nevoie de la: Marian, scheletul web/ (M1) pe main ca să leg feed-ul la ruta `/` și să-l testez pe telefon
+- De știut: feed-ul e în web/src/pages/feed/ (export default, CSS simplu cu prefix `pf-`, fără pachete noi)
+- De știut: datele sunt în api.ts (getFeed, castVote, getDeviceId); în A2 doar acest fișier trece pe Supabase
+- De știut: am decis web (PWA), nu iOS nativ
