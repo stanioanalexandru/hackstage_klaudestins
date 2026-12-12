@@ -1,9 +1,9 @@
 import { supabase } from '../../lib/supabase'
 import type { Zone } from '../feed/types'
 
-// Pe date inventate până când schema M2 (register_clip, bucket `uploads`) e rulată în Supabase.
-// Când e gata: LIVE = true. Restul paginii nu se schimbă.
-const LIVE = false
+// Upload real: bucket `uploads` + register_clip (schema M2). Pune LIVE = false ca să testezi fără bază.
+
+const LIVE = true
 
 export const MAX_BYTES = 50 * 1024 * 1024
 export const MAX_SECONDS = 30
