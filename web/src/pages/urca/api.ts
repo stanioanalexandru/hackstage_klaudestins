@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase'
+import { getCampaigns, getClipRanking } from '../clasament/api'
 import type { Zone } from '../feed/types'
 
 // Upload real: bucket `uploads` + register_clip (schema M2). Pune LIVE = false ca să testezi fără bază.
@@ -116,4 +117,86 @@ export async function getProgress(clipId: string): Promise<ClipProgress | null> 
   const { data, error } = await supabase.rpc('clip_progress', { clip_id: clipId })
   if (error || !data || (data as ClipProgress[]).length === 0) return null
   return (data as ClipProgress[])[0]
+}
+
+// ---------- Clipurile tale: ce s-a întâmplat cu un clip după upload ----------
+
+const MY_CLIPS_KEY = 'pulse.my_clips'
+
+export interface MyClip {
+  id: string
+  handle: string
+  zone: Zone
+  at: string // ISO, când a fost urcat
+}
+
+/** Clipurile urcate de pe acest telefon, cele mai noi primele. Doar în browser, nu pleacă nicăieri. */
+export function myClips(): MyClip[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_CLIPS_KEY) ?? '[]')
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+export function rememberClip(c: MyClip): void {
+  try {
+    const list = [c, ...myClips().filter((x) => x.id !== c.id)].slice(0, 12)
+    localStorage.setItem(MY_CLIPS_KEY, JSON.stringify(list))
+  } catch {
+    // fără localStorage (navigare privată): ecranul de după upload merge oricum
+  }
+}
+
+export interface JourneyAd {
+  id: string
+  variant: 'A' | 'B' | 'C' | null
+  label: string
+  p_best: number | null // din testul A/B/C (A8)
+  leader: boolean
+  created_at: string
+}
+
+export interface Journey {
+  place: number | null // locul în clasamentul clipurilor
+  total: number
+  votes_festival: number
+  votes_home: number
+  views: number
+  video_url: string | null // clipul convertit, după aprobare
+  ads: JourneyAd[] // reclamele în care a intrat clipul, cele mai noi primele
+}
+
+/** Doar pentru clipuri aprobate: RLS ascunde restul, iar montajul folosește doar clipuri aprobate. */
+export async function getJourney(clipId: string): Promise<Journey | null> {
+  if (clipId.startsWith('test-')) return null
+  const [ranking, ads, campaigns] = await Promise.all([
+    getClipRanking().catch(() => []),
+    supabase.from('ads').select('id, created_at').contains('clip_ids', [clipId]).order('created_at', { ascending: false }),
+    getCampaigns().catch(() => []),
+  ])
+  const idx = ranking.findIndex((r) => r.id === clipId)
+  const me = idx >= 0 ? ranking[idx] : null
+  const arms = new Map(campaigns.flatMap((c) => c.arms.map((a) => [a.id, { arm: a, leader: c.leader.id === a.id }] as const)))
+  const myAds: JourneyAd[] = ((ads.data ?? []) as { id: string; created_at: string }[]).map((a) => {
+    const hit = arms.get(a.id)
+    return {
+      id: a.id,
+      variant: hit?.arm.variant ?? null,
+      label: hit?.arm.label ?? '',
+      p_best: hit ? hit.arm.p_best : null,
+      leader: Boolean(hit?.leader),
+      created_at: a.created_at,
+    }
+  })
+  return {
+    place: me ? idx + 1 : null,
+    total: ranking.length,
+    votes_festival: me?.votes_festival ?? 0,
+    votes_home: me?.votes_home ?? 0,
+    views: me?.views ?? 0,
+    video_url: me?.video_url ?? null,
+    ads: myAds,
+  }
 }
