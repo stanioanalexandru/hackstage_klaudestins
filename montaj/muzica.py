@@ -3,6 +3,9 @@
     .venv/bin/python muzica.py festival-126       # una dintre piesele de mai jos (PIESE)
     .venv/bin/python muzica.py --toate
 
+Piesele cu `sectiuni` se compun pe părți (composition_plan): intro, build cu o pauză scurtă, drop cu un motiv care se
+ține minte, apoi a doua parte a drop-ului cu variație. Așa piesa merge ca o melodie, nu ca o buclă.
+
 Fiecare piesă: 30 s, instrumentală, build-up și drop pe la secunda 8. Scriptul măsoară unde cade drop-ul (cel mai mare
 salt de volum) și pune `chorus_s` (de unde pornește reclama) cu o măsură (4 beat-uri) înainte: reclama începe pe
 finalul build-up-ului și drop-ul pică după ~2 s, ca în povești (povesti.py).
@@ -41,6 +44,47 @@ PIESE_NOI = {
                    "the drop at 8 seconds: deep groovy bassline, punchy kick, bright plucked melody. Keep the groove "
                    "to the end. Clean modern mix."),
     },
+    # piese compuse pe părți: drop la secunda 10, deci reclama (de la chorus_s, o măsură înainte) prinde finalul
+    # build-ului, drop-ul și schimbarea de la secunda 20, la jumătatea reclamei
+    "drop-124": {
+        "title": "Hands Up Tonight", "bpm": 124,
+        "stiluri": ["festival EDM", "big room house", "124 bpm", "euphoric", "catchy synth lead hook",
+                    "wordless chopped vocal hook", "loud modern mix", "instrumental"],
+        "fara": ["spoken words", "lyrics", "lo-fi", "ambient", "slow tempo"],
+        "sectiuni": [
+            ("Intro", 4000, ["filtered piano chords", "wordless vocal chop teaser", "soft claps"]),
+            ("Build", 6000, ["rising synth riser", "accelerating snare roll", "pitch rising", "filter opening",
+                             "one beat of silence right before the drop"]),
+            ("Drop", 10000, ["huge drop", "heavy four-on-the-floor kick", "catchy supersaw lead melody",
+                             "chopped vocal hook answering the lead", "pumping sidechain bass"]),
+            ("Drop variation", 10000, ["the same hook one octave higher", "extra percussion and claps",
+                                       "crash and fill every four bars", "full energy to the end"]),
+        ],
+    },
+    "groove-122": {
+        "title": "Front Row", "bpm": 122,
+        "stiluri": ["afro house", "tech house groove", "122 bpm", "hypnotic", "catchy marimba and synth hook",
+                    "wordless vocal chants", "punchy modern mix", "instrumental"],
+        "fara": ["spoken words", "lyrics", "slow tempo", "orchestral"],
+        "sectiuni": [
+            ("Intro", 4000, ["shakers and congas", "deep filtered bass", "distant vocal chant"]),
+            ("Build", 6000, ["percussion building up", "riser", "vocal chant getting louder", "short break before the drop"]),
+            ("Drop", 10000, ["rolling bassline", "punchy kick", "catchy marimba melody hook", "call and response vocal chops"]),
+            ("Drop variation", 10000, ["hook with a new counter melody", "open hi-hats", "tom fills", "keeps the groove"]),
+        ],
+    },
+    "apus-120": {
+        "title": "Golden Hour", "bpm": 120,
+        "stiluri": ["melodic house", "summer festival sunset", "120 bpm", "warm and emotional",
+                    "memorable plucked melody", "airy wordless vocal", "clean modern mix", "instrumental"],
+        "fara": ["spoken words", "lyrics", "aggressive", "dubstep"],
+        "sectiuni": [
+            ("Intro", 4000, ["warm pads", "soft arpeggio", "ocean-like texture"]),
+            ("Build", 6000, ["arpeggio rising", "white noise riser", "snare roll", "breath before the drop"]),
+            ("Drop", 10000, ["deep groovy bassline", "punchy kick", "bright plucked melody hook", "airy vocal oohs"]),
+            ("Drop variation", 10000, ["melody with a second harmony", "string swell", "percussion fills", "uplifting"]),
+        ],
+    },
 }
 
 
@@ -49,7 +93,13 @@ def genereaza(pid: str) -> dict:
     key = os.environ.get("ELEVENLABS_API_KEY")
     if not key:
         sys.exit("Lipsește ELEVENLABS_API_KEY din .env")
-    body = {"prompt": p["prompt"], "music_length_ms": 30000, "model_id": "music_v1"}
+    if "sectiuni" in p:
+        body = {"model_id": "music_v1", "composition_plan": {
+            "positive_global_styles": p["stiluri"], "negative_global_styles": p["fara"],
+            "sections": [{"section_name": n, "positive_local_styles": st, "negative_local_styles": [],
+                          "duration_ms": ms, "lines": []} for n, ms, st in p["sectiuni"]]}}
+    else:
+        body = {"prompt": p["prompt"], "music_length_ms": 30000, "model_id": "music_v1"}
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
                                  headers={"xi-api-key": key, "Content-Type": "application/json"})
     try:
@@ -60,7 +110,7 @@ def genereaza(pid: str) -> dict:
     PIESE.mkdir(parents=True, exist_ok=True)
     f = PIESE / f"{pid}.mp3"
     f.write_bytes(audio)
-    drop = gaseste_drop(f)
+    drop = gaseste_drop(f, sum(ms for _, ms, _ in p["sectiuni"][:2]) / 1000 if "sectiuni" in p else None)
     rand = {"id": pid, "title": p["title"], "artist": "PULSE (generată cu AI, ElevenLabs)", "file_name": f.name,
             "chorus_s": round(max(0.0, drop - 4 * 60 / p["bpm"]), 2), "drop_s": round(drop, 2), "bpm": p["bpm"]}
     piese = json.loads(PIESE_JSON.read_text()) if PIESE_JSON.exists() else []
@@ -70,14 +120,15 @@ def genereaza(pid: str) -> dict:
     return rand
 
 
-def gaseste_drop(f: Path) -> float:
-    """Secunda unde volumul sare cel mai tare față de secundele dinainte (între 4 și 16 s), pe un beat."""
+def gaseste_drop(f: Path, cam: float | None = None) -> float:
+    """Secunda unde volumul sare cel mai tare față de secundele dinainte (4–22 s; cu `cam`, ±2 s în jurul lui), pe un beat."""
     y, sr = librosa.load(str(f), sr=22050, mono=True)
     rms = librosa.feature.rms(y=y, hop_length=512)[0]
     t = librosa.times_like(rms, sr=sr, hop_length=512)
     db = 20 * np.log10(rms + 1e-9)
     best, at = -1e9, 8.0
-    for i in np.where((t >= 4) & (t <= 22))[0]:
+    lo, hi = (cam - 2, cam + 2) if cam else (4, 22)
+    for i in np.where((t >= lo) & (t <= hi))[0]:
         inainte = db[(t >= t[i] - 2) & (t < t[i])].mean()
         dupa = db[(t >= t[i]) & (t < t[i] + 2)].mean()
         if dupa - inainte > best:
