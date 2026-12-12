@@ -178,7 +178,7 @@ export default function Admin() {
 
       <section ref={detailRef} className="adm-detail pl-glass" aria-label="Selected clip">
         {sel ? <Detail key={sel.id} c={sel} playing={playing === sel.id} muted={muted}
-          onPlay={() => setPlaying(sel.id)} onMute={() => setMuted(!muted)} onAct={(k) => act(sel, k)} />
+          onPlay={() => setPlaying(sel.id)} onMute={setMuted} onAct={(k) => act(sel, k)} />
           : <p className="adm-empty">Select a clip from the list.</p>}
       </section>
     </main>
@@ -186,7 +186,7 @@ export default function Admin() {
 }
 
 function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
-  c: Clip; playing: boolean; muted: boolean; onPlay: () => void; onMute: () => void; onAct: (k: Flag) => void
+  c: Clip; playing: boolean; muted: boolean; onPlay: () => void; onMute: (m: boolean) => void; onAct: (k: Flag) => void
 }) {
   const m = c.moments?.[0]
   const done = c.status === 'ready'
@@ -204,8 +204,10 @@ function Detail({ c, playing, muted, onPlay, onMute, onAct }: {
         <div className="adm-media">
           {playing && c.proxy_url ? (
             <>
-              <video src={c.proxy_url} controls autoPlay playsInline muted={muted} />
-              <button type="button" className="pl-iconbtn adm-mute" onClick={onMute} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+              {/* the native mute in controls changes the video directly; keep our button in step */}
+              <video src={c.proxy_url} controls autoPlay playsInline muted={muted}
+                onVolumeChange={(e) => onMute(e.currentTarget.muted)} />
+              <button type="button" className="pl-iconbtn adm-mute" onClick={() => onMute(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
                 <Icon name={muted ? 'sound-off' : 'sound-on'} size={18} />
               </button>
             </>
