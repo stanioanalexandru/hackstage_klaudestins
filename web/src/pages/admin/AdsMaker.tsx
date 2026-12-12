@@ -16,8 +16,10 @@ type Batch = {
   id: string; song_id: string | null; zone: string | null; status: 'uploading' | 'analyzing' | 'queued' | 'failed'
   error: string | null; is_test: boolean; created_at: string; songs?: { title: string | null } | null
 }
-type Job = { id: string; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null }
-type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null }
+type PlanVariant = { by?: 'ai' | 'rule'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[] }
+type Plan = { model: string | null; moments_seen?: number; moments_dropped?: number; dropped?: string[]; variants: Record<string, PlanVariant> }
+type Job = { id: string; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; plan?: Plan | null }
+type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null; clip_ids: string[] | null }
 type Song = { id: string; title: string | null; artist: string | null }
 
 const MAX_MB = 50 // the `uploads` bucket limit
@@ -189,6 +191,7 @@ function BatchView({ b }: { b: Batch }) {
   const [clips, setClips] = useState<Clip[]>([])
   const [job, setJob] = useState<Job | null>(null)
   const [ads, setAds] = useState<Ad[]>([])
+  const plan = job?.plan ?? null
 
   useEffect(() => {
     let stop = false
@@ -198,11 +201,11 @@ function BatchView({ b }: { b: Batch }) {
         .eq('batch_id', b.id).order('created_at')
       if (stop) return
       setClips((c.data as Clip[]) ?? [])
-      const j = await supabase.from('jobs').select('id, status, error').eq('batch_id', b.id).maybeSingle()
+      const j = await supabase.from('jobs').select('*').eq('batch_id', b.id).maybeSingle()
       if (stop) return
       setJob(j.data as Job | null)
       if (j.data?.status === 'done') {
-        const a = await supabase.from('ads').select('id, variant, file_url, thumb_url, hook_emotion').eq('job_id', j.data.id).order('variant')
+        const a = await supabase.from('ads').select('id, variant, file_url, thumb_url, hook_emotion, clip_ids').eq('job_id', j.data.id).order('variant')
         if (!stop) setAds((a.data as Ad[]) ?? [])
       }
     }
@@ -250,12 +253,28 @@ function BatchView({ b }: { b: Batch }) {
           {ads.map((a) => (
             <figure key={a.id} className="amk-ad">
               {a.file_url && <video src={a.file_url} poster={a.thumb_url ?? undefined} controls playsInline preload="none" />}
-              <figcaption><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</figcaption>
+              <figcaption>
+                <span><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</span>
+                {plan?.variants[a.variant]?.by === 'ai' && <span className="amk-ai">AI pick</span>}
+                {plan?.variants[a.variant]?.why && <small>{plan.variants[a.variant].why}</small>}
+              </figcaption>
             </figure>
           ))}
         </div>
       )}
       {job?.status === 'done' && job.error && <p className="amk-note">{job.error}. That variant was not published.</p>}
+      {plan?.model && (
+        <details className="amk-aibox">
+          <summary>
+            <span className="amk-ai">AI</span>
+            Rated {plan.moments_seen} good moments from the measurements only (no images leave our server)
+            {plan.moments_dropped ? `, left out ${plan.moments_dropped} weak ones` : ''}, and picked the openings it was sure about.
+          </summary>
+          {(plan.dropped?.length ?? 0) > 0 && (
+            <ul>{plan.dropped!.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          )}
+        </details>
+      )}
       {(job?.status === 'queued' || job?.status === 'running') && (
         <p className="amk-note">{job.status === 'queued' ? 'Waiting for the editor…' : 'Editing three variants on the beat…'}</p>
       )}
@@ -263,6 +282,7 @@ function BatchView({ b }: { b: Batch }) {
       <ul className="amk-clips" aria-label="Clips in this batch">
         {shown.map((c) => {
           const st = clipState(c)
+          const inAds = ads.filter((a) => a.clip_ids?.includes(c.id)).map((a) => a.variant)
           return (
             <li key={c.id} className={'amk-clip is-' + st.kind}>
               <span className="amk-thumb">
@@ -275,6 +295,9 @@ function BatchView({ b }: { b: Batch }) {
                 <b>{st.kind === 'ok' ? 'Passed' : st.kind === 'bad' ? 'Left out' : st.text}</b>
                 {st.kind !== 'wait' && <small>{st.text}</small>}
                 {st.note && <small className="amk-faint">{st.note}</small>}
+                {st.kind === 'ok' && ads.length > 0 && (
+                  <small className={inAds.length ? 'amk-used' : 'amk-faint'}>{inAds.length ? `In ads ${inAds.join(' · ')}` : 'Not used in the ads'}</small>
+                )}
               </span>
             </li>
           )
