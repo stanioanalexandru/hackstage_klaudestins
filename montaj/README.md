@@ -8,6 +8,8 @@ cd montaj
 uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python date_test.py   # clipuri + piese de TEST în media-local/ (is_test = true)
 .venv/bin/python simplu.py      # D1: 5 momente × 3 s + piesa de la refren → media-local/reclame/simplu.mp4
+.venv/bin/python reclame.py     # D2: variantele A/B/C pe beat → media-local/reclame/reclama_{A,B,C}.mp4
+.venv/bin/python worker.py      # D3: ia job-urile din Supabase și scrie în `ads` (vezi --help)
 ```
 
 - `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
