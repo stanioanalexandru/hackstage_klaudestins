@@ -1,0 +1,15 @@
+# montaj/ · David
+
+Transformă momentele din `clips.moments` în reclame de 15 s, 9:16, H.264.
+
+```bash
+brew install ffmpeg
+cd montaj
+uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python date_test.py   # clipuri + piese de TEST în media-local/ (is_test = true)
+.venv/bin/python simplu.py      # D1: 5 momente × 3 s + piesa de la refren → media-local/reclame/simplu.mp4
+```
+
+- `media-local/clipuri/momente.json`: `[{"file", "zone", "handle", "moments": [...]}]`, ca în `PLAN.md`.
+- `media-local/piese/piese.json`: aceleași câmpuri ca tabelul `songs` (`id`, `title`, `artist`, `file_name`, `chorus_s`, `bpm`).
+- Clipurile și piesele din `date_test.py` sunt sintetice. Se înlocuiesc cu cele reale, cu aceleași fișiere JSON.
