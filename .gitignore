@@ -9,6 +9,7 @@ dist/
 .vercel/
 .venv/
 __pycache__/
+*.pyc
 
 # Media (nu intră în git)
 media-local/
@@ -17,11 +18,10 @@ media-local/
 *.m4a
 *.mp3
 *.wav
+*.m4v
+*.webm
+*.aac
+*.flac
 
 # Sistem
 .DS_Store
-
-# Web
-node_modules/
-dist/
-.vercel/
