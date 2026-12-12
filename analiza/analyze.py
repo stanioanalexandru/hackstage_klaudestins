@@ -19,6 +19,32 @@ DARK, BRIGHT = (15, 60), (190, 245)  # luminozitate medie: 0 la capete, 1 între
 # Etichete
 EXPLOSION_RISE = 0.20   # mișcarea ȘI sunetul urcă amândouă cu cel puțin atât față de ultimele 3 s
 ENERGY_MIN = 0.40       # media (mișcare+sunet)/2 în fereastră peste care e „energie”, altfel „atmosfera”
+# Analiza v2 (M7): etichete suplimentare în moments[].tags, doar la nivel de mulțime, fără fețe și fără persoane.
+# Toate sunt euristici pe semnale, nu detectoare de oameni. emotion rămâne neschimbat.
+FLOW_W, FLOW_H, FLOW_BLOCK = 72, 128, 8  # flux optic Farneback pe cadre de 72x128, mediat pe blocuri de 8x8 (9x16 blocuri)
+# sarituri: mișcare verticală periodică a mulțimii; după scăderea mișcării camerei (mediana fluxului), căutăm în fereastră
+# o frecvență dominantă comună între 1.5 și 3.5 Hz (ritmul unei sărituri pe beat) într-o parte suficientă din cadru
+JUMP_F_LO, JUMP_F_HI = 1.5, 3.5  # Hz
+JUMP_PEAK_BW = 0.5               # ±Hz în jurul vârfului care contează ca „periodic”
+JUMP_SHARE = 0.5                 # partea din puterea verticală (0.5-5 Hz) a unui bloc care trebuie să fie în jurul vârfului
+JUMP_AMP = 0.003                 # viteza verticală RMS minimă a unui bloc, în înălțimi de cadru pe cadru analizat (~0.4 px la 128)
+JUMP_FRAC = 0.15                 # partea din blocurile cadrului care trebuie să sară în același ritm
+# maini_sus: euristică, NU detectăm mâini. Mișcarea (fluxul fără camera) e concentrată în treimea de sus a cadrului,
+# unde apar mâinile ridicate ale mulțimii filmate din public, față de cele două treimi de jos; susținut ≥ 1.5 s.
+# Se poate păcăli de lumini/ecrane în partea de sus, de aceea cerem și mișcare totală care nu e minusculă.
+HANDS_RATIO = 1.8                # mișcarea medie sus / mișcarea medie jos
+HANDS_MIN = 3.0                  # diferența medie între cadre în treimea de sus (gri 0-255, fără camera); sub asta e „nimic”
+HANDS_SUSTAIN = 1.5              # secunde consecutive
+# canta: euristică pe sunet, NU recunoaștem voci. Sunet tare, cu energia concentrată în banda vocii
+# (fundamentală 200-1000 Hz + armonice până la ~3 kHz) și spectru armonic (planeitate spectrală mică), susținut în fereastră.
+# Nu deosebește publicul care cântă de un solist sau de muzică melodică fără tobe.
+SING_BAND = (150.0, 3000.0)      # Hz, banda vocii cu armonice
+SING_FULL = (50.0, 8000.0)       # Hz, banda totală (audio la 16 kHz)
+SING_SHARE = 0.6                 # partea minimă din energie în banda vocii
+SING_FLAT = 0.25                 # planeitate spectrală maximă în banda vocii (zgomot alb ~0.55, ton armonic ~0)
+SING_DB = -35.0                  # volum minim al cadrului audio (dBFS)
+SING_FRAC = 0.6                  # partea din cadrele audio ale ferestrei care trebuie să îndeplinească toate trei
+SING_NFFT = 1024                 # 64 ms la 16 kHz, pas de jumătate
 
 FPS = 10                        # cadre analizate pe secundă
 SMALL_W, SMALL_H = 144, 256     # rezoluția de analiză (proxy-ul e 720x1280)
@@ -91,6 +117,44 @@ def frame_motion(prev, cur):
     return float(np.mean(np.abs(aligned[m:-m, m:-m] - b[m:-m, m:-m])))
 
 
+def crowd_flow(frames):
+    """Pe cadru analizat: viteza verticală pe blocuri (fără camera, în înălțimi de cadru pe cadru) și mișcarea sus/jos.
+    Camera = mediana fluxului pe tot cadrul. shortcut: dacă mulțimea umple tot cadrul și sare cu camera, mediana o scade."""
+    t, gh, gw = len(frames), FLOW_H // FLOW_BLOCK, FLOW_W // FLOW_BLOCK
+    vy = np.zeros((t, gh * gw), np.float32); up = np.zeros(t, np.float32); low = np.zeros(t, np.float32)
+    small = [cv2.resize(f, (FLOW_W, FLOW_H), interpolation=cv2.INTER_AREA) for f in frames]
+    third = FLOW_H // 3
+    for i in range(1, t):
+        fl = cv2.calcOpticalFlowFarneback(small[i - 1], small[i], None, 0.5, 3, 9, 2, 5, 1.1, 0)
+        cam = np.median(fl.reshape(-1, 2), axis=0)
+        fl -= cam
+        vy[i] = fl[..., 1].reshape(gh, FLOW_BLOCK, gw, FLOW_BLOCK).mean(axis=(1, 3)).ravel() / FLOW_H
+        # sus/jos: diferența absolută dintre cadre după ce mutăm cadrul anterior cu mișcarea camerei
+        # (fluxul Farneback „curge” în zonele fără textură, diferența de cadre nu)
+        prev = cv2.warpAffine(small[i - 1].astype(np.float32), np.float32([[1, 0, cam[0]], [0, 1, cam[1]]]), (FLOW_W, FLOW_H))
+        m = int(math.ceil(np.abs(cam).max())) + 1
+        if 2 * m < FLOW_W:
+            d = np.abs(prev - small[i])[m:-m, m:-m]
+            up[i], low[i] = d[:third - m].mean(), d[third - m:].mean()
+    return vy, up, low
+
+
+def audio_frames(audio, sr=16000):
+    """Pe cadru audio de 64 ms: (volum dBFS, partea din energie în banda vocii, planeitatea spectrală în banda vocii)."""
+    hop = SING_NFFT // 2
+    if len(audio) < SING_NFFT:
+        return np.zeros((0, 3))
+    idx = np.arange(0, len(audio) - SING_NFFT + 1, hop)[:, None] + np.arange(SING_NFFT)
+    x = audio[idx]
+    db = 20 * np.log10(np.sqrt(np.mean(x ** 2, axis=1)) + 1e-9)
+    p = np.abs(np.fft.rfft(x * np.hanning(SING_NFFT), axis=1)) ** 2 + 1e-12
+    f = np.fft.rfftfreq(SING_NFFT, 1 / sr)
+    band, full = (f >= SING_BAND[0]) & (f <= SING_BAND[1]), (f >= SING_FULL[0]) & (f <= SING_FULL[1])
+    share = p[:, band].sum(1) / p[:, full].sum(1)
+    flat = np.exp(np.log(p[:, band]).mean(1)) / p[:, band].mean(1)
+    return np.stack([db, share, flat], 1)
+
+
 def per_second_signals(path):
     frames = read_frames(path)
     audio = read_audio(path)
@@ -118,8 +182,9 @@ def per_second_signals(path):
         rise_m[i], rise_s[i] = m[i] - m[h].mean(), snd[i] - snd[h].mean()
     rise = norm((rise_m + rise_s) / 2, 0.0, RISE_HI)
     score = W_MOTION * m + W_SOUND * snd + W_RISE * rise + W_QUALITY * q
+    vy, up, low = crowd_flow(frames)
     return dict(motion=m, sound=snd, rise=rise, both_rise=np.minimum(rise_m, rise_s), quality=q, score=score,
-                duration=len(frames) / FPS)
+                duration=len(frames) / FPS, vy=vy, up=up, low=low, aud=audio_frames(audio))
 
 
 def label(sig, a, b):
@@ -128,6 +193,59 @@ def label(sig, a, b):
     if ((sig["motion"][a:b] + sig["sound"][a:b]) / 2).mean() >= ENERGY_MIN:
         return "energie"
     return "atmosfera"
+
+
+def is_jumping(vy):
+    """vy: (cadre, blocuri). Spectrul mediu al blocurilor care se mișcă dă ritmul; numărăm blocurile care urmează acel ritm."""
+    if len(vy) < 2 * FPS:
+        return False
+    v = vy - vy.mean(0)
+    moving = np.sqrt((v ** 2).mean(0)) >= JUMP_AMP
+    if not moving.any():
+        return False
+    n = max(64, len(v))
+    p = np.abs(np.fft.rfft(v * np.hanning(len(v))[:, None], n=n, axis=0)) ** 2
+    f = np.fft.rfftfreq(n, 1 / FPS)
+    tot = p[(f >= 0.5) & (f <= 5.0)].sum(0) + 1e-12
+    mean_spec = (p[:, moving] / tot[moving]).mean(1)
+    jb = (f >= JUMP_F_LO) & (f <= JUMP_F_HI)
+    f0 = f[jb][np.argmax(mean_spec[jb])]
+    share = p[np.abs(f - f0) <= JUMP_PEAK_BW].sum(0) / tot
+    return bool((moving & (share >= JUMP_SHARE)).mean() >= JUMP_FRAC)
+
+
+def hands_up(up, low):
+    """Cel mai lung șir de cadre (netezit pe 0.5 s) cu mișcare sus clar peste mișcarea jos, cel puțin HANDS_SUSTAIN s."""
+    k = np.ones(FPS // 2) / (FPS // 2)
+    u, l = np.convolve(up, k, "same"), np.convolve(low, k, "same")
+    ok = (u >= HANDS_MIN) & (u >= HANDS_RATIO * l)
+    run = best = 0
+    for x in ok:
+        run = run + 1 if x else 0
+        best = max(best, run)
+    return best >= HANDS_SUSTAIN * FPS
+
+
+def singing(aud, a, b):
+    t = (np.arange(len(aud)) * (SING_NFFT // 2) + SING_NFFT / 2) / 16000  # centrul fiecărui cadru audio, în s
+    w = aud[(t >= a) & (t < b)]
+    if not len(w):
+        return False
+    ok = (w[:, 0] >= SING_DB) & (w[:, 1] >= SING_SHARE) & (w[:, 2] <= SING_FLAT)
+    return bool(ok.mean() >= SING_FRAC)
+
+
+def tags(sig, a, b):
+    """Etichete suplimentare ale momentului, în ordine fixă; listă goală dacă nu se aplică niciuna."""
+    fs = slice(a * FPS, b * FPS)
+    out = []
+    if hands_up(sig["up"][fs], sig["low"][fs]):
+        out.append("maini_sus")
+    if is_jumping(sig["vy"][fs]):
+        out.append("sarituri")
+    if singing(sig["aud"], a, b):
+        out.append("canta")
+    return out
 
 
 def analyze(path):
@@ -144,7 +262,7 @@ def analyze(path):
             continue
         taken[a:b] = True
         moments.append({"start_s": round(float(a), 1), "end_s": round(min(float(b), dur), 1),
-                        "score": round(float(s), 2), "emotion": label(sig, a, b)})
+                        "score": round(float(s), 2), "emotion": label(sig, a, b), "tags": tags(sig, a, b)})
     # e_score = 0.7 * cel mai bun moment + 0.3 * media clipului: răsplătește vârful, dar și clipurile constant bune
     e = 0.7 * moments[0]["score"] + 0.3 * float(sc.mean())
     return {"duration_s": round(dur, 1), "e_score": round(e, 2), "moments": moments}
