@@ -340,43 +340,13 @@ async function icon(name, color, px = 256) {
       tb(s, who.toUpperCase(), { x: x + 0.35, y: y + ch - 0.48, w: cw - 0.7, h: 0.28, fontFace: "Manrope ExtraBold", fontSize: 10, color: C.accent6, charSpacing: 2, objectName: "Demo cine " + (i + 1) });
     }
     tb(s, "React + TypeScript + Supabase  ·  Python: OpenCV, librosa, ffmpeg  ·  aplicația merge din browserul telefonului", { x: M, y: 6.1, w: W - 2 * M, h: 0.35, fontSize: 13, color: C.background2, objectName: "Stack" });
-    s.addNotes("TIMP: 1:45–2:25 (DEMO LIVE)\n„Hai să vă arătăm, din ambele părți.”\n- Alex (fanul): /urca cu un cod de brățară, drumul clipului, votul în feed, topul pe /clasament (și ecranul mare, /clasament?ecran=1).\n- Marian (echipa): în /admin, un clip analizat (scor energie, moment ales, etichetă); îl aprobă cu un click.\n- David (reels): reels-urile pornite de la slide-ul 1 în /studio, cu piesa „Main Stage Drop” (ElevenLabs), nu „Automatic”. Un job durează 45–55 s. Dacă nu sunt gata, pornește varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”. Apoi, logat cu contul echipei, clasamentul reclamelor din bara Crew (/clasament?crew=1): procentul Thompson pe fiecare variantă.");
-  }
-
-  // =============== 8 · IMPACT ȘI BUSINESS ===============
-  sec("Business");
-  {
-    const s = content("Business", "07 · IMPACT ȘI BUSINESS", "Oamenii folosesc gratuit. Plătesc cei care primesc reclamele");
-    const segs = [
-      ["LuTent", "Festivaluri", "5–15k €", "pe ediție", "Reels din propriul public chiar în seara show-ului, plus fani implicați."],
-      ["LuDisc3", "Case de discuri", "1,5–4k €", "pe campanie", "Reels pe master-ul piesei și Harta Hook-ului."],
-      ["LuBadgeCheck", "Sponsori", "2–5k €", "pe pachet", "Logo pe reel-ul deja validat de public."],
-    ];
-    const cw = 3.75, gap = (W - 2 * M - 3 * cw) / 2, y = 2.6, ch = 2.55;
-    for (const [i, [ico, seg, price, unit, d]] of segs.entries()) {
-      const x = M + i * (cw + gap);
-      card(s, x, y, cw, ch, "Client " + (i + 1));
-      await iconDot(s, x + 0.3, y + 0.3, 0.6, ico, HEX.magenta, "Client " + (i + 1));
-      tb(s, seg, { x: x + 1.1, y: y + 0.3, w: cw - 1.3, h: 0.6, fontSize: 16, bold: true, color: C.background1, valign: "middle", objectName: "Client nume " + (i + 1) });
-      tb(s, [{ text: price, options: { fontFace: HEAD, fontSize: 24, color: C.accent1 } }, { text: "  " + unit, options: { fontSize: 13, color: C.background2 } }],
-        { x: x + 0.3, y: y + 1.05, w: cw - 0.6, h: 0.5, valign: "middle", objectName: "Client pret " + (i + 1) });
-      tb(s, d, { x: x + 0.3, y: y + 1.65, w: cw - 0.6, h: 0.8, fontSize: 13, color: C.background1, valign: "top", objectName: "Client valoare " + (i + 1) });
-    }
-    const nums = [["< 1 min", "de la clipuri la 3 reels (agenție: 3–7 zile)"], ["< 1 cent", "costul de generare pe reel"], ["reach gratuit", "fanul care se vede în reclamă o distribuie"]];
-    const nw = (W - 2 * M) / 3, ny = 5.4;
-    nums.forEach(([n, l], i) => {
-      const x = M + i * nw;
-      tb(s, n, { x, y: ny, w: nw - 0.3, h: 0.5, fontFace: HEAD, fontSize: 22, color: C.background1, objectName: "Impact cifra " + (i + 1) });
-      tb(s, l, { x, y: ny + 0.52, w: nw - 0.3, h: 0.35, fontSize: 12, color: C.background2, objectName: "Impact eticheta " + (i + 1) });
-    });
-    tb(s, "Prețurile și costurile de agenție sunt ipoteze de piață, de validat cu primii clienți pilot.", { x: M, y: 6.45, w: W - 2 * M, h: 0.28, fontSize: 10, color: C.accent6, objectName: "Nota preturi" });
-    s.addNotes("TIMP: 2:25–2:45\n„Oamenii folosesc aplicația gratuit. Plătesc cei care primesc reclamele: festivalul, pe ediție, cu reels din propriul public chiar în seara show-ului; casa de discuri, pe campanie, cu reels pe master și Harta Hook-ului; sponsorul, cu logo pe reel-ul deja validat. Generarea costă sub un cent, durează sub un minut în loc de zile de agenție, iar fanul care se vede în reclamă o distribuie singur. Prețurile sunt ipoteze, le validăm cu primii clienți.”");
+    s.addNotes("TIMP: 1:45–2:40 (DEMO LIVE)\n„Hai să vă arătăm, din ambele părți.”\n- Alex (fanul): /urca cu un cod de brățară, drumul clipului, votul în feed, topul pe /clasament (și ecranul mare, /clasament?ecran=1).\n- Marian (echipa): în /admin, un clip analizat (scor energie, moment ales, etichetă); îl aprobă cu un click.\n- David (reels): reels-urile pornite de la slide-ul 1 în /studio, cu piesa „Main Stage Drop” (ElevenLabs), nu „Automatic”. Un job durează 45–55 s. Dacă nu sunt gata, pornește varianta pre-randată: „ca să nu vă ținem, iată varianta randată de același motor”. Apoi, logat cu contul echipei, clasamentul reclamelor din bara Crew (/clasament?crew=1): procentul Thompson pe fiecare variantă.");
   }
 
   // =============== 9 · URMEAZĂ ===============
   sec("Final");
   {
-    const s = content("Final", "08 · URMEAZĂ", "Până mâine la 10:00, apoi primul pilot");
+    const s = content("Final", "07 · URMEAZĂ", "Până mâine la 10:00, apoi primul pilot");
     const ph = [
       ["Până mâine, 10:00", ["Brand-safety legat în pipeline", "Praguri calibrate pe footage real", "Upload care reia după căderea 4G", "Deploy public"]],
       ["Luna 1", ["Pilot gratuit la un concert sau showcase", "Premii pentru top, legate de brățară", "Măsurăm reach-ul și retenția de 3 s"]],
