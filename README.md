@@ -1,84 +1,108 @@
 # PULSE
 
-**PULSE transformă filmările de la festival în reclame de 15 secunde.** Publicul filmează cu telefonul, festivalul are camerele lui. PULSE găsește momentele cu cea mai multă energie, le taie pe beat cu piesa la calitate de studio și face trei variante de reclamă. Publicul votează, iar clasamentul arată ce funcționează.
+**Reclame de festival făcute din filmările publicului.**
 
-Echipa: Marian (analiza și platforma), David (montajul), Alex (aplicația și clasamentul).
+La un festival, zeci de mii de oameni filmează cele mai bune momente: drop-ul, mulțimea care sare, apusul de pe plajă. Aproape toate clipurile rămân în galeria telefonului. În același timp, festivalul plătește o agenție să facă reclame din câteva camere și apoi plătește campanii ghicind care început o să oprească scroll-ul.
 
-## Cum merge
+PULSE adună filmările publicului și ale festivalului, găsește momentele cu cea mai multă energie și le montează automat în reclame verticale de 15 secunde, tăiate pe beat. Reclamele sunt testate pe oameni reali înainte ca festivalul să plătească pentru ele.
 
-```text
- telefon / camere  →  /urca        →  analiza/            →  /admin      →  feed + vot  →  /clasament
-                      cod brățară      energie, momente,      aprobă,                       scor = voturi +
-                      zonă, acord      etichetă                fixează                       energie + atenție
-                                            ↓
-                                       montaj/  →  3 reclame de 15 s (A, B, C), pornite din /studio
-```
+Echipa: **Alex** (aplicația, clasamentul, pitch-ul), **David** (montajul reclamelor), **Marian** (analiza clipurilor și platforma).
 
-1. **`/urca`**: omul de la festival intră cu codul de pe brățară, alege zona, își trece handle-ul, bifează acordul și urcă un clip de maximum 45 s și 50 MB.
-2. **`analiza/`** face clipul H.264 9:16, scoate thumbnail-ul și calculează energia pe fiecare secundă din mișcare, sunet, creștere bruscă și calitatea imaginii. Alege momentul cel mai puternic și îi dă o etichetă: `explozie`, `energie` sau `atmosfera`.
-3. **`/admin`**: organizatorul aprobă, ascunde sau fixează clipurile. Nimic nu apare public fără aprobare.
-4. **Feed-ul (`/`)**: clipurile și reclamele una sub alta, ca pe TikTok. Votul cu cod de festival contează ca vot de festival, fără cod ca vot de acasă.
-5. **`/studio`**: alegi piesa, apeși „Generează reclame” și primești trei variante. A începe cu `explozie`, B cu `energie`, C cu `atmosfera`.
-6. **`/clasament`**: scorul se actualizează singur după fiecare vot.
-7. **`/admin/ads`** (ads maker pentru echipă): urci un lot de filmări ale festivalului și primești reclamele fără alt pas. O poartă de calitate lasă deoparte ce e negru, neclar, ars sau zguduit și spune de ce. Fiecare variantă spune o poveste pe teme (drop-ul; scena și publicul; din zori până la drop), din cadre recunoscute local și blurate; un judecător AI care vede doar cifre ajută când temele lipsesc. Reclamele intră în feed doar după „Approve”. Fiecare reclamă e verificată la final (15 s, 9:16, se aude, fără ecran negru); ce pică nu se publică.
+---
 
-### Scorul
+## Pe scurt
 
-```text
-Scor clip    = 0.4 V + 0.3 E + 0.3 R
-Scor reclamă = 0.6 V + 0.4 R
+| Pentru cine | Ce primește |
+| --- | --- |
+| **Publicul** | Își urcă filmările, votează ce îi place și poate ajunge în reclama oficială a festivalului. |
+| **Festivalul** | Trei reclame de 15 s gata de postat, făcute din propriul public, în mai puțin de un minut. |
+| **Marketingul** | Știe ce început ține oamenii atenți înainte să plătească pentru o campanie. |
 
-V = 0.6 · voturi festival / maxim  +  0.4 · voturi acasă / maxim
-E = energia din analiză (0..1)
-R = (vizionări de cel puțin 3 s + 1) / (afișări + 2)
-```
+## Cum funcționează
 
-Se calculează în view-urile `clip_scores` și `ad_scores` din Supabase.
+1. **Publicul urcă un clip.** De pe telefon, cu codul de pe brățară, alege zona festivalului și își dă acordul. Fără aplicație de instalat: totul merge din browser, dintr-un QR.
+2. **PULSE analizează clipul.** Măsoară energia fiecărei secunde din mișcare și sunet, alege momentul cel mai puternic și îl etichetează: *explozie*, *energie* sau *atmosferă*. Clipurile neclare, întunecate, arse sau zguduite sunt lăsate deoparte automat, cu motivul scris.
+3. **Echipa festivalului aprobă.** Nimic nu apare public fără aprobarea organizatorului.
+4. **Feed-ul.** Clipurile aprobate apar unul sub altul, ca pe TikTok. Oricine poate vota. Un vot dat cu codul de festival cântărește mai mult decât unul dat de acasă.
+5. **Studio: reclamele.** Echipa alege piesa (sau o lasă pe PULSE să aleagă), apasă „Generate” și primește trei variante, A, B și C, fiecare cu alt început. Filmările votate de public intră mai des în reclame.
+6. **Testarea.** Reclamele nu se votează. Le măsurăm după cât timp le privește lumea: o vizionare de peste 3 secunde contează ca succes. Un algoritm de testare A/B (Thompson Sampling) arată ce variantă câștigă și cu ce probabilitate, de exemplu „Varianta B e cea mai bună cu 78%”.
+7. **Ads maker (pentru echipă).** Festivalul urcă un lot întreg de filmări de pe camerele lui și primește reclamele fără alt pas. Fiecare variantă spune o mică poveste: drop-ul; scena și publicul; de la zi până la ultimul drop.
 
-## Confidențialitate
+## Cum arată o reclamă
 
-- **Nu analizăm fețe și nu trimitem fețe în unelte AI** (Art. 9.5). Măsurăm energia mulțimii, din mișcare și sunet, local: ffmpeg și OpenCV în analiză, librosa pentru beat în montaj.
-- La upload, omul își dă acordul. Originalele stau într-un bucket privat, iar public apar doar clipurile convertite și aprobate.
-- Reclamele generate automat sunt marcate în feed (Art. 9.2). Footage-ul organizatorilor se șterge după eveniment (Art. 9.3).
-- Datele de test sunt marcate `is_test = true` și apar în aplicație cu eticheta „date de test”.
+Fiecare reclamă are 15 secunde, e verticală (9:16), are sunet și urmează aceeași structură, pe muzică:
 
-## Structura repo-ului
+| Secunda | Ce se vede |
+| --- | --- |
+| **0 – 2,5** | Un cadru lung cu scena sau artistul. Peste el apare un cârlig scurt („SEE WHAT YOU MISSED”, „POV: YOU STAYED HOME”, „SOME FESTIVALS YOU WATCH. THIS ONE YOU LIVE.”), apoi numele festivalului. Textul se dizolvă, iar artistul mai rămâne puțin singur pe ecran. |
+| **Drop-ul (~4 s)** | Pe drop pornesc tăieturile rapide, pe fiecare beat, cu un cuvânt mare pe ecran („LOUDER”, „HANDS UP”, „ALL NIGHT”). |
+| **4 – 13** | Cele mai bune momente ale publicului, alese după cât de puternică e muzica în fiecare loc, cu tranziții pe beat. |
+| **13 – 15** | Imaginea se blurează și se întunecă. Apare îndemnul: **BUY YOUR TICKET NOW**, cu numele festivalului. |
 
-| Folder | Ce e | Cine |
-| --- | --- | --- |
-| `web/` | Aplicația (Vite, React, TypeScript): feed, `/urca`, `/clasament`, `/studio`, `/admin` | Alex, David, Marian |
-| `analiza/` | Energia și momentele din fiecare clip (Python) | Marian |
-| `montaj/` | Reclamele de 15 s tăiate pe beat (Python, ffmpeg) | David |
-| `supabase/` | Schema bazei de date, funcțiile și view-urile de scor | Marian, Alex |
-| `pitch/` | Prezentarea pentru juriu | Alex |
+**Reclamele nu seamănă între ele.** Textele vin dintr-o bibliotecă scrisă de noi: 40 de cârlige, 16 cuvinte pentru drop și 18 îndemnuri. Le-am construit după tiparele care țin oamenii atenți în primele două secunde: curiozitate, FOMO, POV, contrast. Un model AI alege, pentru fiecare variantă, textul potrivit cu ce se vede în ea (noapte, apus, mulțime, scenă). Modelul nu scrie text nou, deci tot ce apare pe ecran e un text verificat de noi. Cele trei variante au mereu texte diferite, iar cârligele folosite recent nu se repetă la loturile următoare. Nu folosim cifre sau mesaje de tip „sold out” pe care nu le putem dovedi.
 
-## Rulare locală
+### Exemplu
+
+<!-- reclama de exemplu: se adaugă aici -->
+
+**De ce unele cadre din exemplu sunt neclare sau au logo TikTok.** Pentru demo am folosit clipuri publice de pe TikTok, de la festivalul NIBIRU. TikTok le comprimă puternic și le pune watermark, iar de aici vin imaginea mai moale și sigla din colț. În folosirea reală, publicul urcă filmarea direct din telefon, la calitatea originală, deci reclamele vor fi clare și fără watermark.
+
+## Confidențialitate și siguranță
+
+- **Nu analizăm fețe** și nu trimitem fețe în unelte AI (Art. 9.5). Măsurăm energia mulțimii, din mișcare și sunet, pe calculatorul nostru.
+- Ca să știm ce se vede într-un cadru (scenă, mulțime, artificii, apus), imaginea e micșorată și blurată înainte de clasificare, până nicio față nu se mai poate recunoaște. Clasificarea rulează local, fără internet.
+- **Acord la upload.** Originalele stau într-un spațiu privat, iar public apar doar clipurile aprobate.
+- **Reclamele făcute automat sunt marcate** ca atare, la fel și muzica generată cu AI (Art. 9.2). Nicio reclamă din lotul festivalului nu intră în feed până nu o verifică cineva din echipă.
+- Filmările organizatorilor se șterg după eveniment (Art. 9.3). Datele de test sunt marcate „date de test” și nu sunt prezentate ca reale.
+
+## Model de business
+
+- **Festivalul** plătește pe ediție, pentru reclamele din propriul public.
+- **Casa de discuri** plătește pe campanie, pentru reclame pe piesa unui artist.
+- **Sponsorul** plătește pentru varianta cu logo-ul lui la final.
+
+Prețurile sunt ipoteze pe care le validăm cu primii clienți. Primul pas: un pilot gratuit cu un festival, în care comparăm costul pe bilet vândut al unei reclame PULSE cu cel al unei reclame clasice.
+
+## Ce urmează
+
+- Moderarea automată a conținutului (nuditate, violență, arme), testată deja local, intră în aplicație.
+- Urcare care reia singură după o pierdere de semnal, pentru rețelele aglomerate de la festival.
+- Publicarea directă în Meta și TikTok Ads, cu bugetul mutat automat pe varianta câștigătoare.
+
+---
+
+## Pentru dezvoltatori
+
+| Folder | Ce conține |
+| --- | --- |
+| `web/` | Aplicația web: feed, upload (`/urca`), clasament, Studio, panoul echipei (`/admin`) |
+| `analiza/` | Analiza clipurilor: energia pe secundă, momentele, poarta de calitate |
+| `montaj/` | Montajul reclamelor: beat, alegerea cadrelor, textele, randarea |
+| `supabase/` | Baza de date: tabelele, funcțiile și scorurile |
+| `pitch/` | Prezentarea pentru juriu |
 
 ```bash
-cp .env.example .env        # completezi cheile Supabase
+cp .env.example .env        # cheile Supabase
 cd web && npm install && npm run dev
 ```
 
-Analiza și montajul au instrucțiunile lor în [`analiza/README.md`](analiza/README.md) și [`montaj/README.md`](montaj/README.md). Ambele cer `ffmpeg`.
+Analiza și montajul au propriile instrucțiuni în [`analiza/README.md`](analiza/README.md) și [`montaj/README.md`](montaj/README.md). Ambele cer `ffmpeg`.
+
+### Scorurile
+
+- **Clipuri:** 40% voturi, 30% energia din analiză, 30% atenție. Votul de festival contează 60%, cel de acasă 40%.
+- **Reclame:** doar atenția (vizionări de peste 3 s din câte afișări). Thompson Sampling alege ce variantă e arătată mai des.
 
 ## Biblioteci, date și unelte AI (Art. 5.2)
 
-**Biblioteci**
-- Web: React 19, React Router 7, Vite 8, TypeScript, `@supabase/supabase-js`
-- Analiza: OpenCV (`opencv-python-headless`), NumPy, ffmpeg, `supabase`, `python-dotenv`
-- Montaj: librosa (beat și tempo), NumPy, soundfile, Pillow, ffmpeg, `supabase`, `python-dotenv`
-- Infrastructură: Supabase (Postgres, Storage, Auth), Vercel
+**Biblioteci:** React, React Router, Vite, TypeScript și Supabase pentru aplicație. OpenCV, NumPy și ffmpeg pentru analiză. librosa, NumPy, Pillow și ffmpeg pentru montaj. Fonturile Unbounded și Manrope (licență OFL).
 
-**Date**
-- Clipurile din feed-ul demo, cât baza e goală: videoclipuri publice de test, [MDN CC0](https://developer.mozilla.org/) și [samplelib.com](https://samplelib.com/). Sunt marcate „date de test”.
-- Clipurile și piesele de test din `montaj/date_test.py` sunt generate sintetic.
+**Date:**
+- Clipurile din demo sunt TikTok-uri publice de la NIBIRU, folosite local, doar pentru test. Alte clipuri de test sunt publice (MDN CC0, samplelib.com) sau generate sintetic. Toate sunt marcate „date de test”.
 - Clipurile reale vin de la publicul hackathonului, cu acord, și de la organizatori.
 
-**Unelte AI**
-- Codul a fost scris cu ajutorul Claude Code (Anthropic), folosit ca asistent de programare de toți trei membrii echipei.
-- Produsul în sine nu trimite imagini sau sunet către modele AI: analiza și montajul rulează local, cu reguli pe semnale.
-- Ce se vede în cadru (scenă, mulțime, artificii, parc, zi), pentru poveștile din reclame: `analiza/teme.py` (MobileCLIP2-S0, open_clip) și `montaj/scena.py` (clasificatoarele din macOS). Ambele rulează pe laptop, nu trimit nimic pe internet și primesc doar cadre micșorate la 64 px lățime și blurate, în care nicio față nu se mai poate recunoaște. Nu detectează, nu recunosc și nu păstrează persoane (Art. 9.5).
-- Alegerea cadrelor în montaj (`montaj/decizie.py`, `liquid/d1.3-ultra` prin OpenRouter): doar cifre și etichete pe moment, fără imagini, sunet sau handle-uri.
-- Muzica de festival din demo (`montaj/muzica.py`) e generată cu ElevenLabs Music (`music_v1`), instrumentală, din prompturi text: nu pleacă nicio filmare sau dată personală. Piesele sunt marcate „generată cu AI” în bibliotecă.
-- Filmările de cameră din `/admin/ads` au oameni care nu și-au dat acordul. Nu le blurăm automat, pentru că ar însemna să detectăm fețe. Fiecare reclamă dintr-un lot intră în feed doar după ce cineva din echipă o verifică și apasă „Approve”.
-- În `/admin/ads`, judecătorul (`montaj/judecator.py`) trimite către `liquid/d1.3-ultra` (API-ul de decizii OpenRouter) doar numere și etichete pe moment: zona, secundele, sunetul, mișcarea mulțimii, creșterea bruscă și calitatea imaginii, între 0 și 1. Nu trimite imagini, sunet, fețe, handle-uri sau nume. Modelul notează momentele și alege începuturile; dacă nu răspunde, decid regulile. Reclamele astfel alese sunt marcate pe cadrul de final: „montaj automat, ales cu AI” (Art. 9.2). Cost: sub 0,001 $ pe lot.
+**Unelte AI:**
+- Codul a fost scris cu ajutorul **Claude Code** (Anthropic), folosit ca asistent de programare de toți cei trei membri ai echipei.
+- **Ce se vede în cadru** (scenă, mulțime, artificii, zi): MobileCLIP2 și clasificatoarele din macOS, ambele local, pe imagini micșorate și blurate. Nu detectează și nu recunosc persoane.
+- **`liquid/d1.3-ultra`** (prin OpenRouter): alege cadrele, notează momentele dintr-un lot și alege textele de pe ecran din biblioteca noastră. Primește doar cifre, etichete și textele bibliotecii, niciodată imagini, sunet, fețe sau nume. Dacă nu răspunde, decid regulile.
+- **ElevenLabs Music:** piesele de festival din demo sunt generate din prompturi text, instrumental, și sunt marcate „generată cu AI”.
