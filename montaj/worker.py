@@ -34,6 +34,7 @@ from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
 import judecator
+import decizie_live
 import piesa_auto
 import povesti
 import qa
@@ -227,7 +228,9 @@ def proceseaza(sb, job: dict):
                             hooks=ai and ai["hooks"],
                             # muzica generată cu AI se declară în reclamă (Art. 9.2); altfel finalul rămâne curat
                             eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste
-                            else "muzică generată cu AI · PULSE" if "elevenlabs" in (piesa.get("artist") or "").lower() else None)
+                            else "muzică generată cu AI · PULSE" if "elevenlabs" in (piesa.get("artist") or "").lower() else None,
+                            # câte reclame a cerut omul (1–3) și ce a ținut publicul: decizie_live.py alege câte încep live
+                            reclame=job.get("ads_count") or 3, istoric=decizie_live.istoric_din_feed(sb))
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
     # poarta de la final: ce pică nu se urcă și nu apare în feed
@@ -262,26 +265,32 @@ def proceseaza(sb, job: dict):
     sb.table("ads").insert(randuri).execute()
     print(f"job {job['id'][:8]}: {len(rez)} reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
+    plan = ((ai or {}).get("plan") if job.get("batch_id") else None) or {"model": None, "variants": {}}
+    if rez:                                          # decizia live, la toate job-urile (din ea învață decizie_live.istoric_din_feed)
+        plan["live_decision"] = rez[0].get("decizie_live")
+        plan["ads_requested"] = job.get("ads_count") or 3
+    for r in rez:
+        plan["variants"].setdefault(r["variant"], {})["opening"] = r.get("opening")
     if job.get("batch_id"):
-        plan = (ai or {}).get("plan") or {"model": None, "variants": {}}
         for r in rez:
             if r.get("plan"):
                 p = r["plan"]
-                plan["variants"][r["variant"]] = {
+                plan["variants"][r["variant"]].update({
                     "by": "story", "story": p["story"], "themes": p["themes"],
                     "why": (f"Story: {p['story']}. " + " → ".join(povesti.NUME.get(t, t) for t in p["themes"])
-                            + f". {p['continued_cuts']} of {p['cuts']} cuts carry on the same shot.")}
+                            + f". {p['continued_cuts']} of {p['cuts']} cuts carry on the same shot.")})
                 plan["model"] = plan.get("model") or "local scene model (MobileCLIP2-S0, no faces)"
-            plan["variants"].setdefault(r["variant"], {"by": "rule", "why": "Picked by the usual rule."})
+            if "by" not in plan["variants"][r["variant"]]:
+                plan["variants"][r["variant"]].update({"by": "rule", "why": "Picked by the usual rule."})
             plan["variants"][r["variant"]]["clip_ids"] = r["clip_ids"]
             if r.get("texte"):                       # textele de pe ecran (carlige.py) și cine le-a ales
                 plan["variants"][r["variant"]]["copy"] = {k: r["texte"][k] for k in ("carlig", "drop", "indemn", "ales_de")}
         for v, p in picate.items():
             plan["variants"].setdefault(v, {})["failed_check"] = p
-        try:
-            sb.table("jobs").update({"plan": plan}).eq("id", job["id"]).execute()
-        except Exception as e:
-            print(f"jobs.plan nu s-a scris (migrarea 20261212_1520?): {e}", flush=True)
+    try:
+        sb.table("jobs").update({"plan": plan}).eq("id", job["id"]).execute()
+    except Exception as e:
+        print(f"jobs.plan nu s-a scris (migrarea 20261212_1520?): {e}", flush=True)
     # variantele picate rămân scrise la job, ca /admin/ads să arate de ce lipsesc
     return "; ".join(f"Variant {v} failed the final check: {', '.join(p)}" for v, p in picate.items()) or None
 

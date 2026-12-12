@@ -112,7 +112,7 @@ def run_queue(sb):
 def finish_batches(sb):
     """Loturile `analyzing` fără clipuri în lucru: cu destule momente bune -> job de montaj (status `queued`),
     altfel `failed` cu motivul. Revendicare atomică pe status, iar indexul unic pe jobs.batch_id oprește dublurile."""
-    for b in sb.table("batches").select("id,song_id").eq("status", "analyzing").execute().data:
+    for b in sb.table("batches").select("*").eq("status", "analyzing").execute().data:
         clips = sb.table("clips").select("status,hidden,quality,moments").eq("batch_id", b["id"]).execute().data
         if any(c["status"] in ("uploaded", "processing") for c in clips):
             continue
@@ -127,7 +127,7 @@ def finish_batches(sb):
         if not sb.table("batches").update({"status": "queued"}).eq("id", b["id"]).eq("status", "analyzing").execute().data:
             continue
         try:
-            sb.table("jobs").insert({"song_id": b["song_id"], "batch_id": b["id"]}).execute()
+            sb.table("jobs").insert({"song_id": b["song_id"], "batch_id": b["id"], "ads_count": b.get("ads_count") or 3}).execute()
             print(f"[lot] {b['id']} -> job de montaj ({len(good)} clipuri bune, {n} momente)", flush=True)
         except Exception as e:
             sb.table("batches").update({"status": "failed", "error": f"Could not start the edit: {e}"[:500]}).eq("id", b["id"]).execute()

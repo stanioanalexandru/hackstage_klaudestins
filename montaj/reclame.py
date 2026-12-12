@@ -12,6 +12,7 @@ from pathlib import Path
 import beat
 import carlige
 import decizie
+import decizie_live
 import endcard
 import miscare
 import povesti
@@ -30,7 +31,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               sponsor: Path | None = None, stil: dict | None = STIL,
               texte: dict | None = TEXT_VARIANTE, potrivire: bool = True, efecte: bool = True,
               scene: bool = True, hooks: dict | None = None, eticheta: str | None = None,
-              pe_povesti: bool = True, seed: str | None = None) -> list[dict]:
+              pe_povesti: bool = True, seed: str | None = None, reclame: int = 3,
+              istoric: dict | None = None) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat. Dacă un clip are `song_id` /
@@ -43,12 +45,15 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     construită doar din clipurile rămase după regulile din scena.py.
 
     `seed`: alegerea textelor (carlige.py); fără el, alte texte la fiecare rulare.
+    `reclame`: câte variante face (1–3, în ordinea A, B, C), cât a cerut omul în Studio sau în Ads maker.
+    `istoric`: ținute / vizionări din feed pe tip de început; decizie_live.py decide câte variante încep live.
     Cu `stil` și `texte`, reclama are forma premium: cârlig + numele festivalului peste un cadru lung cu scena,
     tăieturi rapide de la drop, iar la final imaginea blurată cu „BUY YOUR TICKET NOW”.
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde, texte}].
     """
     premium = bool(stil and texte and stil.get("ritm_drop"))
+    variante = list(VARIANTE)[:max(1, min(len(VARIANTE), int(reclame or 3)))]
     cale_piesa = dir_piesa / piesa["file_name"]
     momente = selectie.pool(clipuri)
     if scene:                                        # fără alt artist pe piesa asta, fără mâncare și vorbit la cameră
@@ -86,14 +91,17 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
 
     # clipuri filmate chiar pe piesa asta: reclama începe cu sunetul lor, apoi intră piesa de studio
     live = sunet.deschideri(clipuri, piesa, probe(cale_piesa)["durata"], hook_clip) if potrivire else {}
-    if live:
-        plan = {v: timp(x["start_piesa"], True, x["capat"]) for v, x in live.items()}
-        for v, x in live.items():
-            x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
-        stil = {**stil, "zoom": 0} if stil else None   # începutul live vorbește singur: textul pe beat intră abia pe drop
-    else:
+    # modelul de decizie: câte variante încep live (clipuri live distincte + ce a ținut publicul în feed), măcar una
+    pe_live, motiv_live = decizie_live.decide({v: x for v, x in live.items() if v in variante}, len(variante), istoric)
+    live = {v: live[v] for v in pe_live}
+    print(f"  deschidere live: {motiv_live['why']}", flush=True)
+    plan = {v: timp(x["start_piesa"], True, x["capat"]) for v, x in live.items()}
+    for v, x in live.items():
+        x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
+    if len(live) < len(variante):
         comun = timp(float(piesa["chorus_s"]), False)
-        plan = {v: comun for v in VARIANTE}
+        plan.update({v: comun for v in variante if v not in live})
+    stil_live = {**stil, "zoom": 0} if stil else None   # începutul live vorbește singur: textul pe beat intră abia pe drop
 
     # povești pe teme (povesti.py), doar din clipurile rămase după regulile din scena.py;
     # cu un clip filmat chiar pe piesă, începutul live rămâne cum îl face sunet.py (fără poveste)
@@ -101,7 +109,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     din_poveste = [c for c in clipuri if (c.get("id") or c["file"]) not in scos]
     if pe_povesti and not live and povesti.se_poate(din_poveste):
         inceputuri, uz = [], {}
-        for varianta in VARIANTE:
+        for varianta in variante:
             montaje[varianta], planuri[varianta] = povesti.monteaza(din_poveste, varianta, plan[varianta]["durate"],
                                                                     evita=inceputuri, uz=uz, scena_intai=premium)
             inceputuri.append(povesti._cheie(montaje[varianta][0]["clip"]))
@@ -114,9 +122,9 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
     # clipurile alese de judecătorul AI ca început sunt ocolite de variantele pe care le decide regula
     alegeri, folosite, aparitii, dupa_hook = {}, [c for c, _ in (hooks or {}).values()], {}, set()
-    for varianta, emotie in (() if montaje else VARIANTE.items()):
+    for varianta, emotie in (() if montaje else [(v, VARIANTE[v]) for v in variante]):
         niveluri, n = plan[varianta]["niveluri"], len(plan[varianta]["durate"])
-        if live:
+        if varianta in live:
             alegeri[varianta] = selectie.potriveste(momente, live[varianta]["m"], niveluri, aparitii)
         else:
             # premium: primul cadru, lung, e scena (artistul), sub cârlig; momentul ales de AI vine pe drop
@@ -126,7 +134,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
                                                hook_cheie=scena_cheie or (hooks or {}).get(varianta))
         if niveluri:                                 # d1.3 alege restul cadrelor; fără cheie sau internet rămâne alegerea locală
             alegeri[varianta] = decizie.alege(momente, alegeri[varianta][0], niveluri, plan[varianta]["durate"], varianta,
-                                              aparitii, dupa_hook, bool(live) or premium) or alegeri[varianta]
+                                              aparitii, dupa_hook, varianta in live or premium) or alegeri[varianta]
         folosite.append(alegeri[varianta][0]["cheie"][0])
         for cheie in {m["cheie"] for m in alegeri[varianta]}:
             aparitii[cheie] = aparitii.get(cheie, 0) + 1
@@ -135,8 +143,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     copy = {}
     if premium:
         ce_se_vede = {v: carlige.continut([s["tema"] for s in montaje.get(v) or []],
-                                          [m.get("tip") for m in alegeri.get(v) or []]) for v in VARIANTE}
-        copy = carlige.alege(ce_se_vede, seed or f"{out}-{time.time_ns()}", plan["A"]["durate"][0], piesa.get("title"))
+                                          [m.get("tip") for m in alegeri.get(v) or []]) for v in variante}
+        copy = carlige.alege(ce_se_vede, seed or f"{out}-{time.time_ns()}", plan[variante[0]]["durate"][0], piesa.get("title"))
         for v, c in copy.items():
             print(f"  {v}: „{c['carlig'].replace('|', ' ')}” · drop „{c['drop']}” · „{c['indemn']}” ({c['ales_de']})", flush=True)
 
@@ -198,7 +206,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             coloana, de_la = sunet.pista(cale_piesa, start_piesa, durate, niveluri, beat_s, out / f"_sunet_{varianta}.wav",
                                          live=(segmente[0]["file"], segmente[0]["start"]) if x else None), 0.0
         video = randeaza(segmente, coloana, de_la,
-                         out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt,
+                         out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil_live if x else stil, text_png=txt,
                          efecte=tranzitii.plan(durate, niveluri, beats, varianta, bool(x) or premium) if efecte and stil else None,
                          text_pana_la=total if premium else None, fundal_final=t_fin if premium else None)
         for temporar in (png, coloana if coloana != cale_piesa else None):
@@ -211,6 +219,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             "variant": varianta,
             "hook_emotion": alese[0]["emotion"] if alese else emotie,
             "plan": planuri.get(varianta),
+            "opening": "live" if x else "scena",
+            "decizie_live": motiv_live,
             "live": {"clip": segmente[0]["m"]["clip"]["file"], "secunde": round(durate[0], 2),
                      "piesa_de_la": round(start_piesa + durate[0], 2)} if x else None,
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
@@ -220,10 +230,10 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
                          for s in segmente],
         }
 
-    # cele 3 variante se randează în paralel (procese ffmpeg separate)
+    # variantele cerute se randează în paralel (procese ffmpeg separate)
     out.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=len(VARIANTE)) as ex:
-        rezultate = list(ex.map(lambda kv: una(*kv), VARIANTE.items()))
+    with ThreadPoolExecutor(max_workers=len(variante)) as ex:
+        rezultate = list(ex.map(lambda v: una(v, VARIANTE[v]), variante))
     return rezultate
 
 
