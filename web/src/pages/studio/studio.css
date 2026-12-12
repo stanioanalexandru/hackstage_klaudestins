@@ -39,3 +39,13 @@
 .ps-dot.ps-done { background: #5be38f; }
 .ps-dot.ps-failed { background: #ff6b6b; }
 .ps-dot.ps-queued, .ps-dot.ps-running { background: #ffc861; }
+
+/* D7 · harta hook-ului */
+.ps-harta { margin-top: 2rem; padding: 1rem; background: #15151c; border: 1px solid #2a2a33; border-radius: 12px; }
+.ps-harta h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.ps-harta svg { width: 100%; height: auto; display: block; }
+.ps-h-bara { fill: #ff3d7f; opacity: 0.45; }
+.ps-h-varf { fill: #ff3d7f; }
+.ps-h-axa { stroke: #444; }
+.ps-h-refren { stroke: #ffc861; stroke-dasharray: 4 3; }
+.ps-h-eticheta { fill: #8b8b98; font-size: 11px; }

@@ -1,6 +1,6 @@
-# David · 12:19
-- În lucru: P1, D7 harta hook-ului în /studio
-- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri)
+# David · 12:23
+- În lucru: nimic; la 18:00 D5 din nou pe datele finale (`prerandare.py`)
+- Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri); D7 (harta hook-ului în /studio)
 - K3: doar date de TEST sintetice (`montaj/date_test.py`); lipsesc clipurile și piesele reale
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
@@ -9,3 +9,4 @@
 - De știut: securitate: doar conturile din tabelul `staff` sunt echipă (migrarea `20261212_1310_david_securitate_echipa.sql`, deja rulată); un cont oarecare are aceleași drepturi ca un vizitator
 - De știut: contul echipei pentru /studio și /admin e la David în `.env` (PULSE_ECHIPA_EMAIL / PULSE_ECHIPA_PAROLA); cont nou în echipă = rând în `staff`
 - Pentru Marian: clipurile de test (K3) și filmarea de cameră de 2 min sunt în bucket-ul `media`, la `test-montaj/` (`camera_test_2min.mp4`)
+- De știut: în Supabase sunt și 6 clipuri de concert de TEST (D6), recunoscute pe „Piesă de test 120 BPM”
