@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/cfc3642d-035a-4932-bd3e-f7aca6ef349a
+
 # PULSE
 
 **Reclame de festival făcute din filmările publicului.**
@@ -42,8 +46,6 @@ Fiecare reclamă are 15 secunde, e verticală (9:16), are sunet și urmează ace
 **Reclamele nu seamănă între ele.** Textele vin dintr-o bibliotecă scrisă de noi: 40 de cârlige, 16 cuvinte pentru drop și 18 îndemnuri. Le-am construit după tiparele care țin oamenii atenți în primele două secunde: curiozitate, FOMO, POV, contrast. Un model AI alege, pentru fiecare variantă, textul potrivit cu ce se vede în ea (noapte, apus, mulțime, scenă). Modelul nu scrie text nou, deci tot ce apare pe ecran e un text verificat de noi. Cele trei variante au mereu texte diferite, iar cârligele folosite recent nu se repetă la loturile următoare. Nu folosim cifre sau mesaje de tip „sold out” pe care nu le putem dovedi.
 
 ### Exemplu
-
-<!-- reclama de exemplu: se adaugă aici -->
 
 **De ce unele cadre din exemplu sunt neclare sau au logo TikTok.** Pentru demo am folosit clipuri publice de pe TikTok, de la festivalul NIBIRU. TikTok le comprimă puternic și le pune watermark, iar de aici vin imaginea mai moale și sigla din colț. În folosirea reală, publicul urcă filmarea direct din telefon, la calitatea originală, deci reclamele vor fi clare și fără watermark.
 
