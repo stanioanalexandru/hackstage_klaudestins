@@ -8,6 +8,7 @@ randează variantele A/B/C, le urcă în bucket-ul `media` și scrie 3 rânduri 
     .venv/bin/python worker.py --piese           # urcă piesele din piese.json în `songs` + `media/piese/`
     .venv/bin/python worker.py --job-test        # creează un job pe prima piesă (pentru test)
     .venv/bin/python worker.py --clipuri-test    # urcă clipurile de TEST (is_test = true)
+    .venv/bin/python worker.py --concert-test    # urcă clipurile de concert de TEST (D6)
     .venv/bin/python worker.py --sterge-test     # șterge clipurile, job-urile și reclamele de test puse de aici
 
 Cheile se citesc din `.env` din rădăcina repo-ului: SUPABASE_URL și SUPABASE_SECRET_KEY
@@ -20,11 +21,12 @@ import shutil
 import sys
 import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
 
 from dotenv import load_dotenv
-from supabase import create_client
+from supabase import ClientOptions, create_client
 
 import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
@@ -41,7 +43,7 @@ def client():
     key = os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
         sys.exit("Lipsesc SUPABASE_URL și SUPABASE_SECRET_KEY din .env")
-    return create_client(url, key)
+    return create_client(url, key, options=ClientOptions(storage_client_timeout=300, postgrest_client_timeout=60))
 
 
 def urca(sb, local: Path, cale: str, tip: str) -> str:
@@ -98,19 +100,23 @@ def proceseaza(sb, job: dict):
                             hook_clip=job.get("hook_clip_id"))
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
+    t_up = time.time()
+    with ThreadPoolExecutor(max_workers=6) as ex:                     # 6 fișiere urcate în paralel
+        urls = {(r["variant"], k): ex.submit(urca, sb, r[k], f"ads/{job['id']}/{r['variant']}.{ext}", tip)
+                for r in rez for k, ext, tip in (("file", "mp4", "video/mp4"), ("thumb", "jpg", "image/jpeg"))}
+        urls = {k: f.result() for k, f in urls.items()}
+    t_up = time.time() - t_up
     sb.table("ads").delete().eq("job_id", job["id"]).execute()      # job reluat: fără dubluri
-    for r in rez:
-        baza = f"ads/{job['id']}/{r['variant']}"
-        sb.table("ads").insert({
-            "job_id": job["id"],
-            "variant": r["variant"],
-            "hook_emotion": r["hook_emotion"],
-            "clip_ids": r["clip_ids"],
-            "file_url": urca(sb, r["file"], baza + ".mp4", "video/mp4"),
-            "thumb_url": urca(sb, r["thumb"], baza + ".jpg", "image/jpeg"),
-            "is_test": test,
-        }).execute()
-    print(f"job {job['id'][:8]}: 3 reclame în {time.time() - t0:.1f} s"
+    sb.table("ads").insert([{
+        "job_id": job["id"],
+        "variant": r["variant"],
+        "hook_emotion": r["hook_emotion"],
+        "clip_ids": r["clip_ids"],
+        "file_url": urls[(r["variant"], "file")],
+        "thumb_url": urls[(r["variant"], "thumb")],
+        "is_test": test,
+    } for r in rez]).execute()
+    print(f"job {job['id'][:8]}: 3 reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
 
 
@@ -152,10 +158,10 @@ def sincronizeaza_piese(sb):
             print("adăugată", p["title"])
 
 
-def clipuri_test(sb):
+def clipuri_test(sb, sursa: Path = MOMENTE_JSON):
     from media import probe, thumbnail
-    for c in json.loads(MOMENTE_JSON.read_text()):
-        f = CLIPURI / c["file"]
+    for c in json.loads(sursa.read_text()):
+        f = sursa.parent / c["file"]
         cale = f"{PREFIX_TEST}/{c['file']}"
         (CACHE / "thumbs").mkdir(parents=True, exist_ok=True)
         thumb = thumbnail(f, CACHE / "thumbs" / (f.stem + ".jpg"), la=1.0)
@@ -206,6 +212,7 @@ def main():
     ap.add_argument("--o-data", action="store_true")
     ap.add_argument("--piese", action="store_true")
     ap.add_argument("--clipuri-test", action="store_true")
+    ap.add_argument("--concert-test", action="store_true", help="urcă clipurile de concert de TEST (D6)")
     ap.add_argument("--job-test", action="store_true")
     ap.add_argument("--sterge-test", action="store_true")
     a = ap.parse_args()
@@ -215,6 +222,8 @@ def main():
         return sincronizeaza_piese(sb)
     if a.clipuri_test:
         return clipuri_test(sb)
+    if a.concert_test:
+        return clipuri_test(sb, MEDIA / "concert" / "concert.json")
     if a.job_test:
         return job_test(sb)
     if a.sterge_test:

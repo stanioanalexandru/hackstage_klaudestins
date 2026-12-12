@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import HartaHook from './HartaHook'
 import './studio.css'
 
 type Song = { id: string; title: string | null; artist: string | null; bpm: number | null; chorus_s: number | null }
@@ -157,6 +158,8 @@ export default function Studio() {
         </section>
       )}
       {ads.length > 0 && <p className="ps-muted ps-note">Montaj generat automat de PULSE din filmările publicului.</p>}
+
+      {songId && <HartaHook songId={songId} chorus={song?.chorus_s ?? null} />}
 
       {recent.length > 0 && (
         <section className="ps-recent">

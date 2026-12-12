@@ -15,7 +15,8 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 
 
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
-              cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None) -> list[dict]:
+              cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
+              sponsor: Path | None = None) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
@@ -37,10 +38,11 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             segmente.append({"file": f, "start": selectie.fereastra(m, d, info[f]["durata"]),
                              "dur": d, "are_audio": info[f]["are_audio"], "m": m})
         handles = [s["m"]["clip"].get("handle") for s in segmente]
-        png = endcard.deseneaza(handles, out / f"_final_{varianta}.png")
+        nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
+        png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor)
         video = randeaza(segmente, dir_piesa / piesa["file_name"], start_piesa,
-                         out / f"reclama_{varianta}.mp4", png, DURATA_FINAL)
-        thumb = thumbnail(video, out / f"reclama_{varianta}.jpg")
+                         out / f"{nume}.mp4", png, DURATA_FINAL)
+        thumb = thumbnail(video, out / f"{nume}.jpg")
         png.unlink(missing_ok=True)
         rezultate.append({
             "variant": varianta,
@@ -57,13 +59,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--piesa", default=None)
     ap.add_argument("--out", default=str(RECLAME))
+    ap.add_argument("--sponsor", default=None, help="PNG cu logo-ul sponsorului (D8): face aceleași reclame cu logo la final")
     a = ap.parse_args()
 
     clipuri = json.loads(MOMENTE_JSON.read_text())
     piese = json.loads(PIESE_JSON.read_text())
     piesa = next((p for p in piese if p["id"] == a.piesa), piese[0])
 
-    for r in genereaza(clipuri, piesa, PIESE, Path(a.out)):
+    sponsor = Path(a.sponsor) if a.sponsor else None
+    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")
         for s in r["segmente"]:
