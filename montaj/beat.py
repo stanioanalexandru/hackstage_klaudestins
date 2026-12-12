@@ -81,3 +81,28 @@ def taieturi_ritm(beats, ritm: list[int], durata: float = DURATA, minim: float =
     while len(granite) > 2 and granite[-1] - granite[-2] < max(minim, 0.6):
         granite.pop(-2)
     return [b - a for a, b in zip(granite, granite[1:])]
+
+
+def niveluri(piesa, start: float, durate: list[float]) -> list[float]:
+    """Cât de puternică e piesa în fiecare segment, 0 (calm) – 1 (drop): volum + forța atacurilor.
+
+    Pragurile sunt fixe, ca o piesă calmă să iasă calmă peste tot; diferențele din interiorul
+    celor 15 s sunt mărite, ca părțile liniștite să se distingă de cele puternice.
+    """
+    inainte = min(0.5, start)                  # puțin context, ca lovitura de la început să se vadă ca atac
+    y, sr = librosa.load(str(piesa), sr=22050, mono=True, offset=start - inainte, duration=inainte + sum(durate))
+    if not len(y):
+        return [0.5] * len(durate)
+    atac = librosa.onset.onset_strength(y=y, sr=sr)
+    t = librosa.times_like(atac, sr=sr)
+    brut, a = [], inainte
+    for d in durate:
+        b = a + max(d, 1.0)                    # cel puțin ~2 beat-uri, altfel toba mare și cea mică par niveluri diferite
+        bucata, at = y[int(a * sr):int(b * sr)], atac[(t >= a) & (t < b)]
+        db = 20 * np.log10(np.sqrt(np.mean(bucata ** 2)) + 1e-9) if len(bucata) else -90.0
+        forta = float(at.mean()) if len(at) else 0.0
+        brut.append(0.5 * np.clip((db + 30) / 18, 0, 1) + 0.5 * np.clip((forta - 0.6) / 1.2, 0, 1))
+        a += d
+    brut = np.array(brut)
+    medie = np.average(brut, weights=durate)
+    return [float(x) for x in np.clip(medie + 1.5 * (brut - medie), 0, 1)]
