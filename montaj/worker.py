@@ -46,10 +46,22 @@ def client():
     return create_client(url, key, options=ClientOptions(storage_client_timeout=300, postgrest_client_timeout=60))
 
 
+def reincearca(f, incercari: int = 4):
+    """Supabase mai dă erori temporare (520, timeout): reîncercăm cu pauză crescătoare."""
+    for i in range(incercari):
+        try:
+            return f()
+        except Exception as e:
+            if i == incercari - 1:
+                raise
+            print(f"  eroare temporară ({str(e)[:60]}…), reîncerc", flush=True)
+            time.sleep(2 * (i + 1))
+
+
 def urca(sb, local: Path, cale: str, tip: str) -> str:
-    with open(local, "rb") as f:
-        sb.storage.from_(BUCKET).upload(cale, f.read(), {"content-type": tip, "upsert": "true",
-                                                          "cache-control": "3600"})
+    data = local.read_bytes()
+    reincearca(lambda: sb.storage.from_(BUCKET).upload(
+        cale, data, {"content-type": tip, "upsert": "true", "cache-control": "3600"}))
     return sb.storage.from_(BUCKET).get_public_url(cale).rstrip("?")
 
 
@@ -57,8 +69,11 @@ def descarca(url: str, dest: Path) -> Path:
     if not dest.exists() or dest.stat().st_size == 0:
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(".part")
-        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
-            shutil.copyfileobj(r, f)
+
+        def ia():
+            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
+        reincearca(ia)
         tmp.rename(dest)
     return dest
 
@@ -158,17 +173,30 @@ def sincronizeaza_piese(sb):
             print("adăugată", p["title"])
 
 
+def proxy_9x16(src: Path) -> Path:
+    """Proxy-ul pe care îl face și analiza: 720x1280, H.264, AAC. Clipurile orizontale se taie la centru."""
+    import subprocess
+    out = CACHE / "proxy" / src.name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src),
+                    "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(out)], check=True)
+    return out
+
+
 def clipuri_test(sb, sursa: Path = MOMENTE_JSON):
     from media import probe, thumbnail
     for c in json.loads(sursa.read_text()):
-        f = sursa.parent / c["file"]
+        f = proxy_9x16(sursa.parent / c["file"])        # ca analiza: H.264 720x1280, tăiat la 9:16
         cale = f"{PREFIX_TEST}/{c['file']}"
         (CACHE / "thumbs").mkdir(parents=True, exist_ok=True)
         thumb = thumbnail(f, CACHE / "thumbs" / (f.stem + ".jpg"), la=1.0)
         rand = {
             "source": "telefon", "handle": c["handle"], "zone": c["zone"], "consent": True,
-            "raw_path": cale, "proxy_url": urca(sb, f, cale, "video/mp4"),
-            "thumb_url": urca(sb, thumb, f"{PREFIX_TEST}/{f.stem}.jpg", "image/jpeg"),
+            # ?v= schimbă adresa la fiecare urcare, ca browserele să nu țină versiunea veche din cache
+            "raw_path": cale, "proxy_url": urca(sb, f, cale, "video/mp4") + f"?v={int(time.time())}",
+            "thumb_url": urca(sb, thumb, f"{PREFIX_TEST}/{f.stem}.jpg", "image/jpeg") + f"?v={int(time.time())}",
             "duration_s": probe(f)["durata"], "moments": c["moments"],
             "e_score": max(m["score"] for m in c["moments"]),
             "status": "ready", "approved": True, "is_test": True,
