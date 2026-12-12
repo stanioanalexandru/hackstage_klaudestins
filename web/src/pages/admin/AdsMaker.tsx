@@ -16,8 +16,8 @@ type Batch = {
   id: string; song_id: string | null; zone: string | null; status: 'uploading' | 'analyzing' | 'queued' | 'failed'
   error: string | null; is_test: boolean; created_at: string; songs?: { title: string | null } | null
 }
-type PlanVariant = { by?: 'ai' | 'rule' | 'story'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[] }
-type Plan = { model: string | null; moments_seen?: number; moments_dropped?: number; dropped?: string[]; variants: Record<string, PlanVariant> }
+type PlanVariant = { by?: 'ai' | 'rule' | 'story'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[]; opening?: 'live' | 'scena' | null }
+type Plan = { model: string | null; moments_seen?: number; moments_dropped?: number; dropped?: string[]; variants: Record<string, PlanVariant>; live_decision?: { why?: string } | null }
 type Job = { id: string; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; plan?: Plan | null }
 type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null; clip_ids: string[] | null; approved?: boolean | null }
 type Song = { id: string; title: string | null; artist: string | null }
@@ -53,6 +53,7 @@ export default function AdsMaker() {
   const [zone, setZone] = useState('main_stage')
   const [credit, setCredit] = useState('')
   const [isTest, setIsTest] = useState(false)
+  const [cate, setCate] = useState(3)
   const [files, setFiles] = useState<File[]>([])
   const [sending, setSending] = useState<{ done: number; total: number } | null>(null)
   const [batches, setBatches] = useState<Batch[]>([])
@@ -84,7 +85,7 @@ export default function AdsMaker() {
     setErr('')
     const handle = credit.trim() ? '@' + credit.trim().replace(/^@+/, '') : null
     const { data: b, error } = await supabase.from('batches')
-      .insert({ song_id: songId, zone, is_test: isTest }).select().single()
+      .insert({ song_id: songId, zone, is_test: isTest, ads_count: cate }).select().single()
     if (error || !b) { setErr('Could not start the batch: ' + (error?.message ?? 'no row')); return }
     setSelId(b.id)
     setSending({ done: 0, total: ok.length })
@@ -119,15 +120,23 @@ export default function AdsMaker() {
 
       <section className="amk-new pl-glass" aria-labelledby="amk-new-h">
         <p className="pl-eyebrow">Ads maker</p>
-        <h2 id="amk-new-h" className="amk-h">Upload footage, get three ads</h2>
+        <h2 id="amk-new-h" className="amk-h">Upload footage, get up to three ads</h2>
         <p className="amk-sub">Every clip goes through the quality check. Dark, blurry, blown-out or shaky footage is left out, and only the moments that pass go into the ads.</p>
 
-        <label className="amk-field">
-          <span>Track</span>
-          <select value={songId} onChange={(e) => setSongId(e.target.value)} disabled={!!sending}>
-            {songs.map((s) => <option key={s.id} value={s.id}>{s.title}{s.artist ? ` · ${s.artist}` : ''}</option>)}
-          </select>
-        </label>
+        <div className="amk-row2 amk-row-track">
+          <label className="amk-field">
+            <span>Track</span>
+            <select value={songId} onChange={(e) => setSongId(e.target.value)} disabled={!!sending}>
+              {songs.map((s) => <option key={s.id} value={s.id}>{s.title}{s.artist ? ` · ${s.artist}` : ''}</option>)}
+            </select>
+          </label>
+          <label className="amk-field">
+            <span>Ads</span>
+            <select value={cate} onChange={(e) => setCate(Number(e.target.value))} disabled={!!sending}>
+              {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
         <div className="amk-row2">
           <label className="amk-field">
             <span>Zone</span>
@@ -266,6 +275,7 @@ function BatchView({ b }: { b: Batch }) {
                 <span><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</span>
                 {plan?.variants[a.variant]?.by === 'ai' && <span className="amk-ai">AI pick</span>}
                 {plan?.variants[a.variant]?.by === 'story' && <span className="amk-ai">AI story</span>}
+                {plan?.variants[a.variant]?.opening === 'live' && <span className="amk-ai">Opens live</span>}
                 {plan?.variants[a.variant]?.why && <small>{plan.variants[a.variant].why}</small>}
                 {a.approved !== undefined && (
                   <div className="amk-approve">
@@ -282,6 +292,7 @@ function BatchView({ b }: { b: Batch }) {
         </div>
       )}
       {job?.status === 'done' && job.error && <p className="amk-note">{job.error}. That variant was not published.</p>}
+      {plan?.live_decision?.why && <p className="amk-note">Live opening: {plan.live_decision.why}.</p>}
       {plan?.model && (
         <details className="amk-aibox">
           <summary>

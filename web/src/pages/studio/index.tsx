@@ -7,7 +7,12 @@ import './studio.css'
 
 type Song = { id: string; title: string | null; artist: string | null; bpm: number | null; chorus_s: number | null; file_name: string | null }
 type Clip = { id: string; handle: string | null; zone: string | null; e_score: number | null; thumb_url: string | null }
-type Job = { id: string; song_id: string | null; hook_clip_id: string | null; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; created_at: string }
+type Job = {
+  id: string; song_id: string | null; hook_clip_id: string | null; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; created_at: string
+  ads_count?: number | null
+  plan?: { live_decision?: { k?: number; n?: number; why?: string } | null; variants?: Record<string, { opening?: 'live' | 'scena' | null }> } | null
+}
+const MAX_RECLAME = 9 // one job makes up to 3 (A, B, C); above that Studio starts several jobs
 type Ad = {
   id: string; variant: 'A' | 'B' | 'C'; hook_emotion: string | null; file_url: string | null; thumb_url: string | null
   is_test: boolean | null; clip_ids: string[] | null; approved?: boolean | null
@@ -42,6 +47,7 @@ export default function Studio() {
   const [songId, setSongId] = useState<string | null>(null) // null = not chosen yet; '' = from the clips
   const [hookId, setHookId] = useState('')
   const [alegClip, setAlegClip] = useState(false)
+  const [cate, setCate] = useState(3)
   const [job, setJob] = useState<Job | null>(null)
   const [ads, setAds] = useState<Ad[]>([])
   const [varianta, setVarianta] = useState<Ad['variant']>('A')
@@ -104,12 +110,15 @@ export default function Studio() {
     setAds([])
     setVarianta('A')
     setBusy(true)
+    // 3 per job (A, B, C); 7 ads = jobs of 3 + 3 + 1, each with its own openings and on-screen texts
+    const loturi = Array.from({ length: Math.ceil(cate / 3) }, (_, i) => Math.min(3, cate - 3 * i))
     const { data, error } = await supabase.from('jobs')
-      .insert({ song_id: songId || null, hook_clip_id: (alegClip && hookId) || null }).select().single()
+      .insert(loturi.map((n) => ({ song_id: songId || null, hook_clip_id: (alegClip && hookId) || null, ads_count: n }))).select()
     setBusy(false)
-    if (error) return setErr(`Could not start: ${error.message}`)
+    if (error || !data?.length) return setErr(`Could not start: ${error?.message ?? 'no job'}`)
     pornit.current = Date.now()
-    setJob(data as Job)
+    setJob(data[0] as Job)
+    if (data.length > 1) incarcaRecente()
   }
 
   function deschide(j: Job) {
@@ -220,20 +229,34 @@ export default function Studio() {
               )}
             </div>
 
-            {/* 3 · Generate */}
+            {/* 3 · How many */}
             <div className="ps-group">
-              <span className="ps-step"><i>3</i> Generate</span>
+              <span id="ps-count-label" className="ps-step"><i>3</i> How many ads</span>
+              <div className="ps-count" role="group" aria-labelledby="ps-count-label">
+                <button type="button" aria-label="One ad fewer" disabled={cate <= 1} onClick={() => setCate((n) => Math.max(1, n - 1))}>−</button>
+                <output aria-live="polite">{cate}</output>
+                <button type="button" aria-label="One ad more" disabled={cate >= MAX_RECLAME} onClick={() => setCate((n) => Math.min(MAX_RECLAME, n + 1))}>+</button>
+              </div>
+              <small className="ps-muted">
+                If fans filmed the artist on this song, PULSE decides how many open with the live singing before the beat drops:
+                at least one, never the same clip twice, more when live openings keep people watching in the feed.
+              </small>
+            </div>
+
+            {/* 4 · Generate */}
+            <div className="ps-group">
+              <span className="ps-step"><i>4</i> Generate</span>
               <p className="ps-summary">
-                You get <b>3 ads of 15 s</b> (A, B, C) from <b>{clips.length} approved {clips.length === 1 ? 'clip' : 'clips'}</b>, on{' '}
+                You get <b>{cate} {cate === 1 ? 'ad' : 'ads'} of 15 s</b>{cate > 3 ? ` (${Math.ceil(cate / 3)} rounds of up to 3)` : ''} from <b>{clips.length} approved {clips.length === 1 ? 'clip' : 'clips'}</b>, on{' '}
                 <b>{numeMuzica}</b>{alegClip && hookClip ? <>, all opening with <b>{hookClip.handle ?? 'the clip you picked'}</b></> : null}.
-                {' '}About 30 seconds.
+                {' '}About {30 * Math.ceil(cate / 3)} seconds.
               </p>
               {muzicaTest && songs.length > 0 && (
                 <p className="ps-warn">This music is for tests: these ads cannot go into the feed.</p>
               )}
               {!clips.length && <p className="ps-warn">No approved clips yet: approve some in <Link to="/admin">Moderation</Link> first.</p>}
               <button className="pl-btn ps-go" onClick={genereaza} disabled={!songs.length || !clips.length || busy || !!inLucru || songId === null}>
-                {inLucru ? `${STARE[job!.status]}… ${secunde} s` : 'Generate 3 ads'}
+                {inLucru ? `${STARE[job!.status]}… ${secunde} s` : `Generate ${cate} ${cate === 1 ? 'ad' : 'ads'}`}
               </button>
               {err && <p className="err" role="alert">{err}</p>}
             </div>
@@ -277,7 +300,7 @@ export default function Studio() {
                 <div className="ps-video">
                   <video key={ad.id} src={ad.file_url ?? undefined} poster={ad.thumb_url ?? undefined}
                     controls playsInline preload="metadata" aria-label={`Ad ${ad.variant}`} />
-                  <span className="ps-video-tag">Ad {ad.variant} · {VARIANT[ad.variant].name}</span>
+                  <span className="ps-video-tag">Ad {ad.variant} · {job?.plan?.variants?.[ad.variant]?.opening === 'live' ? 'Opens live' : VARIANT[ad.variant].name}</span>
                 </div>
                 <figcaption>
                   <span className={`ps-state${ad.approved ? ' is-live' : ''}`}>{ad.approved ? 'In the feed' : 'Not published'}</span>
@@ -291,10 +314,11 @@ export default function Studio() {
 
               <div className="ps-detail">
                 <div>
-                  <h2 className="ps-h2">Your 3 ads are ready</h2>
+                  <h2 className="ps-h2">Your {ads.length === 1 ? 'ad is' : `${ads.length} ads are`} ready</h2>
                   <p className="ps-muted">
                     {jobSong ? `Music: ${jobSong.title}. ` : ''}Watch each one. Publish the ones you like: the feed shows them to the crowd and keeps the one people watch longest.
                   </p>
+                  {job?.plan?.live_decision?.why && <p className="ps-muted">Live opening: {job.plan.live_decision.why}.</p>}
                 </div>
                 <div className="ps-tiles" role="tablist" aria-label="Ads">
                   {ads.map((a) => (

@@ -164,3 +164,10 @@
 .ps-how li::before { content: counter(ps-how); font: 800 22px var(--display); color: var(--accent); }
 .ps-how span { font-size: 13px; line-height: 1.45; }
 @media (max-width: 900px) { .ps-how { grid-template-columns: minmax(0, 1fr); } }
+
+/* How many ads: − n + */
+.ps-count { display: inline-grid; grid-template-columns: 44px 56px 44px; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); width: max-content; }
+.ps-count button { height: 40px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; }
+.ps-count button:hover:not(:disabled) { background: var(--paper); color: var(--night); }
+.ps-count button:disabled { opacity: .35; cursor: default; }
+.ps-count output { text-align: center; font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 800; }
