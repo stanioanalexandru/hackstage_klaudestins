@@ -16,14 +16,7 @@ export default function HartaHook({ songId, chorus }: { songId: string; chorus: 
   }, [songId])
 
   if (rows === null) return null
-  if (!rows.length) {
-    return (
-      <section className="pl-glass ps-card ps-harta" aria-labelledby="ps-harta-title">
-        <h3 id="ps-harta-title" className="ps-h3">Hook map, second by second</h3>
-        <p className="ps-muted">No clip matched to this track yet (<code>sincron.py recunoaste --supabase</code>).</p>
-      </section>
-    )
-  }
+  if (!rows.length) return null // nobody filmed this song: nothing to show
 
   const durata = Math.max(30, Math.ceil(Math.max(...rows.map((r) => (r.song_offset_s ?? 0) + (r.duration_s ?? 0)))))
   const pe = Array.from({ length: durata }, (_, s) =>
@@ -35,7 +28,7 @@ export default function HartaHook({ songId, chorus }: { songId: string; chorus: 
 
   return (
     <section className="pl-glass ps-card ps-harta" aria-labelledby="ps-harta-title">
-      <h3 id="ps-harta-title" className="ps-h3">Hook map, second by second</h3>
+      <h3 id="ps-harta-title" className="ps-h3">Where the crowd films this song</h3>
       <p className="ps-muted">
         <strong>{rows.length}</strong> clips on this track. Most phones ({max}) are filming at second{' '}
         <strong>{varf}</strong>{chorus != null && Math.abs(varf - chorus) <= 4 ? ', right at the chorus' : ''}.
