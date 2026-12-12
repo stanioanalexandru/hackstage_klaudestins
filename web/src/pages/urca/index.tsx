@@ -4,7 +4,7 @@ import { getSavedCode, looksLikeCode, saveCode } from '../feed/api'
 import type { Zone } from '../feed/types'
 import { Backdrop, Icon, Logo, TabBar } from '../feed/ui'
 import Progress from './Progress'
-import { MAX_BYTES, MAX_SECONDS, ZONES, normalizeHandle, readDuration, uploadClip, type UploadError } from './api'
+import { MAX_BYTES, MAX_SECONDS, ZONES, myClips, normalizeHandle, readDuration, rememberClip, uploadClip, type MyClip, type UploadError } from './api'
 import './urca.css'
 
 type Phase = 'form' | 'sending' | 'done'
@@ -27,6 +27,9 @@ export default function Urca() {
   const [error, setError] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('form')
   const [clipId, setClipId] = useState<string | null>(null)
+  const [doneHandle, setDoneHandle] = useState('')
+  const [revisit, setRevisit] = useState(false) // deschis din „Clipurile tale”, nu imediat după upload
+  const [mine, setMine] = useState<MyClip[]>(() => myClips())
 
   const codeOk = looksLikeCode(code)
   const handleOk = normalizeHandle(handle).length > 1
@@ -54,7 +57,12 @@ export default function Urca() {
     const res = await uploadClip({ code, zone, handle: normalizeHandle(handle), consent, file })
     if (res.ok) {
       saveCode(code) // același cod face votul din feed vot de festival
+      const h = normalizeHandle(handle)
+      if (res.clipId) rememberClip({ id: res.clipId, handle: h, zone, at: new Date().toISOString() })
+      setMine(myClips())
       setClipId(res.clipId ?? null)
+      setDoneHandle(h)
+      setRevisit(false)
       setPhase('done')
     } else {
       setError(ERRORS[res.error ?? 'upload_failed'])
@@ -66,7 +74,16 @@ export default function Urca() {
     setFile(null)
     setDuration(null)
     setConsent(false)
+    setRevisit(false)
     setPhase('form')
+  }
+
+  function open(c: MyClip) {
+    setClipId(c.id)
+    setDoneHandle(c.handle)
+    setRevisit(true)
+    setPhase('done')
+    window.scrollTo(0, 0)
   }
 
   if (phase === 'done') {
@@ -75,11 +92,12 @@ export default function Urca() {
         <Backdrop />
         <TabBar />
         <div className="pu-done">
-          <div className="pu-done-icon"><Icon name="check" size={38} /></div>
-          <h1>Clipul a ajuns la noi</h1>
-          <p>După ce e aprobat, apare în feed cu „filmat de {normalizeHandle(handle)}”.</p>
-          {clipId && <Progress clipId={clipId} />}
-          <button className="pl-btn pu-primary" onClick={reset}>Mai urcă un clip</button>
+          {!revisit && <div className="pu-done-icon"><Icon name="check" size={38} /></div>}
+          <h1>{revisit ? 'Clipul tău' : 'Clipul a ajuns la noi'}</h1>
+          <p>După ce e aprobat, apare în feed cu „filmat de {doneHandle}”.</p>
+          {clipId && <Progress key={clipId} clipId={clipId} file={revisit ? null : file} />}
+          <button className="pl-btn pu-primary" onClick={reset}>{revisit ? 'Urcă un clip nou' : 'Mai urcă un clip'}</button>
+          {mine.length > 1 && <MyClips clips={mine.filter((c) => c.id !== clipId)} onOpen={open} />}
           <Link className="pu-link" to="/"><Icon name="arrow-left" size={16} /> Înapoi la feed</Link>
         </div>
       </main>
@@ -178,6 +196,40 @@ export default function Urca() {
           {phase === 'sending' ? 'Se urcă…' : 'Urcă clipul'}
         </button>
       </form>
+
+      {mine.length > 0 && <MyClips clips={mine} onOpen={open} />}
     </main>
+  )
+}
+
+const ZONE_LABEL = Object.fromEntries(ZONES.map((z) => [z.value, z.label])) as Record<Zone, string>
+
+function when(iso: string): string {
+  const d = new Date(iso)
+  const today = new Date().toDateString() === d.toDateString()
+  const t = d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+  return today ? `azi, ${t}` : `${d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}, ${t}`
+}
+
+// Clipurile urcate de pe acest telefon: omul revine și vede dacă a intrat în reclamă.
+function MyClips({ clips, onOpen }: { clips: MyClip[]; onOpen: (c: MyClip) => void }) {
+  return (
+    <section className="pu-mine">
+      <h2>Clipurile tale</h2>
+      <ul>
+        {clips.map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => onOpen(c)}>
+              <Icon name="play" size={16} />
+              <span>
+                <strong>{ZONE_LABEL[c.zone] ?? c.zone}</strong>
+                <small>{when(c.at)} · {c.handle}</small>
+              </span>
+              <em>Vezi drumul clipului</em>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
