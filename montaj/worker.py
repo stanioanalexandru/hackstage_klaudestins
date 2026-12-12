@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
@@ -70,9 +71,19 @@ def reincearca(f, incercari: int = 4):
 
 
 def urca(sb, local: Path, cale: str, tip: str) -> str:
+    """Fiecare fișier pe conexiunea lui. Clientul comun pune toate urcările pe o conexiune HTTP/2, folosită din
+    mai multe fire: după primul job rămâne stricată și tot ce urmează pică („Server disconnected”, SSL EOF)."""
     data = local.read_bytes()
-    reincearca(lambda: sb.storage.from_(BUCKET).upload(
-        cale, data, {"content-type": tip, "upsert": "true", "cache-control": "3600"}))
+    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    key = os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+    def trimite():
+        with httpx.Client(timeout=300) as c:
+            c.post(f"{url}/storage/v1/object/{BUCKET}/{cale}", content=data,
+                   headers={"Authorization": f"Bearer {key}", "apikey": key, "content-type": tip,
+                            "x-upsert": "true", "cache-control": "max-age=3600"}).raise_for_status()
+
+    reincearca(trimite)
     return sb.storage.from_(BUCKET).get_public_url(cale).rstrip("?")
 
 
