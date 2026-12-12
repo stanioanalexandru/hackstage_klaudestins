@@ -1,0 +1,67 @@
+"""Grila de beat a piesei, de la refren: unde pornește piesa și unde tăiem."""
+import numpy as np
+import librosa
+
+from config import DURATA
+
+
+def grila(piesa, chorus_s: float, bpm: float | None = None, durata: float = DURATA):
+    """Întoarce (start_piesa, beats), cu beats în secunde de la start_piesa, în [0, durata)."""
+    offset = max(0.0, chorus_s - 2.0)
+    y, sr = librosa.load(str(piesa), sr=22050, mono=True, offset=offset, duration=durata + 6)
+    _, frames = librosa.beat.beat_track(y=y, sr=sr, start_bpm=bpm or 120.0, units="frames")
+    beats = librosa.frames_to_time(frames, sr=sr)
+    if len(beats) >= 8:
+        # beat_track e regulat, dar decalat cu ~40 ms: facem o grilă regulată (tempo din regresie)
+        # și o mutăm o singură dată pe atacurile reale (onset cu backtrack). Pe piesele de test: ~4 ms eroare.
+        k = np.arange(len(beats))
+        perioada, faza = np.polyfit(k, beats, 1)
+        beats = faza + perioada * k
+        onsets = librosa.onset.onset_detect(y=y, sr=sr, units="time", backtrack=True, hop_length=128)
+        if len(onsets):
+            d = onsets[np.abs(onsets[None, :] - beats[:, None]).argmin(axis=1)] - beats
+            d = d[np.abs(d) < 0.1]
+            if len(d) >= 4:
+                beats = beats + float(np.median(d))
+    beats = beats + offset
+
+    if len(beats) < 8:                         # detecția a eșuat: grilă fixă din bpm
+        perioada = 60.0 / (bpm or 120.0)
+        start = chorus_s
+        return start, np.arange(0, durata, perioada)
+
+    dupa = beats[beats >= chorus_s - 0.15]
+    start = float(dupa[0]) if len(dupa) else chorus_s
+    rel = beats - start
+    rel = rel[(rel >= -1e-3) & (rel < durata)]
+    perioada = float(np.median(np.diff(rel))) if len(rel) > 1 else 60.0 / (bpm or 120.0)
+    # completăm grila până la final dacă detecția se oprește mai devreme
+    if len(rel) and rel[-1] < durata - perioada:
+        rel = np.concatenate([rel, np.arange(rel[-1] + perioada, durata, perioada)])
+    rel[0] = 0.0
+    return start, rel
+
+
+def taieturi(beats, durata: float = DURATA, tinta: float = 2.0, hook: float = 1.0, minim: float = 0.6):
+    """Alege granițele de tăiere pe beat: primul plan (hook) scurt, apoi ~`tinta` secunde.
+
+    Întoarce duratele segmentelor (suma = durata).
+    """
+    beats = np.asarray(beats)
+    perioada = float(np.median(np.diff(beats))) if len(beats) > 1 else 0.5
+    pas = max(1, round(tinta / perioada))
+    pas_hook = max(1, round(hook / perioada))
+    # tăieturile pe măsuri întregi sună mai bine: rotunjim pasul la 2 sau 4 beat-uri
+    pas = 4 if pas >= 3 else 2 if pas == 2 else pas
+    pas_hook = 2 if pas_hook >= 2 else 1
+
+    granite = [0.0]
+    i = pas_hook
+    while i < len(beats):
+        granite.append(float(beats[i]))
+        i += pas
+    granite.append(durata)
+    # ultimul segment prea scurt se lipește de cel dinainte
+    if len(granite) > 2 and granite[-1] - granite[-2] < minim:
+        granite.pop(-2)
+    return [b - a for a, b in zip(granite, granite[1:])]

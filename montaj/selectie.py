@@ -1,0 +1,79 @@
+"""Alege și ordonează momentele pentru o variantă de reclamă.
+
+Reguli (PLAN.md):
+- varianta începe cu eticheta ei (A explozie, B energie, C atmosfera);
+  dacă nu există, cu următorul moment ca scor;
+- maximum 2 clipuri pe zonă;
+- `energie` la mijloc, `atmosfera` ca respirație între vârfuri, `explozie` în hook sau final.
+"""
+from config import MAX_PE_ZONA
+
+
+def pool(clipuri: list[dict]) -> list[dict]:
+    """Toate momentele, cu datele clipului atașate, sortate după scor."""
+    out = []
+    for c in clipuri:
+        for k, m in enumerate(c.get("moments") or []):
+            out.append({**m, "clip": c, "cheie": (c.get("id") or c["file"], k)})
+    return sorted(out, key=lambda m: -m["score"])
+
+
+def alege(momente: list[dict], n: int, emotie_hook: str) -> list[dict]:
+    if not momente:
+        raise ValueError("nu am niciun moment")
+    hook = next((m for m in momente if m["emotion"] == emotie_hook), momente[0])
+    ales = [hook]
+    zone = {hook["clip"]["zone"]: 1}
+    clipuri = {hook["cheie"][0]}
+
+    def ia(conditie):
+        for m in momente:
+            if len(ales) >= n:
+                return
+            if m in ales or not conditie(m):
+                continue
+            ales.append(m)
+            zone[m["clip"]["zone"]] = zone.get(m["clip"]["zone"], 0) + 1
+            clipuri.add(m["cheie"][0])
+
+    zona_ok = lambda m: zone.get(m["clip"]["zone"], 0) < MAX_PE_ZONA
+    clip_nou = lambda m: m["cheie"][0] not in clipuri
+    ia(lambda m: clip_nou(m) and zona_ok(m))   # clip nou, zonă cu loc
+    ia(zona_ok)                                 # alt moment din același clip
+    ia(clip_nou)                                # prea puține zone: relaxăm limita
+    ia(lambda m: True)
+    baza = list(ales)
+    i = 1 if len(baza) > 1 else 0
+    while len(ales) < n:                        # prea puține momente: repetăm
+        ales.append(baza[i % len(baza)])
+        i += 1
+    return [hook] + ordoneaza(ales[1:])
+
+
+def ordoneaza(rest: list[dict]) -> list[dict]:
+    explozii = [m for m in rest if m["emotion"] == "explozie"]
+    final = explozii[0] if explozii else None
+    varfuri = [m for m in rest if m["emotion"] != "atmosfera" and m is not final]
+    calme = [m for m in rest if m["emotion"] == "atmosfera"]
+    mijloc = []
+    while varfuri or calme:
+        if varfuri:
+            mijloc.append(varfuri.pop(0))
+        if calme:
+            mijloc.append(calme.pop(0))
+    out = mijloc + ([final] if final else [])
+    # evităm același clip de două ori la rând
+    for i in range(1, len(out)):
+        if out[i]["cheie"][0] == out[i - 1]["cheie"][0]:
+            for j in range(i + 1, len(out)):
+                if out[j]["cheie"][0] != out[i - 1]["cheie"][0]:
+                    out[i], out[j] = out[j], out[i]
+                    break
+    return out
+
+
+def fereastra(m: dict, dur: float, durata_clip: float) -> float:
+    """De unde tăiem `dur` secunde din moment: de la începutul lui, sau centrat dacă e mai scurt."""
+    lung = m["end_s"] - m["start_s"]
+    start = m["start_s"] if lung >= dur else m["start_s"] - (dur - lung) / 2
+    return max(0.0, min(start, durata_clip - dur))
