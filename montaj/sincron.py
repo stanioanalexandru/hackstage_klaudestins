@@ -25,7 +25,7 @@ TEXT_SINCRON = "Același refren,\nfilmat din tot publicul"
 from media import la_cadre, probe, randeaza, verifica
 
 SR, HOP = 22050, 512
-PRAG_SCOR = 0.30               # corelația minimă: pe test, clipuri cu piesa 0,40–0,78, fără piesă ≤ 0,15
+PRAG_SCOR = 0.38               # corelația minimă: piesa corectă 0,40–0,80 (0,48 pe o filmare reală), piesă greșită până la 0,32
 MARJA = 0.10                   # cât trebuie să bată piesa câștigătoare a doua piesă
 CONCERT = MEDIA / "concert"
 

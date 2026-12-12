@@ -8,7 +8,9 @@ import soundfile as sf
 
 import beat
 import miscare
+import scena
 import selectie
+import sunet
 from config import FPS
 
 SR = 22050
@@ -44,6 +46,10 @@ def main():
         niv = beat.niveluri(d / "p.wav", 0.0, [2.0] * 8)
         assert max(niv[:4]) + 0.3 < min(niv[4:]), niv
 
+        assert abs(beat.atac_bas(d / "p.wav", 8.2) - 8.0) <= 0.02, beat.atac_bas(d / "p.wav", 8.2)     # refren trecut aproximativ
+        assert beat.atac_bas(d / "p.wav", 4.0) == 4.0                                                  # aici nu intră nimic
+        assert abs(beat.ancoreaza(3.1, [0, .5, 1.0], 4.0) - 3.0) < 1e-9
+
         emotii = ["explozie", "energie", "atmosfera"]
         clipuri = [{"file": f"{i}.mp4", "zone": f"z{i % 5}",
                     "moments": [{"start_s": 0, "end_s": 4, "score": 0.9 - 0.04 * i, "emotion": emotii[i // 5]}]}
@@ -61,11 +67,38 @@ def main():
         unul = selectie.alege(momente[:1], 5, "energie", niveluri=[.5] * 5)
         assert len(unul) == 5
 
+        # pe piesa unui artist nu apare alt artist; „altceva” nu intră; puține clipuri: se renunță întâi la „altceva”
+        mm = lambda i, t, s=None: {"cheie": (i, 0), "tip": t, "clip": {"id": i, "song_id": s}}
+        m6 = [mm("ozuna", "artist", "te"), mm("inna", "artist"), mm("alta", "multime", "x"), mm("gratar", "altceva"),
+              mm("m1", "multime"), mm("m2", "peisaj"), mm("m3", None)]
+        chei = lambda l: [m["cheie"][0] for m in l]
+        assert chei(scena.potrivite(m6, "te")) == ["ozuna", "m1", "m2", "m3"]
+        assert chei(scena.potrivite(m6[:5], "te")) == ["ozuna", "gratar", "m1"]
+
         clip(d / "salt.mp4", 3.0)
         start = miscare.pe_beat(d / "salt.mp4", 1.0, 1.0, [0.5], 1.0, 4.0)
         assert abs(start + 0.5 - 3.0) <= 3 / FPS, start               # saltul de la 3,0 s cade pe beat
         clip(d / "uniform.mp4", None)
         assert miscare.pe_beat(d / "uniform.mp4", 1.0, 1.0, [0.5], 1.0, 4.0) == 1.0
+
+        # sunetul live se termină fix pe refren, chiar dacă analiza nu a marcat un moment acolo
+        fan = {"id": "f", "file": "f.mp4", "song_id": "s", "song_offset_s": 30.0, "durata": 35.0,
+               "moments": [{"start_s": 18, "end_s": 21, "score": 0.9, "emotion": "energie"}]}
+        for refren, asteptat in ((36.2, 36.2), (90.0, None)):            # al doilea nu e în clip
+            desc = sunet.deschideri([fan], {"id": "s", "chorus_s": refren}, 200.0)
+            assert len(desc) == 3 and all(x["capat"] == asteptat for x in desc.values()), desc
+        assert not sunet.deschideri([fan], {"id": "alta", "chorus_s": 36.2}, 200.0)
+        for bpm in (96, 126):
+            b = np.arange(0, 15, 60 / bpm)
+            assert abs(beat.taieturi_live(b, 4.5, [1, 1, 2], fix=True)[0] - 4.5) <= 30 / bpm + 1e-6
+
+        # live → piesa originală: sunetul clipului la început, apoi piesa exact de unde a ajuns cântarea
+        sf.write(d / "telefon.wav", 0.3 * np.sin(2 * np.pi * 700 * np.arange(6 * SR) / SR), SR)
+        w = sunet.pista(d / "p.wav", 8.0, [2.0, 2.0], [0.9, 0.9], 0.5, d / "w.wav", live=(d / "telefon.wav", 1.0))
+        y, a, b = sunet.citeste(w, 0, 4)[:, 0], int(0.1 * sunet.SR), int(1.9 * sunet.SR)
+        corel = lambda u, v: float(np.dot(u, v) / np.linalg.norm(u) / np.linalg.norm(v))
+        assert corel(y[a:b], sunet.citeste(d / "telefon.wav", 1.0, 2)[a:b, 0]) > 0.95
+        assert corel(y[2 * sunet.SR + a:], sunet.citeste(d / "p.wav", 10.0, 2)[a:, 0]) > 0.8
     print(f"ok · niveluri {[round(x, 2) for x in niv]} · intensități {[round(x, 2) for x in v]} · salt la {start + 0.5:.2f} s")
 
 

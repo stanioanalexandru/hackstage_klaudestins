@@ -3,6 +3,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import tranzitii
 from config import DURATA, FPS, H, VOLUM_PIESA, VOLUM_PUBLIC, W
 
 
@@ -33,12 +34,14 @@ def la_cadre(durate: list[float]) -> list[float]:
 
 def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path,
              final_png: Path | None = None, durata_final: float = 2.0,
-             stil: dict | None = None, text_png: Path | None = None) -> Path:
+             stil: dict | None = None, text_png: Path | None = None,
+             efecte: dict | None = None) -> Path:
     """segmente: [{file, start, dur, are_audio}], în ordinea din reclamă.
 
     Imaginea se taie la 9:16, sunetul e piesa la 100% + publicul la 20%.
     `stil` (config.STIL): zoom lent pe fiecare cadru, gradare de culoare, sunet la -14 LUFS.
     `text_png`: textul de pe ecran, afișat până la cadrul de final.
+    `efecte` (tranzitii.plan): imaginea trece întâi prin Python, cadru cu cadru; textul rămâne nemișcat deasupra.
     """
     total = sum(s["dur"] for s in segmente)
     cmd = ["ffmpeg", "-y", "-v", "error"]
@@ -52,7 +55,11 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     if text_png:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(text_png)]
 
-    f, perechi = [], ""
+    i_efecte = i_text + (1 if text_png else 0)
+    if efecte:
+        cmd += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "pipe:0"]
+
+    imagine, f = [], []                      # filtrele imaginii și restul: cu efecte rulează în două procese ffmpeg
     for i, s in enumerate(segmente):
         d = f"{s['dur']:.6f}"
         zoom = ""
@@ -60,7 +67,7 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
             z = stil["zoom"]
             fact = f"(1+{z}*t/{d})" if i % 2 == 0 else f"(1+{z}*(1-t/{d}))"   # alternativ înăuntru / în afară
             zoom = f",scale=w='trunc({W}*{fact}/2)*2':h=-2:eval=frame:flags=fast_bilinear,crop={W}:{H},setsar=1"
-        f.append(
+        imagine.append(
             f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
             f"fps={FPS},setsar=1,format=yuv420p,trim=duration={d},setpts=PTS-STARTPTS{zoom}[v{i}]"
         )
@@ -69,12 +76,14 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
             f"{sursa}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
             f"atrim=duration={d},asetpts=PTS-STARTPTS,apad=whole_dur={d}[a{i}]"
         )
-        perechi += f"[v{i}][a{i}]"
-    f.append(f"{perechi}concat=n={len(segmente)}:v=1:a=1[vc0][ac]")
+    n = len(segmente)
+    imagine.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc0]")
+    f.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[ac]")
     if stil and stil.get("culoare"):
-        f.append(f"[vc0]{stil['culoare']},format=yuv420p[vc1]")
+        imagine.append(f"[vc0]{stil['culoare']},format=yuv420p[vc1]")
     else:
-        f.append("[vc0]null[vc1]")
+        imagine.append("[vc0]null[vc1]")
+    f = [f"[{i_efecte}:v]format=yuv420p[vc1]"] + f if efecte else imagine + f
     if text_png:
         t_fin = max(0.0, total - durata_final) if final_png else total
         f.append(f"[{i_text}:v]fps={FPS},format=rgba[txt]")
@@ -108,7 +117,25 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart", "-t", f"{total:.3f}", str(iesire),
     ]
-    subprocess.run(cmd, check=True)
+    if not efecte:
+        subprocess.run(cmd, check=True)
+        return iesire
+
+    sursa = ["ffmpeg", "-v", "error"]
+    for s in segmente:
+        sursa += ["-ss", f"{s['start']:.3f}", "-t", f"{s['dur'] + 0.3:.3f}", "-i", str(s["file"])]
+    sursa += ["-filter_complex", ";".join(imagine), "-map", "[vc1]", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+    marime, k = W * H * 3, 0
+    with subprocess.Popen(sursa, stdout=subprocess.PIPE) as intra, subprocess.Popen(cmd, stdin=subprocess.PIPE) as iese:
+        try:
+            while len(cadru := intra.stdout.read(marime)) == marime:
+                iese.stdin.write(tranzitii.aplica(k, cadru, efecte))
+                k += 1
+            iese.stdin.close()
+        except BrokenPipeError:                                           # encoderul s-a oprit: eroarea lui apare mai jos
+            intra.kill()
+    if intra.returncode or iese.returncode or not k:
+        raise RuntimeError(f"randarea cu tranziții a picat (cadre: {k})")
     return iesire
 
 

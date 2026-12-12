@@ -16,7 +16,7 @@ type Batch = {
   id: string; song_id: string | null; zone: string | null; status: 'uploading' | 'analyzing' | 'queued' | 'failed'
   error: string | null; is_test: boolean; created_at: string; songs?: { title: string | null } | null
 }
-type PlanVariant = { by?: 'ai' | 'rule'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[] }
+type PlanVariant = { by?: 'ai' | 'rule' | 'story'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[] }
 type Plan = { model: string | null; moments_seen?: number; moments_dropped?: number; dropped?: string[]; variants: Record<string, PlanVariant> }
 type Job = { id: string; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; plan?: Plan | null }
 type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null; clip_ids: string[] | null }
@@ -256,6 +256,7 @@ function BatchView({ b }: { b: Batch }) {
               <figcaption>
                 <span><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</span>
                 {plan?.variants[a.variant]?.by === 'ai' && <span className="amk-ai">AI pick</span>}
+                {plan?.variants[a.variant]?.by === 'story' && <span className="amk-ai">AI story</span>}
                 {plan?.variants[a.variant]?.why && <small>{plan.variants[a.variant].why}</small>}
               </figcaption>
             </figure>

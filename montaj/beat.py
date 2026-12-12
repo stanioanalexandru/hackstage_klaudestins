@@ -23,6 +23,8 @@ def grila(piesa, chorus_s: float, bpm: float | None = None, durata: float = DURA
             d = d[np.abs(d) < 0.1]
             if len(d) >= 4:
                 beats = beats + float(np.median(d))
+        if intre_batai(y, sr, beats):
+            beats = beats - perioada / 2
     beats = beats + offset
 
     if len(beats) < 8:                         # detecția a eșuat: grilă fixă din bpm
@@ -40,6 +42,23 @@ def grila(piesa, chorus_s: float, bpm: float | None = None, durata: float = DURA
         rel = np.concatenate([rel, np.arange(rel[-1] + perioada, durata, perioada)])
     rel[0] = 0.0
     return start, rel
+
+
+def intre_batai(y, sr, beats) -> bool:
+    """La piesele cu bas sau cinele între bătăi, detecția poate cădea la jumătate. Acordurile se schimbă
+    însă pe bătaie: dacă armonia se mișcă clar mai mult la jumătăți, grila e decalată."""
+    c = librosa.feature.chroma_stft(y=librosa.effects.harmonic(y), sr=sr, hop_length=512)
+    t = librosa.times_like(c, sr=sr)
+    p = float(np.median(np.diff(beats)))
+
+    def schimbare(la):
+        out = []
+        for b in la:
+            a, z = c[:, (t > b - p) & (t < b)], c[:, (t > b) & (t < b + p)]
+            if a.shape[1] and z.shape[1]:
+                out.append(np.linalg.norm(z.mean(axis=1) - a.mean(axis=1)))
+        return float(np.mean(sorted(out)[-max(1, len(out) // 4):])) if out else 0.0   # schimbările mari: acordurile
+    return schimbare(beats + p / 2) > 1.15 * schimbare(beats)
 
 
 def taieturi(beats, durata: float = DURATA, tinta: float = 2.0, hook: float = 1.0, minim: float = 0.6):
@@ -106,3 +125,43 @@ def niveluri(piesa, start: float, durate: list[float]) -> list[float]:
     brut = np.array(brut)
     medie = np.average(brut, weights=durate)
     return [float(x) for x in np.clip(medie + 1.5 * (brut - medie), 0, 1)]
+
+
+def taieturi_live(beats, live: float, ritm: list[int], durata: float = DURATA, fix: bool = False):
+    """Ca `taieturi_ritm`, dar primul segment ține ~`live` secunde: măsuri întregi sau, cu `fix`, până la cel mai apropiat beat."""
+    beats = np.asarray(beats)
+    masuri = list(range(1, len(beats)) if fix else range(4, len(beats), 4))
+    k = min(masuri, key=lambda i: abs(beats[i] - live)) if masuri else 1
+    return taieturi_ritm(beats, [k] + list(ritm), durata)
+
+
+def atac_bas(piesa, la: float, raza: float = 0.3) -> float:
+    """Secunda exactă în care intră basul lângă `la` (refrenul trecut de mână e aproximativ).
+
+    Fără o intrare clară (cel puțin de 3 ori mai tare decât înainte), întoarce `la`.
+    """
+    inceput = max(0.0, la - raza - 0.3)
+    y, sr = librosa.load(str(piesa), sr=22050, mono=True, offset=inceput, duration=2 * raza + 0.8)
+    if len(y) < sr // 2:
+        return la
+    pas = round(0.005 * sr)
+    jos = librosa.stft(y, n_fft=1024, hop_length=pas, win_length=512)[:8]           # sub ~150 Hz
+    e = np.sqrt((np.abs(jos) ** 2).sum(axis=0))
+    t = inceput + np.arange(len(e)) * pas / sr
+    cand = [i for i in range(40, len(e) - 10) if abs(t[i] - la) <= raza]
+    if not cand:
+        return la
+    salt = lambda i: e[i:i + 10].mean() - e[i - 40:i].mean()                         # 50 ms după față de 200 ms înainte
+    i = max(cand, key=salt)
+    if e[i:i + 10].mean() < 3 * e[i - 40:i].mean():
+        return la
+    inainte, varf = e[i - 40:i].mean(), e[i:i + 10].max()
+    while i > 1 and e[i - 1] > inainte + 0.15 * (varf - inainte):                    # înapoi până la începutul atacului
+        i -= 1
+    return float(t[i])
+
+
+def ancoreaza(start: float, beats, la: float) -> float:
+    """Mută puțin startul grilei, ca un beat să cadă exact la secunda `la` din piesă."""
+    beats = np.asarray(beats)
+    return start + (la - start - float(beats[np.abs(start + beats - la).argmin()]))

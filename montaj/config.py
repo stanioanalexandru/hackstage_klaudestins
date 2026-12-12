@@ -43,5 +43,15 @@ TEXT_VARIANTE = {
 POTRIVIRE = {
     "pondere": 0.7,                          # cât contează apropierea de piesă; restul e scorul din analiză
     "repetare": 0.15,                        # penalizare: clip folosit deja în reclamă sau moment din altă variantă
+    "tip": {"multime": 0.15, "distractie": 0.1},    # scena.py: publicul și distracția au prioritate pe părțile puternice
     "eticheta": {"explozie": 1.0, "energie": 0.65, "atmosfera": 0.15},
+}
+
+# Coloana sonoră (sunet.py)
+SUNET = {
+    "live": 5.0,                             # cât ține, cam, sunetul din telefon la început; se termină pe refren dacă e în clip
+    "volum_live": 0.8,                       # sunetul din telefon față de piesă, ca intrarea piesei să se simtă
+    "bas": 0.7,                              # bas în plus la intrarea piesei și la drop-uri (0 = deloc)
+    "lovitura": 1.2,                         # lovitura joasă de la intrări (0 = deloc)
+    "urcare": 0.35,                          # cât trebuie să urce piesa între două segmente ca să fie drop
 }

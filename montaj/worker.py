@@ -32,11 +32,13 @@ from dotenv import load_dotenv
 from supabase import ClientOptions, create_client
 
 import judecator
+import povesti
 import qa
 import reclame
 from config import CLIPURI, MEDIA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME
 
 BUCKET = "media"
+BUCKET_PIESE = "piese"          # privat: melodiile nu au link public
 CACHE = MEDIA / "cache"
 PREFIX_TEST = "test-montaj"
 
@@ -87,8 +89,15 @@ def fisier_piesa(sb, piesa: dict) -> Path:
     local = PIESE / piesa["file_name"]
     if local.exists():
         return local
-    url = sb.storage.from_(BUCKET).get_public_url(f"piese/{piesa['file_name']}")
-    return descarca(url, CACHE / "piese" / piesa["file_name"])
+    dest = CACHE / "piese" / piesa["file_name"]
+    if not dest.exists() or dest.stat().st_size == 0:
+        try:
+            date = sb.storage.from_(BUCKET_PIESE).download(piesa["file_name"])
+        except Exception:                            # piesele de test mai vechi sunt în bucket-ul public
+            return descarca(sb.storage.from_(BUCKET).get_public_url(f"piese/{piesa['file_name']}"), dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(date)
+    return dest
 
 
 def trece_poarta(c: dict) -> bool:
@@ -99,16 +108,43 @@ def trece_poarta(c: dict) -> bool:
 def clipuri_aprobate(sb, batch_id: str | None = None) -> list[dict]:
     """Fără lot: clipurile aprobate din /admin. Cu lot: clipurile lotului (aprobarea e poarta de calitate).
     În ambele cazuri, doar cele care au trecut poarta."""
-    q = sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s, quality")
+    q = sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s, quality, song_id, song_offset_s")
     q = q.eq("batch_id", batch_id) if batch_id else q.eq("approved", True)
     try:
         rows = q.eq("hidden", False).eq("status", "ready").execute().data
     except Exception as e:  # migrarea cu `quality` nu e rulată încă: ca înainte
         if batch_id or "quality" not in str(e):
             raise
-        rows = (sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s")
+        rows = (sb.table("clips").select("id, handle, zone, proxy_url, moments, is_test, duration_s, song_id, song_offset_s")
                 .eq("approved", True).eq("hidden", False).eq("status", "ready").execute().data)
     return [r for r in rows if r.get("proxy_url") and r.get("moments") and trece_poarta(r)]
+
+
+_fara_piesa: set = set()       # clipuri ascultate deja, în care nu se aude nicio piesă din bibliotecă
+
+
+def recunoaste_piese(sb, clipuri: list[dict]):
+    """Scrie song_id + song_offset_s la clipurile neascultate încă (vezi sincron.py). O eroare nu oprește reclama."""
+    noi = [c for c in clipuri if c.get("song_offset_s") is None and c["id"] not in _fara_piesa]
+    if not noi:
+        return
+    try:
+        import sincron
+        piese = sb.table("songs").select("*").execute().data
+        for p in piese:
+            p["path"] = fisier_piesa(sb, p)
+            sincron.chroma_piesa(p["path"])
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            gasite = list(ex.map(lambda c: sincron.recunoaste(CACHE / "clipuri" / c["file"], piese), noi))
+        for c, r in zip(noi, gasite):
+            if not r:
+                _fara_piesa.add(c["id"])
+                continue
+            c["song_id"], c["song_offset_s"] = r[0]["id"], r[1]
+            sb.table("clips").update({"song_id": r[0]["id"], "song_offset_s": round(r[1], 2)}).eq("id", c["id"]).execute()
+            print(f"  {c.get('handle')}: se aude {r[0]['title']} de la {r[1]:.1f} s", flush=True)
+    except Exception as e:
+        print(f"  recunoașterea pieselor a eșuat ({str(e)[:80]}), continui fără", flush=True)
 
 
 def proceseaza(sb, job: dict):
@@ -127,10 +163,13 @@ def proceseaza(sb, job: dict):
         c["file"] = f"{c['id']}.mp4"
         descarca(c["proxy_url"], CACHE / "clipuri" / c["file"])
 
+    recunoaste_piese(sb, clipuri)
+
     out = RECLAME / job["id"]
     # lot din /admin/ads: judecătorul AI notează momentele (doar cifre, fără imagini) și alege începuturile
     ai = None
-    if job.get("batch_id"):
+    poveste = povesti.se_poate(clipuri)   # clipurile au teme (model local): fiecare variantă e o poveste
+    if job.get("batch_id") and not poveste:
         try:
             ai = judecator.judeca(clipuri)
         except Exception:
@@ -140,7 +179,7 @@ def proceseaza(sb, job: dict):
                             cale_clip=lambda c: CACHE / "clipuri" / c["file"],
                             hook_clip=job.get("hook_clip_id"),
                             hooks=ai and ai["hooks"],
-                            eticheta="montaj automat, ales cu AI · PULSE" if ai else None)
+                            eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste else None)
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
     # poarta de la final: ce pică nu se urcă și nu apare în feed
@@ -174,6 +213,13 @@ def proceseaza(sb, job: dict):
     if job.get("batch_id"):
         plan = (ai or {}).get("plan") or {"model": None, "variants": {}}
         for r in rez:
+            if r.get("plan"):
+                p = r["plan"]
+                plan["variants"][r["variant"]] = {
+                    "by": "story", "story": p["story"], "themes": p["themes"],
+                    "why": (f"Story: {p['story']}. " + " → ".join(povesti.NUME.get(t, t) for t in p["themes"])
+                            + f". {p['continued_cuts']} of {p['cuts']} cuts carry on the same shot.")}
+                plan["model"] = plan.get("model") or "local scene model (MobileCLIP2-S0, no faces)"
             plan["variants"].setdefault(r["variant"], {"by": "rule", "why": "Picked by the usual rule."})
             plan["variants"][r["variant"]]["clip_ids"] = r["clip_ids"]
         for v, p in picate.items():
@@ -212,8 +258,8 @@ def ruleaza_o_data(sb) -> int:
 
 def sincronizeaza_piese(sb):
     for p in json.loads(PIESE_JSON.read_text()):
-        urca(sb, PIESE / p["file_name"], f"piese/{p['file_name']}",
-             "audio/wav" if p["file_name"].endswith(".wav") else "audio/mpeg")
+        date, tip = (PIESE / p["file_name"]).read_bytes(), "audio/wav" if p["file_name"].endswith(".wav") else "audio/mpeg"
+        reincearca(lambda: sb.storage.from_(BUCKET_PIESE).upload(p["file_name"], date, {"content-type": tip, "upsert": "true"}))
         rand = {k: p[k] for k in ("title", "artist", "file_name", "chorus_s", "bpm")}
         exista = sb.table("songs").select("id").eq("file_name", p["file_name"]).execute().data
         if exista:

@@ -48,3 +48,44 @@ Reclamele imită TikTok-urile festivalului (două clipuri primite de la organiza
 2. **Mișcarea** (`miscare.pe_beat`): tăietura se mută în interiorul momentului, ca mișcarea cea mai puternică să cadă pe beat. Dacă mișcarea e uniformă, rămâne cum era.
 
 Reglajele sunt în `config.POTRIVIRE`. `reclame.py --fara-potrivire` face montajul de dinainte, pentru comparație. Pragurile sunt reglate pe piese sintetice; se verifică din nou pe piesele reale.
+
+## Live → piesa originală (`sunet.py`)
+
+Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama începe cu el și cu sunetul din telefon (~4,5 s, rotunjit la măsură). Dacă refrenul (`songs.chorus_s`) e în clip, schimbarea cade fix pe el, la toate variantele. Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
+
+- Worker-ul ascultă singur clipurile aprobate și scrie `clips.song_id` + `song_offset_s` (recunoașterea din `sincron.py`). Recunoaște doar piesele din tabelul `songs`.
+- La intrarea piesei și la drop-uri: bas întărit o măsură, o lovitură joasă și sunet înfundat cu un beat înainte. Reglajele sunt în `config.SUNET`.
+- Fără niciun clip pe piesa aleasă, reclama pornește de la refren, ca înainte, cu aceleași efecte la drop.
+- Schimbarea se ancorează pe atacul real al basului de lângă `chorus_s` (`beat.atac_bas`), deci refrenul poate fi trecut cu aproximație de ±0,3 s.
+- Verificat pe o filmare reală din public: piesa recunoscută (scor 0,48; prag 0,38), aliniere de ~3 ms. Dacă artistul cântă live în alt tempo sau altă tonalitate decât pe disc, piesa poate să nu fie recunoscută sau să alunece față de imagine.
+
+## Tranziții (`tranzitii.py`)
+
+Între clipuri, pe beat: whip stânga/dreapta/sus/jos, zoom, rotire, plus tăieturi simple cu un mic puls. La intrarea piesei și la drop-uri: blitz, lovitură de zoom și cutremur. Fiecare variantă are altă ordine (`SECVENTE`). Blitzul apare cel mult o dată pe secundă (epilepsie fotosensibilă). Adaugă ~3 s la randare; `reclame.py --fara-tranzitii` le oprește.
+
+## Ce se întâmplă în clip (`scena.py`)
+
+Fiecare moment primește un tip: `artist`, `multime`, `distractie`, `peisaj` sau `altceva` (mâncare, cineva care vorbește la cameră). Pe piesa unui artist nu apare alt artist cântând, iar `altceva` nu intră în reclamă. Dacă rămân mai puțin de 3 clipuri, se renunță întâi la regula pentru `altceva`, apoi la cea cu artistul.
+
+- **Fără fețe, fără internet:** un cadru pe secundă, micșorat la 64 px lățime și blurat, plus sunetul clipului, trec prin clasificatoarele din macOS, pe laptop. Nu detectăm și nu recunoaștem persoane.
+- Un om poate corecta: câmpul `scena` pe clip sau pe moment are prioritate (încă nu există în bază sau în admin).
+- Merge doar pe macOS cu `swiftc`; în rest montajul rulează ca înainte, fără regulă.
+- Pragurile sunt reglate pe 17 clipuri, fără verificare pe altele. Muzica pusă peste clip (TikTok) poate păcăli partea de sunet.
+
+## Piesele în Supabase
+
+`worker.py --piese` urcă piesele din `media-local/piese/piese.json` în bucket-ul privat `piese` și scrie rândul în `songs`. Nu au link public; le descarcă doar worker-ul, cu cheia secretă.
+
+## Povești pe teme (`povesti.py`, ads maker)
+
+Când clipurile au tema fiecărei secunde (`analiza/teme.py`, model local MobileCLIP2-S0: scenă, mulțime, artificii, lumini, parc, plajă, apus, zi), fiecare variantă spune o idee:
+- **A · Drop-ul:** lumini și scenă în build, mulțimea pe drop, artificiile la final.
+- **B · Scena și publicul:** scena și mulțimea alternează.
+- **C · Din zori până la drop:** ziua (parc, plajă), apoi scena și mulțimea noaptea.
+
+Ideea continuă: când povestea revine la o temă, reia același clip de unde a rămas, iar după ~3 s trece la alt clip din aceeași temă. Aceleași cadre nu se repetă între variante, iar poveștile folosesc doar secundele trecute prin poarta de calitate.
+
+Rulează după regulile din `scena.py`: un clip cu alt artist care cântă sau cu „altceva” nu intră deloc. Cu un clip filmat chiar pe piesa aleasă, începutul live din `sunet.py` rămâne ca înainte, fără poveste. Fără teme (clipuri vechi, fără model), montajul merge cum era.
+
+Verificat local pe 17 TikTok-uri Nibiru (nu urcate nicăieri): 3 reclame QA PASS, aproximativ 8–9 din 14 tăieturi continuă același cadru.
+Piesele de festival se generează cu `muzica.py` (ElevenLabs music_v1, instrumentale, generate cu AI: se declară).
