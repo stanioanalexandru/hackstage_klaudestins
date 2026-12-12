@@ -9,6 +9,7 @@ import soundfile as sf
 import beat
 import miscare
 import selectie
+import sunet
 from config import FPS
 
 SR = 22050
@@ -66,6 +67,14 @@ def main():
         assert abs(start + 0.5 - 3.0) <= 3 / FPS, start               # saltul de la 3,0 s cade pe beat
         clip(d / "uniform.mp4", None)
         assert miscare.pe_beat(d / "uniform.mp4", 1.0, 1.0, [0.5], 1.0, 4.0) == 1.0
+
+        # live → piesa originală: sunetul clipului la început, apoi piesa exact de unde a ajuns cântarea
+        sf.write(d / "telefon.wav", 0.3 * np.sin(2 * np.pi * 700 * np.arange(6 * SR) / SR), SR)
+        w = sunet.pista(d / "p.wav", 8.0, [2.0, 2.0], [0.9, 0.9], 0.5, d / "w.wav", live=(d / "telefon.wav", 1.0))
+        y, a, b = sunet.citeste(w, 0, 4)[:, 0], int(0.1 * sunet.SR), int(1.9 * sunet.SR)
+        corel = lambda u, v: float(np.dot(u, v) / np.linalg.norm(u) / np.linalg.norm(v))
+        assert corel(y[a:b], sunet.citeste(d / "telefon.wav", 1.0, 2)[a:b, 0]) > 0.95
+        assert corel(y[2 * sunet.SR + a:], sunet.citeste(d / "p.wav", 10.0, 2)[a:, 0]) > 0.8
     print(f"ok · niveluri {[round(x, 2) for x in niv]} · intensități {[round(x, 2) for x in v]} · salt la {start + 0.5:.2f} s")
 
 

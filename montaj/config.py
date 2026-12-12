@@ -45,3 +45,12 @@ POTRIVIRE = {
     "repetare": 0.15,                        # penalizare: clip folosit deja în reclamă sau moment din altă variantă
     "eticheta": {"explozie": 1.0, "energie": 0.65, "atmosfera": 0.15},
 }
+
+# Coloana sonoră (sunet.py)
+SUNET = {
+    "live": 3.5,                             # cât ține, cam, sunetul din telefon la început (se rotunjește la măsură)
+    "volum_live": 0.8,                       # sunetul din telefon față de piesă, ca intrarea piesei să se simtă
+    "bas": 0.7,                              # bas în plus la intrarea piesei și la drop-uri (0 = deloc)
+    "lovitura": 1.2,                         # lovitura joasă de la intrări (0 = deloc)
+    "urcare": 0.35,                          # cât trebuie să urce piesa între două segmente ca să fie drop
+}

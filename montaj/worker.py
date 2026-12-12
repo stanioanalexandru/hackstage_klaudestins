@@ -88,10 +88,37 @@ def fisier_piesa(sb, piesa: dict) -> Path:
 
 def clipuri_aprobate(sb) -> list[dict]:
     rows = (sb.table("clips")
-            .select("id, handle, zone, proxy_url, moments, is_test, duration_s")
+            .select("id, handle, zone, proxy_url, moments, is_test, duration_s, song_id, song_offset_s")
             .eq("approved", True).eq("hidden", False).eq("status", "ready")
             .execute().data)
     return [r for r in rows if r.get("proxy_url") and r.get("moments")]
+
+
+_fara_piesa: set = set()       # clipuri ascultate deja, în care nu se aude nicio piesă din bibliotecă
+
+
+def recunoaste_piese(sb, clipuri: list[dict]):
+    """Scrie song_id + song_offset_s la clipurile neascultate încă (vezi sincron.py). O eroare nu oprește reclama."""
+    noi = [c for c in clipuri if c.get("song_offset_s") is None and c["id"] not in _fara_piesa]
+    if not noi:
+        return
+    try:
+        import sincron
+        piese = sb.table("songs").select("*").execute().data
+        for p in piese:
+            p["path"] = fisier_piesa(sb, p)
+            sincron.chroma_piesa(p["path"])
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            gasite = list(ex.map(lambda c: sincron.recunoaste(CACHE / "clipuri" / c["file"], piese), noi))
+        for c, r in zip(noi, gasite):
+            if not r:
+                _fara_piesa.add(c["id"])
+                continue
+            c["song_id"], c["song_offset_s"] = r[0]["id"], r[1]
+            sb.table("clips").update({"song_id": r[0]["id"], "song_offset_s": round(r[1], 2)}).eq("id", c["id"]).execute()
+            print(f"  {c.get('handle')}: se aude {r[0]['title']} de la {r[1]:.1f} s", flush=True)
+    except Exception as e:
+        print(f"  recunoașterea pieselor a eșuat ({str(e)[:80]}), continui fără", flush=True)
 
 
 def proceseaza(sb, job: dict):
@@ -108,6 +135,8 @@ def proceseaza(sb, job: dict):
     for c in clipuri:
         c["file"] = f"{c['id']}.mp4"
         descarca(c["proxy_url"], CACHE / "clipuri" / c["file"])
+
+    recunoaste_piese(sb, clipuri)
 
     out = RECLAME / job["id"]
     rez = reclame.genereaza(clipuri, piesa, cale_piesa.parent, out,

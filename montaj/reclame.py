@@ -12,7 +12,8 @@ import beat
 import endcard
 import miscare
 import selectie
-from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL,
+import sunet
+from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL, SUNET,
                     TEXT_VARIANTE, VARIANTE)
 from media import la_cadre, probe, randeaza, thumbnail, verifica
 
@@ -23,21 +24,46 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               texte: dict | None = TEXT_VARIANTE, potrivire: bool = True) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
-    `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat.
+    `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat. Dacă un clip are `song_id` /
+    `song_offset_s` pe piesa aleasă, reclama începe cu sunetul lui live, apoi continuă piesa de studio (sunet.py).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
-    start_piesa, beats = beat.grila(dir_piesa / piesa["file_name"], float(piesa["chorus_s"]), piesa.get("bpm"))
-    durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
-    niveluri = beat.niveluri(dir_piesa / piesa["file_name"], start_piesa, durate) if potrivire else None
+    cale_piesa = dir_piesa / piesa["file_name"]
     momente = selectie.pool(clipuri)
-    info = {}
+    # probe o singură dată
+    info = {f: probe(f) for f in {cale_clip(m["clip"]) for m in momente}}
+    for c in clipuri:
+        c["durata"] = info.get(cale_clip(c), {}).get("durata", 0.0)
+
+    def timp(start: float, cu_live: bool) -> dict:
+        s, beats = beat.grila(cale_piesa, start, piesa.get("bpm"))
+        if cu_live:
+            durate = la_cadre(beat.taieturi_live(beats, SUNET["live"], (stil or STIL)["ritm"]))
+        else:
+            durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
+        return {"start": s, "beats": beats, "durate": durate,
+                "niveluri": beat.niveluri(cale_piesa, s, durate) if potrivire else None}
+
+    # clipuri filmate chiar pe piesa asta: reclama începe cu sunetul lor, apoi intră piesa de studio
+    live = sunet.deschideri(clipuri, piesa, probe(cale_piesa)["durata"], hook_clip) if potrivire else {}
+    if live:
+        plan = {v: timp(x["start_piesa"], True) for v, x in live.items()}
+        for v, x in live.items():
+            x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
+    else:
+        comun = timp(float(piesa["chorus_s"]), False)
+        plan = {v: comun for v in VARIANTE}
 
     # începuturile se aleg pe rând, ca fiecare variantă să înceapă cu alt clip (dacă nu e cerut un hook anume)
     alegeri, folosite, aparitii = {}, [], {}
     for varianta, emotie in VARIANTE.items():
-        alegeri[varianta] = selectie.alege(momente, len(durate), emotie, hook_clip, evita=folosite,
-                                           niveluri=niveluri, folosite=aparitii)
+        niveluri, n = plan[varianta]["niveluri"], len(plan[varianta]["durate"])
+        if live:
+            alegeri[varianta] = selectie.potriveste(momente, live[varianta]["m"], niveluri, aparitii)
+        else:
+            alegeri[varianta] = selectie.alege(momente, n, emotie, hook_clip, evita=folosite,
+                                               niveluri=niveluri, folosite=aparitii)
         folosite.append(alegeri[varianta][0]["cheie"][0])
         for cheie in {m["cheie"] for m in alegeri[varianta]}:
             aparitii[cheie] = aparitii.get(cheie, 0) + 1
@@ -52,7 +78,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
 
     def una(varianta: str, emotie: str) -> dict:
         t0 = time.time()
-        alese = alegeri[varianta]
+        alese, x = alegeri[varianta], live.get(varianta)
+        start_piesa, beats, durate, niveluri = (plan[varianta][k] for k in ("start", "beats", "durate", "niveluri"))
         segmente, folosit, t = [], {}, 0.0
         for i, (m, d) in enumerate(zip(alese, durate)):
             f = cale_clip(m["clip"])
@@ -61,24 +88,37 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             if k:
                 start = (start + k * d) % max(0.01, info[f]["durata"] - d)
             folosit[id(m)] = k + 1
-            if potrivire:
+            pe_piesa = m["clip"].get("song_id") == piesa.get("id") and m["clip"].get("song_offset_s") is not None
+            sincron = start_piesa + t - m["clip"]["song_offset_s"] if pe_piesa else -1
+            if x and i == 0:
+                start = x["start_clip"]
+            elif 0 <= sincron <= info[f]["durata"] - d:   # filmat pe aceeași piesă: buzele rămân pe versuri
+                start = sincron
+            elif potrivire:
                 start = pe_beat(f, m, start, d, [b - t for b in beats if t - 0.02 <= b < t + d - 0.1], k)
             t += d
-            segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"], "m": m,
+            segmente.append({"file": f, "start": start, "dur": d, "are_audio": info[f]["are_audio"] and not x, "m": m,
                              "nivel": niveluri[i] if niveluri else None})
         handles = [s["m"]["clip"].get("handle") for s in segmente]
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor)
         txt = endcard.text_ecran(texte[varianta], out / f"_text_{varianta}.png") if texte and texte.get(varianta) else None
-        video = randeaza(segmente, dir_piesa / piesa["file_name"], start_piesa,
+        coloana, de_la = cale_piesa, start_piesa
+        if potrivire:
+            beat_s = float(beats[1] - beats[0]) if len(beats) > 1 else 0.5
+            coloana, de_la = sunet.pista(cale_piesa, start_piesa, durate, niveluri, beat_s, out / f"_sunet_{varianta}.wav",
+                                         live=(segmente[0]["file"], segmente[0]["start"]) if x else None), 0.0
+        video = randeaza(segmente, coloana, de_la,
                          out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt)
-        for x in (png, txt):
-            if x:
-                x.unlink(missing_ok=True)
+        for temporar in (png, txt, coloana if coloana != cale_piesa else None):
+            if temporar:
+                temporar.unlink(missing_ok=True)
         thumb = thumbnail(video, out / f"{nume}.jpg")
         return {
             "variant": varianta,
             "hook_emotion": alese[0]["emotion"],
+            "live": {"clip": segmente[0]["m"]["clip"]["file"], "secunde": round(durate[0], 2),
+                     "piesa_de_la": round(start_piesa + durate[0], 2)} if x else None,
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
             "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1),
             "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"]["emotion"], round(s["dur"], 2),
@@ -86,11 +126,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
                          for s in segmente],
         }
 
-    # probe o singură dată, apoi cele 3 variante se randează în paralel (procese ffmpeg separate)
-    for m in momente:
-        f = cale_clip(m["clip"])
-        if f not in info:
-            info[f] = probe(f)
+    # cele 3 variante se randează în paralel (procese ffmpeg separate)
     out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(VARIANTE)) as ex:
         rezultate = list(ex.map(lambda kv: una(*kv), VARIANTE.items()))
@@ -118,6 +154,8 @@ def main():
                        cale_clip=lambda c: f_momente.parent / c["file"], **extra):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")
+        if r["live"]:
+            print("    începe live:", r["live"])
         for s in r["segmente"]:
             print("   ", *s)
 

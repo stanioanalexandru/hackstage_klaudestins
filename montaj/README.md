@@ -43,3 +43,12 @@ Reclamele imită TikTok-urile festivalului (două clipuri primite de la organiza
 2. **Mișcarea** (`miscare.pe_beat`): tăietura se mută în interiorul momentului, ca mișcarea cea mai puternică să cadă pe beat. Dacă mișcarea e uniformă, rămâne cum era.
 
 Reglajele sunt în `config.POTRIVIRE`. `reclame.py --fara-potrivire` face montajul de dinainte, pentru comparație. Pragurile sunt reglate pe piese sintetice; se verifică din nou pe piesele reale.
+
+## Live → piesa originală (`sunet.py`)
+
+Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama începe cu el și cu sunetul din telefon (~3,5 s, rotunjit la măsură). Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
+
+- Worker-ul ascultă singur clipurile aprobate și scrie `clips.song_id` + `song_offset_s` (recunoașterea din `sincron.py`). Recunoaște doar piesele din tabelul `songs`.
+- La intrarea piesei și la drop-uri: bas întărit o măsură, o lovitură joasă și sunet înfundat cu un beat înainte. Reglajele sunt în `config.SUNET`.
+- Fără niciun clip pe piesa aleasă, reclama pornește de la refren, ca înainte, cu aceleași efecte la drop.
+- De verificat pe filmări reale: dacă artistul cântă live în alt tempo sau altă tonalitate decât pe disc, piesa poate să nu fie recunoscută sau să alunece față de imagine.

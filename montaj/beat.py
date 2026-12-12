@@ -23,6 +23,8 @@ def grila(piesa, chorus_s: float, bpm: float | None = None, durata: float = DURA
             d = d[np.abs(d) < 0.1]
             if len(d) >= 4:
                 beats = beats + float(np.median(d))
+        if intre_batai(y, sr, beats):
+            beats = beats - perioada / 2
     beats = beats + offset
 
     if len(beats) < 8:                         # detecția a eșuat: grilă fixă din bpm
@@ -40,6 +42,23 @@ def grila(piesa, chorus_s: float, bpm: float | None = None, durata: float = DURA
         rel = np.concatenate([rel, np.arange(rel[-1] + perioada, durata, perioada)])
     rel[0] = 0.0
     return start, rel
+
+
+def intre_batai(y, sr, beats) -> bool:
+    """La piesele cu bas sau cinele între bătăi, detecția poate cădea la jumătate. Acordurile se schimbă
+    însă pe bătaie: dacă armonia se mișcă clar mai mult la jumătăți, grila e decalată."""
+    c = librosa.feature.chroma_stft(y=librosa.effects.harmonic(y), sr=sr, hop_length=512)
+    t = librosa.times_like(c, sr=sr)
+    p = float(np.median(np.diff(beats)))
+
+    def schimbare(la):
+        out = []
+        for b in la:
+            a, z = c[:, (t > b - p) & (t < b)], c[:, (t > b) & (t < b + p)]
+            if a.shape[1] and z.shape[1]:
+                out.append(np.linalg.norm(z.mean(axis=1) - a.mean(axis=1)))
+        return float(np.mean(sorted(out)[-max(1, len(out) // 4):])) if out else 0.0   # schimbările mari: acordurile
+    return schimbare(beats + p / 2) > 1.15 * schimbare(beats)
 
 
 def taieturi(beats, durata: float = DURATA, tinta: float = 2.0, hook: float = 1.0, minim: float = 0.6):
@@ -106,3 +125,11 @@ def niveluri(piesa, start: float, durate: list[float]) -> list[float]:
     brut = np.array(brut)
     medie = np.average(brut, weights=durate)
     return [float(x) for x in np.clip(medie + 1.5 * (brut - medie), 0, 1)]
+
+
+def taieturi_live(beats, live: float, ritm: list[int], durata: float = DURATA):
+    """Ca `taieturi_ritm`, dar primul segment ține ~`live` secunde, rotunjit la măsuri întregi."""
+    beats = np.asarray(beats)
+    masuri = [i for i in range(4, len(beats), 4)]
+    k = min(masuri, key=lambda i: abs(beats[i] - live)) if masuri else 1
+    return taieturi_ritm(beats, [k] + list(ritm), durata)
