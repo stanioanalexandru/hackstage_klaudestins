@@ -1,8 +1,8 @@
-# Alex · 12:20
-- În lucru: A3 `/urca` pe date inventate (schema M2 e încă pe branch-ul lui Marian)
-- Gata, pe main: A1 feed (date de test, is_test), .gitignore din root
+# Alex · 12:45
+- În lucru: A3 `/urca`, gata pe date inventate; trece pe Supabase (LIVE = true în urca/api.ts) când schema M2 e rulată
+- Gata, pe main: A1 feed, A3 formularul /urca (date inventate), .gitignore din root
 - Blocat: nimic
-- Am nevoie de la: Marian, schema M2 pe main (register_clip, cast_vote, bucket `uploads`) ca să trec feed-ul și /urca pe Supabase (A2, A3)
+- Am nevoie de la: nimic acum
 - De știut: feed-ul e în web/src/pages/feed/; toate datele trec prin api.ts (getFeed, castVote, getDeviceId)
 - De știut: A1 testat în browser pe lățime de telefon, nu încă pe telefon real
 - De știut: am decis web (PWA), nu iOS nativ
