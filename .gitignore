@@ -20,3 +20,8 @@ media-local/
 
 # Sistem
 .DS_Store
+
+# Web
+node_modules/
+dist/
+.vercel/
