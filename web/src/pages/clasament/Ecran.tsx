@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Backdrop, Icon, Logo } from '../feed/ui'
 import AbTest, { useCampaigns } from './AbTest'
 import { getClipRanking, type ScoreRow } from './api'
-import { useStaff } from './useStaff'
+import { useCrewView } from './useStaff'
 
 // Clasamentul pentru proiector: /clasament?ecran=1. Rândurile își schimbă locul animat după fiecare vot.
 
@@ -83,7 +83,7 @@ function Board({ title, rows, bumped, limit }: { title: string; rows: ScoreRow[]
 
 export default function Ecran() {
   const clips = useRanking(getClipRanking)
-  const staff = useStaff() // testul reclamelor e doar pentru echipă
+  const staff = useCrewView() // testul reclamelor e doar pentru echipă
   const campaigns = useCampaigns(REFRESH_MS, staff)
   const latest = campaigns.data?.[0]
   const totalVotes = clips.rows.reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
@@ -97,7 +97,7 @@ export default function Ecran() {
           LIVE · <b>{totalVotes}</b> {totalVotes === 1 ? 'vote' : 'votes'}
         </span>
         <span className="pe-vote">Vote at <b>{window.location.host}</b></span>
-        <Link to="/clasament" className="pe-exit">Exit</Link>
+        <Link to={staff ? '/clasament?crew=1' : '/clasament'} className="pe-exit">Exit</Link>
       </header>
       <div className={`pe-grid ${staff ? '' : 'pe-solo'}`}>
         <Board title="Crowd clips" rows={clips.rows} bumped={clips.bumped} limit={6} />

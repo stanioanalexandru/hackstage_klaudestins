@@ -4,7 +4,7 @@ import { Backdrop, Icon, TabBar } from '../feed/ui'
 import AbTest, { CampaignPicker, useCampaigns } from './AbTest'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
-import { useStaff } from './useStaff'
+import { useCrewView } from './useStaff'
 import './clasament.css'
 
 type Tab = 'clip' | 'ad'
@@ -83,8 +83,9 @@ export default function Clasament() {
 }
 
 function Lista() {
-  const staff = useStaff()
-  const [picked, setTab] = useState<Tab>('clip')
+  const staff = useCrewView()
+  const [params] = useSearchParams()
+  const [picked, setTab] = useState<Tab>(params.has('crew') ? 'ad' : 'clip')
   const tab: Tab = staff ? picked : 'clip' // clasamentul reclamelor e doar pentru echipă
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [error, setError] = useState(false)
@@ -188,7 +189,7 @@ function Lista() {
       </div>
 
       <footer className="pc-foot">
-        <Link className="pc-tv" to="/clasament?ecran=1">Projector view <Icon name="arrow-up-right" size={14} /></Link>
+        <Link className="pc-tv" to={staff ? '/clasament?ecran=1&crew=1' : '/clasament?ecran=1'}>Projector view <Icon name="arrow-up-right" size={14} /></Link>
         <Link className="pc-tv" to="/studio">Crew: Studio <Icon name="arrow-up-right" size={14} /></Link>
       </footer>
     </main>

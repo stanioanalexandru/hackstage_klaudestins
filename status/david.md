@@ -13,7 +13,7 @@
 - Pentru Alex: la cererea lui David, reclamele din Studio nu mai intră singure în feed (`ads.approved = false`), le vede doar echipa; finalul reclamei nu mai are „filmat de @handle”. Fără reclame aprobate, feed-ul, clasamentul public și testul A/B nu au reclame
 - Pentru Marian: la cererea lui David, pe `david/media` am adăugat în `/admin` tab-ul „Ranking” și caseta cu locul și scorul clipului (`admin/index.tsx`, `admin.css`)
 - Pentru Alex: un cont de echipă vede în `clip_scores` și clipurile ascunse, deci voturile se raportează la alt maxim; în `/clasament` deschis cu contul echipei scorurile pot ieși altfel decât pentru public (în `/admin` am corectat în pagină)
-- Pentru Alex: la cererea lui David, clasamentul reclamelor (tab-ul „Ads” din `/clasament` și panoul „Which ad opening wins?” de pe `?ecran=1`) îl vede doar un cont de echipă (`clasament/useStaff.ts`, prin `is_staff()`). La pitch, pentru partea cu reclamele, fiți logați înainte pe laptopul de prezentare
+- Pentru Alex: la cererea lui David, clasamentul reclamelor (tab-ul „Ads” din `/clasament` și panoul „Which ad opening wins?” de pe `?ecran=1`) nu mai e pe pagina publică: se deschide din bara Crew → „Ad ranking” (`/clasament?crew=1`, proiector `?ecran=1&crew=1`), doar cu cont de echipă (`clasament/useStaff.ts`; buton nou în `feed/ui.tsx`). La pitch, la 2:10, porniți din Crew → „Ad ranking”
 - Blocat: nimic
 - Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
 - De știut: montajul cere ffmpeg și Python 3.13; 3 reclame se randează în ~10 s pe laptop (în paralel, cu stilul TikTok)
