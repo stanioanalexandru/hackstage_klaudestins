@@ -1,11 +1,11 @@
-# Alex · 13:07
-- În lucru: îmbunătățiri de cod (P0 gata)
-- Gata, pe main: A1, A2, A3, A4, ecranul de după upload (energie + moment), /clasament?ecran=1 pentru proiector, README, pitch/ fără QR
+# Alex · 13:18
+- În lucru: bara de jos nouă și partea echipei separată de aplicația publicului; motorul de selecție cu d1.3-ultra (propunere pentru David)
+- Gata, pe main: A1, A2, A3, A4, ecranul de după upload, /clasament?ecran=1, README, pitch/ fără QR, kit Magenta, `TabBar` (bara de jos nouă pe feed, /urca, /clasament)
 - Blocat: nimic
-- Am nevoie de la: nimic acum
-- De știut: funcția nouă `clip_progress(clip_id)` (migrarea 20261212_1219) e rulată: arată doar status, e_score, moments, approved pentru un id
-- De știut: view-urile `clip_scores` și `ad_scores` sunt rulate în Supabase; Marian le poate folosi în /admin
-- De știut: clipurile mele de test din `clips` au handle @pulse_test și is_test = true
-- De știut: aplicația rulează local până la final (fără Vercel); K4 e încă deschis
-- Design: kit Magenta (#15101A / #F7F1F4 / #FF2E7E, Unbounded + Manrope) pe feed, /urca, /clasament, ecran mare; fundal animat; fără emoji. Tema în `web/src/pages/feed/theme.css`.
-- Am nevoie de la: Marian, aceleași culori și Manrope pe bara de jos și body (`index.css`).
+- Am nevoie de la: Marian, în `App.tsx` șterge blocul `<nav className="nav">…</nav>` (paginile publice își desenează acum singure bara; cea veche stă ascunsă sub ea). În `index.css` poți șterge `.nav`
+- Am nevoie de la: Marian, în `RequireAuth.tsx` pune `<StaffShell onSignOut={() => supabase.auth.signOut()}>{children}</StaffShell>` în loc de butonul „Ieșire” fix (import din `../pages/feed/ui`). Dă bara echipei pe /studio și /admin: Reclame, Moderare, Aplicația publicului, Ieșire
+- Am nevoie de la: David, motorul de selecție cu `liquid/d1.3-ultra` (OpenRouter): fișierul `judecator.py` e gata și testat, ți-l trimite Alex; în `reclame.py` se schimbă un singur apel. Fără cheie sau dacă modelul pică, rămâne selecția de acum
+- Am nevoie de la: oricine are cont, o cheie `OPENROUTER_API_KEY` în `.env` (doar pe laptopul lui David, nu în `web/`)
+- De știut: kitul vizual e în `web/src/pages/feed/theme.css` + `ui.tsx` (Icon, Backdrop, Logo, TabBar, StaffShell); /clasament are jos linkul „Echipa festivalului: Studio”
+- De știut: `clip_progress(clip_id)` (migrarea 20261212_1219), `clip_scores` și `ad_scores` sunt rulate în Supabase
+- De știut: clipurile mele de test au handle @pulse_test și is_test = true; aplicația rulează local până la final (fără Vercel); K4 e încă deschis
