@@ -106,7 +106,7 @@ def potriveste(momente: list[dict], hook: dict, niveluri: list[float], folosite:
 
         def valoare(m):
             apropiere = 1 - abs(intens[m["cheie"]] - niveluri[i])
-            return (POTRIVIRE["pondere"] * apropiere + (1 - POTRIVIRE["pondere"]) * m["score"]
+            return (POTRIVIRE["tip"].get(m.get("tip"), 0) * niveluri[i] + POTRIVIRE["pondere"] * apropiere + (1 - POTRIVIRE["pondere"]) * m["score"]
                     - POTRIVIRE["repetare"] * (folosite.get(m["cheie"], 0) + clipuri.get(m["cheie"][0], 0)))
 
         m = min(momente, key=lambda m: (rang(m), -valoare(m)))

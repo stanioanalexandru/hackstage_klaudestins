@@ -8,6 +8,7 @@ import soundfile as sf
 
 import beat
 import miscare
+import scena
 import selectie
 import sunet
 from config import FPS
@@ -65,6 +66,14 @@ def main():
         assert len({m["cheie"] for m in selectie.alege(o_zona, 14, "energie", niveluri=[.5] * 14)}) == 14
         unul = selectie.alege(momente[:1], 5, "energie", niveluri=[.5] * 5)
         assert len(unul) == 5
+
+        # pe piesa unui artist nu apare alt artist; „altceva” nu intră; puține clipuri: se renunță întâi la „altceva”
+        mm = lambda i, t, s=None: {"cheie": (i, 0), "tip": t, "clip": {"id": i, "song_id": s}}
+        m6 = [mm("ozuna", "artist", "te"), mm("inna", "artist"), mm("alta", "multime", "x"), mm("gratar", "altceva"),
+              mm("m1", "multime"), mm("m2", "peisaj"), mm("m3", None)]
+        chei = lambda l: [m["cheie"][0] for m in l]
+        assert chei(scena.potrivite(m6, "te")) == ["ozuna", "m1", "m2", "m3"]
+        assert chei(scena.potrivite(m6[:5], "te")) == ["ozuna", "gratar", "m1"]
 
         clip(d / "salt.mp4", 3.0)
         start = miscare.pe_beat(d / "salt.mp4", 1.0, 1.0, [0.5], 1.0, 4.0)

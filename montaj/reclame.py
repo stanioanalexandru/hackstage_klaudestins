@@ -11,6 +11,7 @@ from pathlib import Path
 import beat
 import endcard
 import miscare
+import scena
 import selectie
 import sunet
 import tranzitii
@@ -22,22 +23,30 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
               sponsor: Path | None = None, stil: dict | None = STIL,
-              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True, efecte: bool = True) -> list[dict]:
+              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True, efecte: bool = True,
+              scene: bool = True) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat. Dacă un clip are `song_id` /
     `song_offset_s` pe piesa aleasă, reclama începe cu sunetul lui live, apoi continuă piesa de studio (sunet.py).
 
+    `scene`: alege doar momentele care se potrivesc cu piesa (scena.py).
     `efecte`: tranziții pe beat între clipuri (tranzitii.py).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
     cale_piesa = dir_piesa / piesa["file_name"]
     momente = selectie.pool(clipuri)
+    if scene:                                        # fără alt artist pe piesa asta, fără mâncare și vorbit la cameră
+        scena.eticheteaza(momente, cale_clip)
+        cerut = [m for m in momente if hook_clip and m["cheie"][0] == hook_clip]      # începutul cerut de om rămâne
+        bune = scena.potrivite(momente, piesa.get("id"))
+        momente = bune + [m for m in cerut if m not in bune]
     # probe o singură dată
     info = {f: probe(f) for f in {cale_clip(m["clip"]) for m in momente}}
+    clipuri = [c for c in clipuri if cale_clip(c) in info]
     for c in clipuri:
-        c["durata"] = info.get(cale_clip(c), {}).get("durata", 0.0)
+        c["durata"] = info[cale_clip(c)]["durata"]
 
     def timp(start: float, cu_live: bool, capat: float | None = None) -> dict:
         s, beats = beat.grila(cale_piesa, start, piesa.get("bpm"))
@@ -130,7 +139,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             "clip_ids": list(dict.fromkeys(s["m"]["clip"].get("id") or s["m"]["clip"]["file"] for s in segmente)),
             "file": video, "thumb": thumb, "secunde": round(time.time() - t0, 1),
             "segmente": [(s["m"]["clip"]["file"], s["m"]["clip"]["zone"], s["m"]["emotion"], round(s["dur"], 2),
-                          round(s["start"], 2), None if s["nivel"] is None else round(s["nivel"], 2))
+                          round(s["start"], 2), None if s["nivel"] is None else round(s["nivel"], 2), s["m"].get("tip"))
                          for s in segmente],
         }
 

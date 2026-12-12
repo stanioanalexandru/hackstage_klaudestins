@@ -57,3 +57,12 @@ Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama încep
 ## Tranziții (`tranzitii.py`)
 
 Între clipuri, pe beat: whip stânga/dreapta/sus/jos, zoom, rotire, plus tăieturi simple cu un mic puls. La intrarea piesei și la drop-uri: blitz, lovitură de zoom și cutremur. Fiecare variantă are altă ordine (`SECVENTE`). Blitzul apare cel mult o dată pe secundă (epilepsie fotosensibilă). Adaugă ~3 s la randare; `reclame.py --fara-tranzitii` le oprește.
+
+## Ce se întâmplă în clip (`scena.py`)
+
+Fiecare moment primește un tip: `artist`, `multime`, `distractie`, `peisaj` sau `altceva` (mâncare, cineva care vorbește la cameră). Pe piesa unui artist nu apare alt artist cântând, iar `altceva` nu intră în reclamă. Dacă rămân mai puțin de 3 clipuri, se renunță întâi la regula pentru `altceva`, apoi la cea cu artistul.
+
+- **Fără fețe, fără internet:** un cadru pe secundă, micșorat la 64 px lățime și blurat, plus sunetul clipului, trec prin clasificatoarele din macOS, pe laptop. Nu detectăm și nu recunoaștem persoane.
+- Un om poate corecta: câmpul `scena` pe clip sau pe moment are prioritate (încă nu există în bază sau în admin).
+- Merge doar pe macOS cu `swiftc`; în rest montajul rulează ca înainte, fără regulă.
+- Pragurile sunt reglate pe 17 clipuri, fără verificare pe altele. Muzica pusă peste clip (TikTok) poate păcăli partea de sunet.

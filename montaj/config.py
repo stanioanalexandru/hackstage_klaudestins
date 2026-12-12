@@ -43,6 +43,7 @@ TEXT_VARIANTE = {
 POTRIVIRE = {
     "pondere": 0.7,                          # cât contează apropierea de piesă; restul e scorul din analiză
     "repetare": 0.15,                        # penalizare: clip folosit deja în reclamă sau moment din altă variantă
+    "tip": {"multime": 0.15, "distractie": 0.1},    # scena.py: publicul și distracția au prioritate pe părțile puternice
     "eticheta": {"explozie": 1.0, "energie": 0.65, "atmosfera": 0.15},
 }
 
