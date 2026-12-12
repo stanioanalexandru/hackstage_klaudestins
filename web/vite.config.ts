@@ -7,4 +7,6 @@ export default defineConfig({
   plugins: [react()],
   envDir: '..',
   envPrefix: ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'],
+  // sub WSL, pe /mnt/c, Vite nu primește evenimente de schimbare a fișierelor: verifică periodic
+  server: { watch: { usePolling: !!process.env.WSL_DISTRO_NAME } },
 })
