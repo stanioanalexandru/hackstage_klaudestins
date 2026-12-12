@@ -1,9 +1,10 @@
-# David · 12:59
+# David · 14:15
 - În lucru: K3 așteaptă clipurile și piesele de la echipă (montajul merge acum pe date de test sintetice); la 18:00 D5 din nou pe datele finale (`prerandare.py`)
 - Gata, pe main: K2, D1, D2, D3, D4, D5 (`montaj/prerandare.py`; job → 3 reclame în ~10 s; de rulat din nou la 18:00 pe datele finale); D8 (`reclame.py --sponsor`); D6 (`sincron.py`: piesa + secunda pe clip, eroare < 25 ms pe test; montaj din mai multe unghiuri); D7 (harta hook-ului în /studio)
 - Nou pe main: stilul „TikTok de festival” în motor, după 2 TikTok-uri ale organizatorilor, folosite doar ca referință de stil (ritm rapid la început, text pe ecran, culori calde, zoom, -14 LUFS)
+- Nou: clipurile din reclamă urmează energia piesei, iar mișcarea cade pe beat (`montaj/README.md`); reglat pe date sintetice, de verificat pe clipuri și piese reale
 - Blocat: nimic
-- Am nevoie de la: Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
+- Am nevoie de la: Marian, în `admin.css`: `.adm-media video:fullscreen{object-fit:contain;background:#000}` (la dublu click clipul se vede tăiat); Alex, răspunsul organizatorilor despre muzică (Art. 9.1)
 - De știut: montajul cere ffmpeg și Python 3.13; 3 reclame se randează în ~10 s pe laptop (în paralel, cu stilul TikTok)
 - De știut: în Supabase sunt 15 clipuri și 2 piese de TEST (is_test = true, aprobate); le șterg cu `worker.py --sterge-test`
 - De știut: securitate: doar conturile din tabelul `staff` sunt echipă (migrarea `20261212_1310_david_securitate_echipa.sql`, deja rulată); un cont oarecare are aceleași drepturi ca un vizitator

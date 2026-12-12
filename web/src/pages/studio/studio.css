@@ -25,6 +25,7 @@
 .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin-top: 1rem; }
 .ps-ad { margin: 0; background: #15151c; border: 1px solid #2a2a33; border-radius: 12px; overflow: hidden; }
 .ps-ad video { display: block; width: 100%; aspect-ratio: 9 / 16; background: #000; object-fit: cover; }
+.ps-ad video:fullscreen { object-fit: contain; }
 .ps-ad figcaption { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: baseline; padding: 0.7rem 0.8rem; }
 .ps-ad a { color: #ff7aa6; margin-left: auto; }
 .ps-test { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: #2a2a33; color: #ffc861; }
