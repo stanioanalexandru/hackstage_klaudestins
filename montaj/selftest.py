@@ -45,6 +45,10 @@ def main():
         niv = beat.niveluri(d / "p.wav", 0.0, [2.0] * 8)
         assert max(niv[:4]) + 0.3 < min(niv[4:]), niv
 
+        assert abs(beat.atac_bas(d / "p.wav", 8.2) - 8.0) <= 0.02, beat.atac_bas(d / "p.wav", 8.2)     # refren trecut aproximativ
+        assert beat.atac_bas(d / "p.wav", 4.0) == 4.0                                                  # aici nu intră nimic
+        assert abs(beat.ancoreaza(3.1, [0, .5, 1.0], 4.0) - 3.0) < 1e-9
+
         emotii = ["explozie", "energie", "atmosfera"]
         clipuri = [{"file": f"{i}.mp4", "zone": f"z{i % 5}",
                     "moments": [{"start_s": 0, "end_s": 4, "score": 0.9 - 0.04 * i, "emotion": emotii[i // 5]}]}

@@ -51,4 +51,9 @@ Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama încep
 - Worker-ul ascultă singur clipurile aprobate și scrie `clips.song_id` + `song_offset_s` (recunoașterea din `sincron.py`). Recunoaște doar piesele din tabelul `songs`.
 - La intrarea piesei și la drop-uri: bas întărit o măsură, o lovitură joasă și sunet înfundat cu un beat înainte. Reglajele sunt în `config.SUNET`.
 - Fără niciun clip pe piesa aleasă, reclama pornește de la refren, ca înainte, cu aceleași efecte la drop.
-- De verificat pe filmări reale: dacă artistul cântă live în alt tempo sau altă tonalitate decât pe disc, piesa poate să nu fie recunoscută sau să alunece față de imagine.
+- Schimbarea se ancorează pe atacul real al basului de lângă `chorus_s` (`beat.atac_bas`), deci refrenul poate fi trecut cu aproximație de ±0,3 s.
+- Verificat pe o filmare reală din public: piesa recunoscută (scor 0,48; prag 0,38), aliniere de ~3 ms. Dacă artistul cântă live în alt tempo sau altă tonalitate decât pe disc, piesa poate să nu fie recunoscută sau să alunece față de imagine.
+
+## Tranziții (`tranzitii.py`)
+
+Între clipuri, pe beat: whip stânga/dreapta/sus/jos, zoom, rotire, plus tăieturi simple cu un mic puls. La intrarea piesei și la drop-uri: blitz, lovitură de zoom și cutremur. Fiecare variantă are altă ordine (`SECVENTE`). Blitzul apare cel mult o dată pe secundă (epilepsie fotosensibilă). Adaugă ~3 s la randare; `reclame.py --fara-tranzitii` le oprește.

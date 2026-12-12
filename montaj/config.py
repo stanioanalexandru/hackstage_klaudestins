@@ -48,7 +48,7 @@ POTRIVIRE = {
 
 # Coloana sonoră (sunet.py)
 SUNET = {
-    "live": 4.5,                             # cât ține, cam, sunetul din telefon la început; se termină pe refren dacă e în clip
+    "live": 5.0,                             # cât ține, cam, sunetul din telefon la început; se termină pe refren dacă e în clip
     "volum_live": 0.8,                       # sunetul din telefon față de piesă, ca intrarea piesei să se simtă
     "bas": 0.7,                              # bas în plus la intrarea piesei și la drop-uri (0 = deloc)
     "lovitura": 1.2,                         # lovitura joasă de la intrări (0 = deloc)

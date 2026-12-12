@@ -13,6 +13,7 @@ import endcard
 import miscare
 import selectie
 import sunet
+import tranzitii
 from config import (CLIPURI, DURATA, DURATA_FINAL, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL, SUNET,
                     TEXT_VARIANTE, VARIANTE)
 from media import la_cadre, probe, randeaza, thumbnail, verifica
@@ -21,11 +22,13 @@ from media import la_cadre, probe, randeaza, thumbnail, verifica
 def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
               cale_clip=lambda c: CLIPURI / c["file"], hook_clip=None,
               sponsor: Path | None = None, stil: dict | None = STIL,
-              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True) -> list[dict]:
+              texte: dict | None = TEXT_VARIANTE, potrivire: bool = True, efecte: bool = True) -> list[dict]:
     """Face cele 3 variante. `clipuri` are forma din momente.json (+ opțional `id`).
 
     `potrivire`: momentele urmează energia piesei, iar mișcarea din ele cade pe beat. Dacă un clip are `song_id` /
     `song_offset_s` pe piesa aleasă, reclama începe cu sunetul lui live, apoi continuă piesa de studio (sunet.py).
+
+    `efecte`: tranziții pe beat între clipuri (tranzitii.py).
 
     Întoarce [{variant, hook_emotion, clip_ids, file, thumb, secunde}].
     """
@@ -38,6 +41,9 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
 
     def timp(start: float, cu_live: bool, capat: float | None = None) -> dict:
         s, beats = beat.grila(cale_piesa, start, piesa.get("bpm"))
+        if capat:                                    # piesa intră exact pe atacul basului de la refren
+            capat = beat.atac_bas(cale_piesa, capat)
+            s = beat.ancoreaza(s, beats, capat)
         if cu_live:
             durate = la_cadre(beat.taieturi_live(beats, capat - s if capat else SUNET["live"],
                                                   (stil or STIL)["ritm"], fix=capat is not None))
@@ -110,7 +116,8 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
             coloana, de_la = sunet.pista(cale_piesa, start_piesa, durate, niveluri, beat_s, out / f"_sunet_{varianta}.wav",
                                          live=(segmente[0]["file"], segmente[0]["start"]) if x else None), 0.0
         video = randeaza(segmente, coloana, de_la,
-                         out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt)
+                         out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt,
+                         efecte=tranzitii.plan(durate, niveluri, beats, varianta, bool(x)) if efecte and stil else None)
         for temporar in (png, txt, coloana if coloana != cale_piesa else None):
             if temporar:
                 temporar.unlink(missing_ok=True)
@@ -141,6 +148,7 @@ def main():
     ap.add_argument("--sponsor", default=None, help="PNG cu logo-ul sponsorului (D8): face aceleași reclame cu logo la final")
     ap.add_argument("--fara-stil", action="store_true", help="montajul vechi: fără zoom, culoare, text și -14 LUFS")
     ap.add_argument("--fara-potrivire", action="store_true", help="ca înainte: clipurile nu țin cont de energia piesei")
+    ap.add_argument("--fara-tranzitii", action="store_true", help="tăieturi simple, fără efecte între clipuri")
     ap.add_argument("--momente", default=str(MOMENTE_JSON), help="alt momente.json (ex. media-local/organizatori/momente.json)")
     a = ap.parse_args()
 
@@ -151,7 +159,7 @@ def main():
 
     sponsor = Path(a.sponsor) if a.sponsor else None
     extra = {"stil": None, "texte": None} if a.fara_stil else {}
-    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor, potrivire=not a.fara_potrivire,
+    for r in genereaza(clipuri, piesa, PIESE, Path(a.out), sponsor=sponsor, potrivire=not a.fara_potrivire, efecte=not a.fara_tranzitii,
                        cale_clip=lambda c: f_momente.parent / c["file"], **extra):
         v = verifica(r["file"], DURATA)
         print(f"\n{r['variant']} · începe cu {r['hook_emotion']} · {r['secunde']} s · ok={v['ok']} · {r['file']}")
