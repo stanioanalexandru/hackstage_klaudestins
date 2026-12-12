@@ -48,6 +48,7 @@ VECINI = {
 NOAPTE = {"lumini", "scena", "multime", "artificii"}
 MAX_FIR = 3.0      # secunde continue dintr-un clip, apoi firul trece la alt clip din aceeași temă
 MIN_BUCATA = 2     # secunde la rând cu aceeași temă, ca să conteze ca bucată
+MIN_TEMA_CLIP = 0.3  # o temă care acoperă mai puțin din clip e de obicei o etichetă rătăcită (un carusel „scenă”)
 MIN_ACOPERIRE = 3  # câte teme din poveste trebuie să existe în lot (altfel montajul vechi)
 
 
@@ -67,7 +68,8 @@ def bucati(clipuri: list[dict]) -> dict[str, list[dict]]:
             j = i
             while j < n and tema[j] == tema[i] and bun[j]:
                 j += 1
-            if tema[i] and bun[i] and j - i >= MIN_BUCATA:
+            parte = tema.count(tema[i]) / n if tema[i] else 0
+            if tema[i] and bun[i] and j - i >= MIN_BUCATA and parte >= MIN_TEMA_CLIP:
                 e = sum(mis[i:j]) / (j - i) + sum(sun[i:j]) / (j - i)
                 out.setdefault(tema[i], []).append({"clip": c, "tema": tema[i], "a": float(i), "b": float(j),
                                                     "energie": e / 2})
