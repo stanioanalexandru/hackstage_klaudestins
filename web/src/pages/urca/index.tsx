@@ -10,10 +10,10 @@ import './urca.css'
 type Phase = 'form' | 'sending' | 'done'
 
 const ERRORS: Record<UploadError, string> = {
-  invalid_code: 'Codul nu există. Verifică brățara.',
-  no_consent: 'Bifează acordul ca să poți urca clipul.',
-  upload_failed: 'Upload-ul a picat. Verifică rețeaua și mai încearcă.',
-  register_failed: 'Clipul s-a urcat, dar nu l-am putut înregistra. Mai încearcă.',
+  invalid_code: 'This code does not exist. Check your wristband.',
+  no_consent: 'Tick the consent box to upload the clip.',
+  upload_failed: 'The upload failed. Check your connection and try again.',
+  register_failed: 'The clip was uploaded, but we could not register it. Try again.',
 }
 
 export default function Urca() {
@@ -32,16 +32,25 @@ export default function Urca() {
   const handleOk = normalizeHandle(handle).length > 1
   const canSend = codeOk && zone !== '' && handleOk && consent && file !== null && !fileError
 
+  // Only for display: how many of the three parts of the form are filled in.
+  const parts = [codeOk, zone !== '' && handleOk, file !== null && !fileError && consent]
+  const partsDone = parts.filter(Boolean).length
+
+  // Errors that belong to one field are shown next to it; the rest above the button.
+  const codeError = error === ERRORS.invalid_code ? error : null
+  const consentError = error === ERRORS.no_consent ? error : null
+  const formError = error && !codeError && !consentError ? error : null
+
   async function pickFile(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null
     setFile(null)
     setFileError(null)
     setDuration(null)
     if (!f) return
-    if (!f.type.startsWith('video/')) return setFileError('Alege un fișier video.')
-    if (f.size > MAX_BYTES) return setFileError(`Clipul are ${(f.size / 1024 / 1024).toFixed(0)} MB; maximum 50 MB.`)
+    if (!f.type.startsWith('video/')) return setFileError('Choose a video file.')
+    if (f.size > MAX_BYTES) return setFileError(`The clip is ${(f.size / 1024 / 1024).toFixed(0)} MB; maximum 50 MB.`)
     const d = await readDuration(f)
-    if (d !== null && d > MAX_SECONDS + 0.5) return setFileError(`Clipul are ${Math.round(d)} s; maximum ${MAX_SECONDS} s.`)
+    if (d !== null && d > MAX_SECONDS + 0.5) return setFileError(`The clip is ${Math.round(d)} s long; maximum ${MAX_SECONDS} s.`)
     setDuration(d)
     setFile(f)
   }
@@ -74,13 +83,23 @@ export default function Urca() {
       <main className="pl pu-root">
         <Backdrop />
         <TabBar />
+        <div className="pu-top">
+          <Logo />
+          <span className="pu-top-ok"><Icon name="check" size={15} /> Uploaded</span>
+        </div>
         <div className="pu-done">
-          <div className="pu-done-icon"><Icon name="check" size={38} /></div>
-          <h1>Clipul a ajuns la noi</h1>
-          <p>După ce e aprobat, apare în feed cu „filmat de {normalizeHandle(handle)}”.</p>
+          <div className="pu-done-head">
+            <div className="pu-done-icon"><Icon name="check" size={26} /></div>
+            <div>
+              <h1>Your clip reached us</h1>
+              <p>Once approved, it appears in the feed as “shot by {normalizeHandle(handle)}”.</p>
+            </div>
+          </div>
           {clipId && <Progress clipId={clipId} />}
-          <button className="pl-btn pu-primary" onClick={reset}>Mai urcă un clip</button>
-          <Link className="pu-link" to="/"><Icon name="arrow-left" size={16} /> Înapoi la feed</Link>
+          <div className="pu-actions">
+            <button type="button" className="pl-btn" onClick={reset}>Upload another</button>
+            <Link className="pl-btn pl-btn-ghost" to="/"><Icon name="arrow-left" size={16} /> Back to feed</Link>
+          </div>
         </div>
       </main>
     )
@@ -92,90 +111,150 @@ export default function Urca() {
       <TabBar />
       <div className="pu-top">
         <Logo />
+        <span className="pu-count">{partsDone} of 3 ready</span>
       </div>
-      <span className="pl-eyebrow">Filmează. Urcă. Intră în reclamă.</span>
-      <h1>Urcă un clip</h1>
-      <p className="pu-sub">Cele mai bune momente ajung în reclama festivalului.</p>
+      <div className="pu-steps" aria-hidden>
+        {parts.map((ok, i) => (
+          <i key={i} className={ok ? 'is-on' : ''} />
+        ))}
+      </div>
+
+      <span className="pl-eyebrow">Film. Upload. Get in the ad.</span>
+      <h1>Your moment could be in the ad</h1>
+      <p className="pu-sub">The best moments end up in the festival’s ad.</p>
 
       <form onSubmit={submit} className="pu-form">
-        <label className="pu-field">
-          <span>Codul de pe brățară</span>
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
-            maxLength={8}
-            placeholder="ex. K7MXR2QP"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            className="pu-code"
-          />
-          {code.length === 8 && !codeOk && <small className="err">8 caractere, fără 0, O, 1, I sau L.</small>}
-        </label>
-
-        <fieldset className="pu-field">
-          <span>Unde ai filmat?</span>
-          <div className="pu-zones">
-            {ZONES.map((z) => (
-              <button
-                key={z.value}
-                type="button"
-                className={`pl-chip ${zone === z.value ? 'is-on' : ''}`}
-                onClick={() => setZone(z.value)}
-              >
-                {z.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className="pu-field">
-          <span>Numele tău pe Instagram / TikTok</span>
-          <input
-            value={handle}
-            onChange={(e) => setHandle(e.target.value)}
-            placeholder="@numele_tau"
-            autoCapitalize="none"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <small>Apare în reclamă: „filmat de {normalizeHandle(handle) || '@…'}”.</small>
-        </label>
-
-        <label className="pu-field">
-          <span>Clipul</span>
-          <input className="pu-file-input" type="file" accept="video/*" onChange={pickFile} />
-          <span className={`pu-drop ${file ? 'has-file' : ''}`}>
-            <Icon name={file ? 'check' : 'upload'} size={26} />
-            {file ? (
-              <>
-                <strong>{file.name}</strong>
-                <small>
-                  {(file.size / 1024 / 1024).toFixed(1)} MB{duration !== null ? ` · ${duration.toFixed(0)} s` : ''} · apasă ca să schimbi
-                </small>
-              </>
-            ) : (
-              <>
-                <strong>Alege clipul din telefon</strong>
-                <small>maximum 30 s și 50 MB, de preferat vertical</small>
-              </>
+        <section className="pu-card pl-glass">
+          <div className="pu-field">
+            <label htmlFor="pu-code">Wristband code</label>
+            <input
+              id="pu-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
+              maxLength={8}
+              placeholder="e.g. K7MXR2QP"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              className="pu-code"
+              aria-invalid={(code.length === 8 && !codeOk) || !!codeError}
+              aria-describedby="pu-code-help"
+            />
+            <div id="pu-code-help" aria-live="polite">
+              {code.length === 8 && !codeOk && <small className="err">8 characters, no 0, O, 1, I or L.</small>}
+              {codeError && <small className="err">{codeError}</small>}
+              {code.length < 8 && <small>8 characters, printed on your wristband.</small>}
+            </div>
+            {codeOk && !codeError && (
+              <div className="pu-ok">
+                <span className="pu-ok-icon"><Icon name="ticket" size={20} /></span>
+                <span>
+                  <b>Code {code} looks right</b>
+                  <small>We check it when you upload. After that, your votes in the feed count as festival votes.</small>
+                </span>
+              </div>
             )}
-          </span>
-          {fileError && <small className="err">{fileError}</small>}
-        </label>
+          </div>
+        </section>
 
-        <label className="pu-consent">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>
-            Sunt de acord ca PULSE și festivalul să folosească acest clip în feed și în reclame generate automat.
-            Oamenii din clip știu că filmez.
-          </span>
-        </label>
+        <section className="pu-card pl-glass">
+          <fieldset className="pu-field">
+            <legend>Where did you film it?</legend>
+            <div className="pu-zones">
+              {ZONES.map((z) => (
+                <button
+                  key={z.value}
+                  type="button"
+                  aria-pressed={zone === z.value}
+                  className={`pl-chip ${zone === z.value ? 'is-on' : ''}`}
+                  onClick={() => setZone(z.value)}
+                >
+                  {z.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
-        {error && <p className="err">{error}</p>}
+          <div className="pu-field">
+            <label htmlFor="pu-handle">Your Instagram or TikTok</label>
+            <input
+              id="pu-handle"
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              placeholder="@your_name"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby="pu-handle-help"
+            />
+            <small id="pu-handle-help">Shown in the ad as “shot by {normalizeHandle(handle) || '@…'}”.</small>
+          </div>
+        </section>
+
+        <section className="pu-card pl-glass">
+          <div className="pu-field">
+            <span className="pu-label" id="pu-file-label">Your clip</span>
+            <label className="pu-file">
+              <input
+                className="pu-file-input"
+                type="file"
+                accept="video/*"
+                onChange={pickFile}
+                aria-labelledby="pu-file-label pu-file-text"
+                aria-describedby={fileError ? 'pu-file-err' : undefined}
+              />
+              <span className={`pu-drop ${file ? 'has-file' : ''}`}>
+                <span className="pu-drop-icon"><Icon name={file ? 'check' : 'upload'} size={26} /></span>
+                {file ? (
+                  <span id="pu-file-text" className="pu-drop-text">
+                    <strong>{file.name}</strong>
+                    <small>
+                      {(file.size / 1024 / 1024).toFixed(1)} MB{duration !== null ? ` · ${duration.toFixed(0)} s` : ''} · tap to change
+                    </small>
+                  </span>
+                ) : (
+                  <span id="pu-file-text" className="pu-drop-text">
+                    <strong>Choose your clip</strong>
+                    <small>Up to 30 s and 50 MB, vertical if you can</small>
+                  </span>
+                )}
+              </span>
+            </label>
+            {fileError && <small id="pu-file-err" className="err" role="alert">{fileError}</small>}
+            {!file && (
+              <ul className="pu-tips">
+                <li><b>Vertical</b>hold it upright</li>
+                <li><b>On the drop</b>that’s the energy</li>
+                <li><b>With sound</b>it counts in the score</li>
+              </ul>
+            )}
+          </div>
+
+          <div className="pu-field">
+            <label className="pu-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                aria-describedby={consentError ? 'pu-consent-err' : undefined}
+              />
+              <span>
+                I agree that PULSE and the festival may use this clip in the feed and in automatically generated ads.
+                The people in the clip know I am filming.
+              </span>
+            </label>
+            {consentError && <small id="pu-consent-err" className="err" role="alert">{consentError}</small>}
+          </div>
+        </section>
+
+        {formError && <p className="err pu-form-err" role="alert">{formError}</p>}
 
         <button className="pl-btn pu-primary" type="submit" disabled={!canSend || phase === 'sending'}>
-          {phase === 'sending' ? 'Se urcă…' : 'Urcă clipul'}
+          {phase === 'sending' ? 'Uploading…' : (
+            <>
+              <Icon name="upload" size={18} /> Upload the clip
+            </>
+          )}
         </button>
       </form>
     </main>

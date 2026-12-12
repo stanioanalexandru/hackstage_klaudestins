@@ -1,60 +1,91 @@
 /* /urca · clasele încep cu pu- ca să nu se lovească de restul aplicației. Culorile vin din feed/theme.css. */
 
 .pu-root { padding-top: calc(env(safe-area-inset-top) + 1.25rem); }
-.pu-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.6rem; }
+.pu-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
 .pu-top .pl-logo { font-size: 1.05rem; }
-.pu-root h1 { margin: 0.4rem 0 0.5rem; font-size: 2rem; }
-.pu-sub { margin: 0 0 1.75rem; color: var(--muted); line-height: 1.5; }
+.pu-count { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+.pu-top-ok { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--sea); }
 
-.pu-form { display: grid; gap: 1.35rem; }
+/* Three segments: code, place + name, clip + consent. Display only. */
+.pu-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 1.6rem; }
+.pu-steps i { height: 4px; border-radius: 2px; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
+.pu-steps i.is-on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+.pu-root h1 { margin: 0.45rem 0 0.5rem; font-size: 1.75rem; }
+.pu-sub { margin: 0 0 1.5rem; color: var(--muted); line-height: 1.5; }
+
+.pu-form { display: grid; gap: 1rem; }
+.pu-card { padding: 1.1rem; display: grid; gap: 1.2rem; }
 .pu-field { display: grid; gap: 0.5rem; border: 0; padding: 0; margin: 0; min-width: 0; }
-.pu-field > span { font-weight: 700; font-size: 0.9rem; }
-.pu-field small { color: var(--muted); font-size: 0.82rem; }
-.pu-field small.err { color: var(--accent); }
-.pu-field input { width: 100%; box-sizing: border-box; font-size: 16px; } /* 16px: iPhone nu mai face zoom */
+.pu-field > label, .pu-field > legend, .pu-label { font-weight: 700; font-size: 0.9rem; padding: 0; }
+.pu-field > legend { margin-bottom: 0.5rem; }
+.pu-field small { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.pu-field small.err { color: #ff7aa8; }
+.pu-field input:not([type='checkbox']):not([type='file']) { width: 100%; }
 
 .pl .pu-code { letter-spacing: 0.3em; text-transform: uppercase; font-family: var(--display); font-weight: 700; font-size: 20px; }
+.pl .pu-code[aria-invalid='true'] { border-color: var(--accent-line); }
+
+/* Code looks right: sea confirmation. */
+.pu-ok {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem;
+  border-radius: 16px; background: var(--sea-soft); border: 1px solid var(--line);
+}
+.pu-ok-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--sea-soft); color: var(--sea); }
+.pu-ok > span:last-child { display: grid; gap: 0.15rem; }
+.pu-ok b { font-size: 0.9rem; }
 
 .pu-zones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-/* Fișierul: inputul real e ascuns, se apasă pe cartonaș. */
+/* File: the real input is hidden, the card is tapped. */
+.pu-file { display: block; cursor: pointer; }
 .pu-drop {
-  display: grid; gap: 0.25rem; place-items: center; text-align: center;
-  padding: 1.4rem 1rem; border-radius: 16px; cursor: pointer;
-  border: 1.5px dashed rgba(247, 241, 244, 0.28); background: var(--surface);
+  display: grid; gap: 0.6rem; place-items: center; text-align: center;
+  min-height: 11rem; padding: 1.4rem 1rem; box-sizing: border-box; border-radius: 16px;
+  border: 1.5px dashed var(--accent-line); background: var(--accent-soft);
   transition: border-color 0.15s, background 0.15s;
 }
-.pu-drop:hover { border-color: var(--accent); }
-.pu-drop.has-file { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
-.pu-drop strong { font-family: var(--display); font-weight: 700; font-size: 0.95rem; }
+.pu-file:hover .pu-drop { border-color: var(--accent); }
+.pu-file-input:focus-visible + .pu-drop { outline: 2px solid var(--violet); outline-offset: 3px; }
+.pu-drop.has-file { border-style: solid; border-color: var(--sea); background: var(--sea-soft); min-height: 0; }
+.pu-drop-icon { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 24px -10px var(--accent); }
+.pu-drop.has-file .pu-drop-icon { width: 48px; height: 48px; background: var(--sea); box-shadow: none; }
+.pu-drop-text { display: grid; gap: 0.25rem; min-width: 0; max-width: 100%; }
+.pu-drop strong { font-family: var(--display); font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.pu-drop.has-file strong { font-size: 0.9rem; }
 .pu-drop small { color: var(--muted); }
-.pu-drop .pl-icon { color: var(--accent); margin-bottom: 0.2rem; }
 .pu-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-.pu-consent { display: flex; gap: 0.7rem; align-items: flex-start; font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
-.pu-consent input { width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; flex: none; padding: 0; accent-color: var(--accent); }
+.pu-tips { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pu-tips li { display: grid; gap: 0.15rem; padding: 0.6rem; border-radius: 12px; background: var(--surface); font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
+.pu-tips b { font-family: var(--display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper); }
 
-.pu-primary { width: 100%; }
+.pu-consent {
+  display: flex; gap: 0.75rem; align-items: flex-start; min-height: 44px; cursor: pointer;
+  font-size: 0.88rem; line-height: 1.5; color: var(--muted);
+}
+.pu-consent input { width: 1.35rem; height: 1.35rem; margin: 0.1rem 0 0; flex: none; padding: 0; accent-color: var(--accent); cursor: pointer; }
 
-.pu-done { text-align: center; display: grid; gap: 1rem; padding-top: 1rem; }
+.pu-form-err { margin: 0; }
+.pu-primary { width: 100%; margin-top: 0.4rem; }
+
+/* After upload */
+.pu-done { display: grid; gap: 1rem; padding-top: 0.6rem; }
+.pu-done-head { display: flex; gap: 0.9rem; align-items: flex-start; }
 .pu-done-icon {
-  justify-self: center; width: 76px; height: 76px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--accent); color: var(--on-accent);
-  box-shadow: 0 0 0 10px var(--accent-soft);
+  width: 48px; height: 48px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; background: var(--sea); color: var(--on-accent);
+  box-shadow: 0 0 0 8px var(--sea-soft);
   animation: pu-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 @keyframes pu-pop { from { transform: scale(0.5); opacity: 0; } }
-.pu-done h1 { margin: 0.4rem 0 0; }
-.pu-done > p { color: var(--muted); line-height: 1.5; margin: 0; }
-.pu-link { color: var(--muted); font-weight: 600; display: inline-flex; gap: 0.4rem; align-items: center; justify-self: center; text-decoration: none; padding: 0.4rem; }
-.pu-link:hover { color: var(--paper); }
+.pu-done h1 { margin: 0 0 0.35rem; font-size: 1.5rem; }
+.pu-done-head p { color: var(--muted); line-height: 1.5; margin: 0; }
+.pu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.3rem; }
+.pu-actions .pl-btn { font-size: 0.88rem; padding-left: 0.8rem; padding-right: 0.8rem; }
 
-.pu-progress {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
-  padding: 1.3rem; display: grid; gap: 0.9rem; text-align: left;
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
-.pu-progress p { margin: 0; line-height: 1.5; }
+.pu-progress { padding: 1.3rem; display: grid; gap: 0.9rem; }
+.pu-progress p { margin: 0; line-height: 1.5; text-align: center; color: var(--muted); }
 .pu-scan { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 36px; }
 .pu-scan i { width: 5px; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: bottom; animation: pu-eq 1s ease-in-out infinite; }
 .pu-scan i:nth-child(2) { animation-delay: -0.8s; }
@@ -62,19 +93,37 @@
 .pu-scan i:nth-child(4) { animation-delay: -0.3s; }
 .pu-scan i:nth-child(5) { animation-delay: -0.15s; }
 @keyframes pu-eq { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
-.pu-progress > p { text-align: center; color: var(--muted); }
 
-.pu-energy { display: flex; align-items: baseline; gap: 0.6rem; justify-content: center; }
-.pu-energy-num { font-family: var(--display); font-size: 4rem; font-weight: 800; color: var(--accent); line-height: 1; letter-spacing: -0.03em; }
-.pu-energy-lbl { font-family: var(--display); font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.18em; }
-.pu-energy-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.pu-energy-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.8s; }
-.pu-moment { background: rgba(21, 16, 26, 0.6); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem; display: grid; gap: 0.35rem; }
-.pu-moment-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
-.pu-moment-head .pl-icon { color: var(--accent); }
-.pu-moment p { font-size: 0.85rem; color: var(--muted); }
-.pu-wait { font-size: 0.85rem; color: var(--muted); text-align: center; }
+.pu-result { display: grid; gap: 1rem; }
+.pu-test { justify-self: start; }
+.pu-score { display: flex; align-items: center; gap: 1rem; }
+.pu-ring { position: relative; width: 128px; height: 128px; flex: none; display: grid; place-items: center; }
+.pu-ring svg { position: absolute; inset: 0; }
+.pu-ring-track { fill: none; stroke: var(--surface-2); stroke-width: 8; }
+.pu-ring-fill { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 0.8s; filter: drop-shadow(0 0 6px var(--accent-line)); }
+.pu-ring-txt { position: relative; display: grid; justify-items: center; line-height: 1; }
+.pu-ring-txt b { font-family: var(--display); font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; }
+.pu-ring-txt small { margin-top: 0.3rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.pu-score-txt { display: grid; gap: 0.4rem; justify-items: start; min-width: 0; }
+.pu-score-txt h2 { margin: 0; font-size: 1.35rem; }
+.pu-score-txt > span:not(.pl-emo) { font-size: 0.9rem; color: var(--muted); }
+
+.pu-why { margin: 0; padding: 0.8rem 0.9rem; border-radius: 16px; font-size: 0.9rem; line-height: 1.45; border: 1px solid var(--line); background: var(--surface); }
+.pu-why-explozie { background: var(--accent-soft); border-color: var(--accent-line); }
+.pu-why-energie { background: var(--violet-soft); }
+.pu-why-atmosfera { background: var(--sea-soft); }
+
+.pu-privacy { margin: 0; display: flex; gap: 0.5rem; align-items: center; font-size: 0.82rem; color: var(--muted); }
+.pu-privacy .pl-icon { color: var(--sea); }
+.pu-wait { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (max-width: 360px) {
+  .pu-score { flex-direction: column; align-items: flex-start; }
+  .pu-tips { grid-template-columns: 1fr; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pu-scan i { animation: none; transform: scaleY(0.6); }
+  .pu-done-icon { animation: none; }
+  .pu-ring-fill, .pu-steps i, .pu-drop { transition: none; }
 }

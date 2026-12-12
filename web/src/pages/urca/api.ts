@@ -10,9 +10,9 @@ export const MAX_SECONDS = 30
 
 export const ZONES: { value: Zone; label: string }[] = [
   { value: 'main_stage', label: 'Main stage' },
-  { value: 'cafenea', label: 'Cafenea' },
-  { value: 'distractie', label: 'Distracție' },
-  { value: 'plaja', label: 'Plajă' },
+  { value: 'cafenea', label: 'Café' },
+  { value: 'distractie', label: 'Fun zone' },
+  { value: 'plaja', label: 'Beach' },
   { value: 'camping', label: 'Camping' },
 ]
 
