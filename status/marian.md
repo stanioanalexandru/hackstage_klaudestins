@@ -1,5 +1,5 @@
-# Marian · 12:20
-- În lucru: M3 `analiza/`; K1 deploy Vercel (îl face Marian din dashboard)
+# Marian · 11:58
+- În lucru: M3 `analiza/` (selftest OK, merge cap-coadă pe un clip de test); K1 deploy Vercel
 - Gata, pe main: M1 schelet `web/` (fără deploy), M2 schema rulată în Supabase (tabele, bucket-uri `uploads`/`media`, `register_clip`, `cast_vote`, 50 coduri)
 - Blocat: nimic
 - Am nevoie de la: nimic deocamdată
