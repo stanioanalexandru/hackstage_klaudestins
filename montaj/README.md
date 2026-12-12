@@ -105,3 +105,5 @@ Piesele de festival se generează cu `muzica.py` (ElevenLabs music_v1, instrumen
 3. Dacă nu se aude niciunul, ia o piesă generată (ElevenLabs). Nu pune piesa unui artist peste clipuri în care nu cântă.
 
 Un clip de început ales de om hotărăște și piesa. Toți workerii de montaj trebuie să ruleze codul nou: cei vechi pică la job-urile fără `song_id`.
+
+Finalul reclamei e curat: fără „filmat de @handle” (se reactivează cu `HANDLE_IN_RECLAMA` în `config.py`). Pe ultimele 2 secunde apare text doar dacă muzica e generată cu AI, dacă montajul e un lot ales de AI sau dacă e reclamă cu sponsor.

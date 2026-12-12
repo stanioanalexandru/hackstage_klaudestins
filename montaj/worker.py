@@ -194,7 +194,9 @@ def proceseaza(sb, job: dict):
                             cale_clip=lambda c: CACHE / "clipuri" / c["file"],
                             hook_clip=job.get("hook_clip_id"),
                             hooks=ai and ai["hooks"],
-                            eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste else None)
+                            # muzica generată cu AI se declară în reclamă (Art. 9.2); altfel finalul rămâne curat
+                            eticheta="montaj automat, ales cu AI · PULSE" if ai or poveste
+                            else "muzică generată cu AI · PULSE" if "elevenlabs" in (piesa.get("artist") or "").lower() else None)
     test = any(c.get("is_test") for c in clipuri) or "test" in (piesa.get("artist") or "").lower()
 
     # poarta de la final: ce pică nu se urcă și nu apare în feed
