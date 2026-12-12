@@ -3,6 +3,7 @@
     .venv/bin/python reclame.py [--piesa test-120] [--out media-local/reclame]
 """
 import argparse
+import shutil
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +16,7 @@ import miscare
 import povesti
 import scena
 import selectie
+import texte as texte_beat
 import sunet
 import tranzitii
 from config import (CLIPURI, DURATA, DURATA_FINAL, HANDLE_IN_RECLAMA, MOMENTE_JSON, PIESE, PIESE_JSON, RECLAME, STIL, SUNET,
@@ -78,7 +80,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         plan = {v: timp(x["start_piesa"], True, x["capat"]) for v, x in live.items()}
         for v, x in live.items():
             x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
-        texte, stil = None, {**stil, "zoom": 0} if stil else None      # începutul live vorbește singur: fără text peste el
+        stil = {**stil, "zoom": 0} if stil else None   # începutul live vorbește singur: textul pe beat intră abia pe drop
     else:
         comun = timp(float(piesa["chorus_s"]), False)
         plan = {v: comun for v in VARIANTE}
@@ -163,7 +165,13 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         nume = f"reclama_{varianta}" + ("_sponsor" if sponsor else "")
         png = endcard.deseneaza(handles, out / f"_final_{varianta}.png", logo=sponsor,
                                 **({"eticheta": eticheta} if eticheta else {})) if handles or sponsor or eticheta else None
-        txt = endcard.text_ecran(texte[varianta], out / f"_text_{varianta}.png") if texte and texte.get(varianta) else None
+        txt = None
+        if texte and texte.get(varianta):            # textul pe beat (texte.py): cârlig, 3·2·1, drop, fraze
+            total = sum(durate)
+            t_fin = total - DURATA_FINAL if (png or HANDLE_IN_RECLAMA) else total
+            drop = None if x else texte_beat.drop_din_sunet(cale_piesa, start_piesa, beats)
+            txt = texte_beat.randeaza(texte_beat.plan(durate, beats, niveluri, varianta, t_fin, live=bool(x),
+                                                      poveste=bool(montaje), drop=drop), out / f"_text_{varianta}", t_fin)
         coloana, de_la = cale_piesa, start_piesa
         if potrivire:
             beat_s = float(beats[1] - beats[0]) if len(beats) > 1 else 0.5
@@ -172,9 +180,11 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
         video = randeaza(segmente, coloana, de_la,
                          out / f"{nume}.mp4", png, DURATA_FINAL, stil=stil, text_png=txt,
                          efecte=tranzitii.plan(durate, niveluri, beats, varianta, bool(x)) if efecte and stil else None)
-        for temporar in (png, txt, coloana if coloana != cale_piesa else None):
+        for temporar in (png, coloana if coloana != cale_piesa else None):
             if temporar:
                 temporar.unlink(missing_ok=True)
+        if txt:
+            shutil.rmtree(txt.parent, ignore_errors=True)
         thumb = thumbnail(video, out / f"{nume}.jpg")
         return {
             "variant": varianta,

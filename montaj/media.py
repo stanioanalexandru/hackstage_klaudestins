@@ -40,7 +40,7 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
 
     Imaginea se taie la 9:16, sunetul e piesa la 100% + publicul la 20%.
     `stil` (config.STIL): zoom lent pe fiecare cadru, gradare de culoare, sunet la -14 LUFS.
-    `text_png`: textul de pe ecran, afișat până la cadrul de final.
+    `text_png`: textul de pe ecran, afișat până la cadrul de final: un PNG fix sau o listă .ffconcat (texte.py).
     `efecte` (tranzitii.plan): imaginea trece întâi prin Python, cadru cu cadru; textul rămâne nemișcat deasupra.
     """
     total = sum(s["dur"] for s in segmente)
@@ -52,7 +52,9 @@ def randeaza(segmente: list[dict], piesa: Path, start_piesa: float, iesire: Path
     if final_png:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(final_png)]
     i_text = i_piesa + (2 if final_png else 1)
-    if text_png:
+    if text_png and text_png.suffix == ".ffconcat":       # textul pe beat (texte.py): o secvență de PNG-uri
+        cmd += ["-f", "concat", "-safe", "0", "-i", str(text_png)]
+    elif text_png:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(text_png)]
 
     i_efecte = i_text + (1 if text_png else 0)
