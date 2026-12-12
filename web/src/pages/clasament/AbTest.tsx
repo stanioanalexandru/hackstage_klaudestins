@@ -16,10 +16,11 @@ export function verdict(c: Campaign): { title: string; sub: string } {
   return { title: `Not clear yet: ${v} leads with ${pct(l.p_best)}`, sub: 'The variants are close. The feed shows all of them and learns from every view.' }
 }
 
-export function useCampaigns(refreshMs: number) {
+export function useCampaigns(refreshMs: number, on = true) {
   const [data, setData] = useState<Campaign[] | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
+    if (!on) return
     let stop = false
     async function tick() {
       if (document.visibilityState !== 'visible') return
@@ -39,7 +40,7 @@ export function useCampaigns(refreshMs: number) {
       stop = true
       clearInterval(t)
     }
-  }, [refreshMs])
+  }, [refreshMs, on])
   return { data, error }
 }
 
