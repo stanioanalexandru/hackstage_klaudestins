@@ -3,7 +3,8 @@
 -- Doar adaugă (coloane, tabel, politici); nu șterge nimic. Idempotent.
 
 -- Rezultatul porții de calitate, scris de analiza/worker.py:
--- {"ok": bool, "reasons": [{"code", "s", "of"}], "warnings": [...], "usable_s": int, "of_s": int}
+-- {"ok": bool, "reasons": [{"code", "s", "of"}], "warnings": [...], "usable_s": int, "of_s": int,
+--  "sec": {"motion": [...], "sound": [...], "rise": [...], "image": [...], "usable": [...]}}  (numere pe secundă, 0-1)
 -- null = clip analizat înainte de poartă (tratat ca bun).
 alter table clips add column if not exists quality jsonb;
 
@@ -23,6 +24,8 @@ create table if not exists batches (
 
 alter table clips add column if not exists batch_id uuid references batches(id) on delete set null;
 alter table jobs add column if not exists batch_id uuid references batches(id) on delete set null;
+-- deciziile judecătorului AI pentru un lot (ce a ales și de ce), scrise de montaj și arătate în /admin/ads
+alter table jobs add column if not exists plan jsonb;
 -- un singur job pe lot, chiar dacă două tururi ale worker-ului îl termină deodată
 create unique index if not exists jobs_batch_once on jobs(batch_id) where batch_id is not null;
 create index if not exists clips_batch on clips(batch_id) where batch_id is not null;

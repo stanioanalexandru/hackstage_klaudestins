@@ -149,7 +149,7 @@ Marian pune totul în `supabase/` până la 13:00. Cine vrea să schimbe un câm
 | `codes` | Marian | doar funcțiile de mai jos | code, created\_at |
 | `clips` | `/urca`, analiza, `/admin` | toți | id, source, code (gol pentru camere), handle, zone, consent, raw\_path, proxy\_url, thumb\_url, duration\_s, e\_score, moments, song\_id și song\_offset\_s (P1, scrise de montaj), status, approved, hidden, pinned, is\_test, created\_at, quality (poarta de calitate, scrisă de analiza), batch\_id (lotul din `/admin/ads`) |
 | `songs` | David | `/studio`, montaj | id, title, artist, file\_name, chorus\_s, bpm |
-| `jobs` | `/studio`, montaj | montaj, `/studio` | id, song\_id, hook\_clip\_id (opțional), status, error, created\_at, batch\_id (opțional: job creat de analiza pentru un lot) |
+| `jobs` | `/studio`, montaj | montaj, `/studio` | id, song\_id, hook\_clip\_id (opțional), status, error, created\_at, batch\_id (opțional: job creat de analiza pentru un lot), plan (deciziile judecătorului AI pentru lot) |
 | `batches` | `/admin/ads`, analiza | `/admin/ads` | id, song\_id, zone, status, error, is\_test, created\_by, created\_at |
 | `ads` | montaj | feed, clasament, `/studio` | id, job\_id, variant, hook\_emotion, clip\_ids, file\_url, thumb\_url, is\_test, created\_at |
 | `votes` | `cast_vote` | clasament | item\_id, item\_type, device\_id, is\_festival, created\_at; un vot pe dispozitiv pentru fiecare video |
@@ -167,7 +167,7 @@ Valori fixe, scrise exact așa:
 - `item_type`: `clip`, `ad`
 - `variant`: `A`, `B`, `C`
 - `batches.status`: `uploading`, `analyzing`, `queued`, `failed`
-- `clips.quality`: `{"ok": bool, "reasons": [{"code", "s", "of"}], "warnings": [...], "usable_s", "of_s"}`; coduri: `too_short`, `dark`, `overexposed`, `blurry`, `shaky`, `frozen`, `no_moment`, `split`, `no_sound` (doar avertisment). `null` = analizat înainte de poartă, tratat ca bun
+- `clips.quality`: `{"ok": bool, "reasons": [{"code", "s", "of"}], "warnings": [...], "usable_s", "of_s"}`; coduri: `too_short`, `dark`, `overexposed`, `blurry`, `shaky`, `frozen`, `no_moment`, `split`, `no_sound` (doar avertisment). `sec` = semnalele pe secundă (motion, sound, rise, image, usable). `null` = analizat înainte de poartă, tratat ca bun
 
 `clips.moments` e legătura dintre Marian și David: o listă JSON sortată după scor, cu timpii raportați la clipul convertit din `proxy_url`:
 
