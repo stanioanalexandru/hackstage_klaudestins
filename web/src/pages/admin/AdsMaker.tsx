@@ -19,7 +19,7 @@ type Batch = {
 type PlanVariant = { by?: 'ai' | 'rule' | 'story'; why?: string; confidence?: number; clip_ids?: string[]; failed_check?: string[] }
 type Plan = { model: string | null; moments_seen?: number; moments_dropped?: number; dropped?: string[]; variants: Record<string, PlanVariant> }
 type Job = { id: string; status: 'queued' | 'running' | 'done' | 'failed'; error: string | null; plan?: Plan | null }
-type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null; clip_ids: string[] | null }
+type Ad = { id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null; hook_emotion: string | null; clip_ids: string[] | null; approved?: boolean | null }
 type Song = { id: string; title: string | null; artist: string | null }
 
 const MAX_MB = 50 // the `uploads` bucket limit
@@ -205,7 +205,7 @@ function BatchView({ b }: { b: Batch }) {
       if (stop) return
       setJob(j.data as Job | null)
       if (j.data?.status === 'done') {
-        const a = await supabase.from('ads').select('id, variant, file_url, thumb_url, hook_emotion, clip_ids').eq('job_id', j.data.id).order('variant')
+        const a = await supabase.from('ads').select('*').eq('job_id', j.data.id).order('variant')
         if (!stop) setAds((a.data as Ad[]) ?? [])
       }
     }
@@ -213,6 +213,15 @@ function BatchView({ b }: { b: Batch }) {
     const t = setInterval(tick, 2500)
     return () => { stop = true; clearInterval(t) }
   }, [b.id])
+
+  // Festival camera footage has people in it who did not agree to be in an ad: a person checks each ad first.
+  const [saving, setSaving] = useState<string | null>(null)
+  const setApproved = async (a: Ad, approved: boolean) => {
+    setSaving(a.id)
+    const r = await supabase.from('ads').update({ approved }).eq('id', a.id).select('id, approved')
+    setSaving(null)
+    if (!r.error && r.data?.length) setAds((xs) => xs.map((x) => (x.id === a.id ? { ...x, approved } : x)))
+  }
 
   const shown = clips.filter((c) => clipState(c).kind !== 'split')
   const passed = shown.filter((c) => clipState(c).kind === 'ok')
@@ -258,6 +267,15 @@ function BatchView({ b }: { b: Batch }) {
                 {plan?.variants[a.variant]?.by === 'ai' && <span className="amk-ai">AI pick</span>}
                 {plan?.variants[a.variant]?.by === 'story' && <span className="amk-ai">AI story</span>}
                 {plan?.variants[a.variant]?.why && <small>{plan.variants[a.variant].why}</small>}
+                {a.approved !== undefined && (
+                  <div className="amk-approve">
+                    <span className={a.approved ? 'amk-used' : ''}>{a.approved ? 'In the feed' : 'Waiting for approval'}</span>
+                    <small>Check: no close-up faces of people who did not agree, nothing offensive.</small>
+                    {a.approved
+                      ? <button type="button" className="amk-btn" disabled={saving === a.id} onClick={() => setApproved(a, false)}>Take out of the feed</button>
+                      : <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => setApproved(a, true)}>Approve</button>}
+                  </div>
+                )}
               </figcaption>
             </figure>
           ))}
@@ -268,8 +286,10 @@ function BatchView({ b }: { b: Batch }) {
         <details className="amk-aibox">
           <summary>
             <span className="amk-ai">AI</span>
-            Rated {plan.moments_seen} good moments from the measurements only (no images leave our server)
-            {plan.moments_dropped ? `, left out ${plan.moments_dropped} weak ones` : ''}, and picked the openings it was sure about.
+            {plan.moments_seen === undefined
+              ? <>Each ad tells one story. A local scene model (no faces, nothing leaves our server) saw what is in every second: stage, crowd, fireworks, rides, daytime.</>
+              : <>Rated {plan.moments_seen} good moments from the measurements only (no images leave our server)
+            {plan.moments_dropped ? `, left out ${plan.moments_dropped} weak ones` : ''}, and picked the openings it was sure about.</>}
           </summary>
           {(plan.dropped?.length ?? 0) > 0 && (
             <ul>{plan.dropped!.map((d, i) => <li key={i}>{d}</li>)}</ul>

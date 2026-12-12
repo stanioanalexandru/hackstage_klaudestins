@@ -151,7 +151,7 @@ Marian pune totul în `supabase/` până la 13:00. Cine vrea să schimbe un câm
 | `songs` | David | `/studio`, montaj | id, title, artist, file\_name, chorus\_s, bpm |
 | `jobs` | `/studio`, montaj | montaj, `/studio` | id, song\_id, hook\_clip\_id (opțional), status, error, created\_at, batch\_id (opțional: job creat de analiza pentru un lot), plan (deciziile judecătorului AI pentru lot) |
 | `batches` | `/admin/ads`, analiza | `/admin/ads` | id, song\_id, zone, status, error, is\_test, created\_by, created\_at |
-| `ads` | montaj | feed, clasament, `/studio` | id, job\_id, variant, hook\_emotion, clip\_ids, file\_url, thumb\_url, is\_test, created\_at |
+| `ads` | montaj, `/admin/ads` (approved) | feed, clasament, `/studio` | id, job\_id, variant, hook\_emotion, clip\_ids, file\_url, thumb\_url, is\_test, created\_at, approved (true pentru joburile din `/studio`; reclamele unui lot intră în feed doar după „Approve” în `/admin/ads`; publicul vede doar `approved`) |
 | `votes` | `cast_vote` | clasament | item\_id, item\_type, device\_id, is\_festival, created\_at; un vot pe dispozitiv pentru fiecare video |
 | `feed_views` | feed | clasament | item\_id, item\_type, device\_id, watch\_ms, hooked (≥ 3 s), created\_at |
 | `register_clip(code, raw_path, zone, handle, consent)` | - | `/urca` | Verifică codul și creează clipul |

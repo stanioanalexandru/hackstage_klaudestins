@@ -203,7 +203,7 @@ def proceseaza(sb, job: dict):
         urls = {k: f.result() for k, f in urls.items()}
     t_up = time.time() - t_up
     sb.table("ads").delete().eq("job_id", job["id"]).execute()      # job reluat: fără dubluri
-    sb.table("ads").insert([{
+    randuri = [{
         "job_id": job["id"],
         "variant": r["variant"],
         "hook_emotion": r["hook_emotion"],
@@ -211,7 +211,16 @@ def proceseaza(sb, job: dict):
         "file_url": urls[(r["variant"], "file")],
         "thumb_url": urls[(r["variant"], "thumb")],
         "is_test": test,
-    } for r in rez]).execute()
+        # lot din /admin/ads: filmări de cameră cu oameni care n-au dat acordul -> în feed doar după „Approve”;
+        # job din /studio: clipurile au fost deja aprobate unul câte unul în /admin
+        "approved": not job.get("batch_id"),
+    } for r in rez]
+    try:
+        sb.table("ads").insert(randuri).execute()
+    except Exception as e:
+        if "approved" not in str(e) or job.get("batch_id"):
+            raise   # fără coloana `approved`, reclamele unui lot nu se publică (migrarea 20261212_1735)
+        sb.table("ads").insert([{k: v for k, v in r.items() if k != "approved"} for r in randuri]).execute()
     print(f"job {job['id'][:8]}: {len(rez)} reclame în {time.time() - t0:.1f} s (upload {t_up:.1f} s)"
           f" ({len(clipuri)} clipuri, test={test})", flush=True)
     if job.get("batch_id"):

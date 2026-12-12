@@ -61,6 +61,20 @@ interface AdRow {
 
 export async function getFeed(): Promise<FeedItem[]> {
   // RLS lasă publicul să vadă doar clipurile aprobate, neascunse și `ready`.
+  // Reclamele din loturile /admin/ads intră în feed doar aprobate de echipă (ads.approved). Fără migrarea
+  // 20261212_1735 coloana nu există: atunci ca înainte.
+  const reclame = (cuAprobare: boolean) => {
+    let q = supabase
+      .from('ads')
+      .select('id, job_id, file_url, thumb_url, variant, hook_emotion, is_test, created_at')
+      .not('file_url', 'is', null)
+    if (cuAprobare) q = q.eq('approved', true)
+    return q.order('created_at', { ascending: false }).limit(30)
+  }
+  const reclameAprobate = async () => {
+    const r = await reclame(true)
+    return r.error && r.error.message.includes('approved') ? reclame(false) : r
+  }
   const [clips, ads, stats] = await Promise.all([
     supabase
       .from('clips')
@@ -71,12 +85,7 @@ export async function getFeed(): Promise<FeedItem[]> {
       .not('proxy_url', 'is', null)
       .order('created_at', { ascending: false })
       .limit(100),
-    supabase
-      .from('ads')
-      .select('id, job_id, file_url, thumb_url, variant, hook_emotion, is_test, created_at')
-      .not('file_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(30),
+    reclameAprobate(),
     // Afișările și voturile fiecărei reclame, pentru Thompson sampling. Dacă nu vin, ordinea rămâne la întâmplare.
     supabase.from('ad_scores').select('id, views, hooked_views, votes_festival, votes_home'),
   ])

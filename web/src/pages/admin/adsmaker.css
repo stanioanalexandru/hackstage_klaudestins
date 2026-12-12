@@ -119,3 +119,12 @@
 @media (prefers-reduced-motion: reduce) {
   .amk-steps .is-now i { animation: none; }
 }
+
+.amk-approve { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); width: 100%; }
+.amk-btn {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--paper); font: 700 13px/1 inherit; cursor: pointer;
+}
+.amk-btn.is-go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.amk-btn:disabled { opacity: 0.6; cursor: wait; }
+.amk-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
