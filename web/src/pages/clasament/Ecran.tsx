@@ -7,7 +7,7 @@ import { getAdRanking, getClipRanking, type ScoreRow } from './api'
 // Clasamentul pentru proiector: /clasament?ecran=1. Rândurile își schimbă locul animat după fiecare vot.
 
 const REFRESH_MS = 3000
-const ROW_H = 92 // px, înălțimea unui rând; poziția = loc × ROW_H
+const ROW_H = 86 // px, înălțimea unui rând; poziția = loc × ROW_H
 
 function useRanking(load: () => Promise<ScoreRow[]>) {
   const [rows, setRows] = useState<ScoreRow[]>([])
@@ -64,17 +64,17 @@ function Board({ title, rows, bumped, limit }: { title: string; rows: ScoreRow[]
               <strong>{r.title}</strong>
               <small>
                 {r.subtitle}
-                {r.is_test ? ' · test' : ''}
+                {r.is_test && <span className="pl-test">test data</span>}
               </small>
             </span>
             <span className="pe-votes">
-              <span><Icon name="ticket" size={17} /> {r.votes_festival}</span>
-              <span><Icon name="home" size={17} /> {r.votes_home}</span>
+              <span title="Festival votes"><Icon name="ticket" size={17} /> {r.votes_festival}</span>
+              <span title="Home votes"><Icon name="home" size={17} /> {r.votes_home}</span>
             </span>
             <span className="pe-score">{Math.round(r.scor * 100)}</span>
           </div>
         ))}
-        {top.length === 0 && <p className="pe-empty">Se adună voturile…</p>}
+        {top.length === 0 && <p className="pe-empty">Collecting votes…</p>}
       </div>
     </section>
   )
@@ -92,14 +92,17 @@ export default function Ecran() {
       <Backdrop />
       <header className="pe-header">
         <Logo />
-        <span className="pe-live"><i /> LIVE · <b>{totalVotes}</b> voturi</span>
-        <Link to="/clasament" className="pe-exit">ieși</Link>
+        <span className="pl-live pl-glass pe-live">
+          LIVE · <b>{totalVotes}</b> {totalVotes === 1 ? 'vote' : 'votes'}
+        </span>
+        <span className="pe-vote">Vote at <b>{window.location.host}</b></span>
+        <Link to="/clasament" className="pe-exit">Exit</Link>
       </header>
       <div className="pe-grid">
-        <Board title="Clipurile publicului" rows={clips.rows} bumped={clips.bumped} limit={6} />
-        <section className="pe-board">
-          <h2>Ce început de reclamă câștigă</h2>
-          {latest ? <AbTest campaign={latest} big /> : <p className="pe-empty">Se adună voturile…</p>}
+        <Board title="Crowd clips" rows={clips.rows} bumped={clips.bumped} limit={6} />
+        <section className="pe-ab pl-glass">
+          <h2>Which ad opening wins?</h2>
+          {latest ? <AbTest campaign={latest} big /> : <p className="pe-empty">Collecting votes…</p>}
         </section>
       </div>
     </div>

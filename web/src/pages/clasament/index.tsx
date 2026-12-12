@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Backdrop, Icon, Logo, TabBar } from '../feed/ui'
+import { Backdrop, Icon, TabBar } from '../feed/ui'
 import AbTest, { CampaignPicker, useCampaigns } from './AbTest'
 import Ecran from './Ecran'
 import { getAdRanking, getClipRanking, type ScoreRow } from './api'
@@ -11,11 +11,16 @@ const REFRESH_MS = 5000
 
 const pct = (x: number) => `${Math.round(x * 100)}`
 
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'clip', label: 'Clips' },
+  { id: 'ad', label: 'Ads' },
+]
+
 function Bar({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
     <div className="pc-bar" title={hint}>
       <span className="pc-bar-label">{label}</span>
-      <span className="pc-bar-track"><span style={{ width: `${Math.min(1, value) * 100}%` }} /></span>
+      <span className="pc-bar-track" aria-hidden><span style={{ width: `${Math.min(1, value) * 100}%` }} /></span>
       <span className="pc-bar-val">{pct(value)}</span>
     </div>
   )
@@ -23,8 +28,17 @@ function Bar({ label, value, hint }: { label: string; value: number; hint: strin
 
 function Row({ row, place }: { row: ScoreRow; place: number }) {
   return (
-    <li className={`pc-row ${place <= 3 ? `pc-top pc-top-${place}` : ''}`}>
-      <div className="pc-place">{row.pinned ? <Icon name="pin" size={20} /> : place}</div>
+    <li className={`pc-row ${place === 1 ? 'pc-first' : ''}`}>
+      <div className="pc-place">
+        {row.pinned ? (
+          <>
+            <Icon name="pin" size={18} />
+            <span className="pc-sr">Pinned</span>
+          </>
+        ) : (
+          place
+        )}
+      </div>
       <div className="pc-thumb">
         {row.thumb_url ? (
           <img src={row.thumb_url} alt="" loading="lazy" />
@@ -33,24 +47,25 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
         ) : null}
       </div>
       <div className="pc-body">
-        <div className="pc-head">
-          <strong>{row.title}</strong>
-          <span className="pc-score">{pct(row.scor)}</span>
-        </div>
+        <strong className="pc-name">{row.title}</strong>
         <div className="pc-sub">
-          {row.subtitle}
-          {row.is_test && <span className="pl-test">date de test</span>}
+          {row.emotion ? <span className={`pl-emo pl-emo-${row.emotion}`}>{row.subtitle}</span> : row.subtitle}
+          {row.is_test && <span className="pl-test">test data</span>}
         </div>
         <div className="pc-bars">
-          <Bar label="V" value={row.v} hint="Voturi: 60% festival, 40% acasă" />
-          {row.e !== null && <Bar label="E" value={row.e} hint="Energia din analiză" />}
-          <Bar label="R" value={row.r} hint="Cât de des e privit cel puțin 3 s" />
+          <Bar label="Votes" value={row.v} hint="Votes: 60% festival, 40% home" />
+          {row.e !== null && <Bar label="Energy" value={row.e} hint="Energy from the analysis" />}
+          <Bar label="Attention" value={row.r} hint="How often it is watched for at least 3 s" />
         </div>
         <div className="pc-votes">
           <span><Icon name="ticket" size={13} /> {row.votes_festival} festival</span>
-          <span><Icon name="home" size={13} /> {row.votes_home} acasă</span>
-          <span><Icon name="eye" size={13} /> {row.views} afișări</span>
+          <span><Icon name="home" size={13} /> {row.votes_home} home</span>
+          <span><Icon name="eye" size={13} /> {row.views} views</span>
         </div>
+      </div>
+      <div className="pc-score">
+        <b>{pct(row.scor)}</b>
+        <small>score</small>
       </div>
     </li>
   )
@@ -94,49 +109,78 @@ function Lista() {
     return () => clearInterval(t)
   }, [tab, load])
 
+  const total = shown?.reduce((s, r) => s + r.votes_festival + r.votes_home, 0)
+  const anyTest = shown?.some((r) => r.is_test) ?? false
+
+  // Tab-uri accesibile: săgețile stânga/dreapta mută selecția (WAI-ARIA tabs).
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const i = TABS.findIndex((t) => t.id === tab)
+    const next =
+      e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length
+    setTab(TABS[next].id)
+    document.getElementById(`pc-tab-${TABS[next].id}`)?.focus()
+  }
+
   return (
     <main className="pl pc-root">
       <Backdrop />
       <TabBar />
-      <div className="pc-top-bar">
-        <Logo />
+      <header className="pc-header">
+        <h1>Ranking</h1>
+        <span className="pl-live pl-glass pc-live" aria-live="off">
+          Live{total !== undefined ? ` · ${total} ${total === 1 ? 'vote' : 'votes'}` : ''}
+        </span>
+      </header>
+
+      <div className="pc-tabs pl-glass" role="tablist" aria-label="Ranking type">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            id={`pc-tab-${t.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls="pc-panel"
+            tabIndex={tab === t.id ? 0 : -1}
+            className={tab === t.id ? 'is-on' : ''}
+            onClick={() => setTab(t.id)}
+            onKeyDown={onTabKey}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
-      <span className="pl-eyebrow">Live, din voturi și energie</span>
-      <h1>Clasament</h1>
-      <p className="pc-sub-title">
-        Scor clip = 40% voturi + 30% energie + 30% atenție. Scor reclamă = 60% voturi + 40% atenție.
-      </p>
 
-      <div className="pc-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'clip'} className={tab === 'clip' ? 'is-on' : ''} onClick={() => setTab('clip')}>
-          Clipuri
-        </button>
-        <button role="tab" aria-selected={tab === 'ad'} className={tab === 'ad' ? 'is-on' : ''} onClick={() => setTab('ad')}>
-          Reclame
-        </button>
+      <div id="pc-panel" role="tabpanel" aria-labelledby={`pc-tab-${tab}`} className="pc-panel">
+        {tab === 'ad' && campaign && (
+          <>
+            <CampaignPicker campaigns={campaigns.data ?? []} value={campaign.job_id} onChange={setJobId} />
+            <AbTest campaign={campaign} />
+          </>
+        )}
+
+        {error && <p className="err">Could not load the ranking. Retrying automatically.</p>}
+        {!error && rows === null && <p className="pc-empty">Loading…</p>}
+        {rows?.length === 0 && (
+          <p className="pc-empty">{tab === 'clip' ? 'No approved clips yet.' : 'No ads generated yet.'}</p>
+        )}
+
+        <ol className="pc-list">
+          {shown?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
+        </ol>
+
+        <p className="pc-note">
+          {anyTest && 'Sample data · '}
+          {tab === 'clip' ? 'Clip score = 40% votes + 30% energy + 30% attention' : 'Ad score = 60% votes + 40% attention'}
+          {updated && ` · updated ${updated.toLocaleTimeString('en-GB')}`}
+        </p>
       </div>
 
-      {tab === 'ad' && campaign && (
-        <>
-          <CampaignPicker campaigns={campaigns.data ?? []} value={campaign.job_id} onChange={setJobId} />
-          <AbTest campaign={campaign} />
-        </>
-      )}
-
-      {error && <p className="err">Nu am putut încărca clasamentul. Reîncerc automat.</p>}
-      {!error && rows === null && <p className="pc-empty">Se încarcă…</p>}
-      {rows?.length === 0 && (
-        <p className="pc-empty">{tab === 'clip' ? 'Încă nu sunt clipuri aprobate.' : 'Încă nu sunt reclame generate.'}</p>
-      )}
-
-      <ol className="pc-list">
-        {shown?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
-      </ol>
-
-      {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
       <footer className="pc-foot">
-        <Link className="pc-tv" to="/clasament?ecran=1">Ecran mare pentru proiector <Icon name="arrow-up-right" size={14} /></Link>
-        <Link className="pc-tv" to="/studio">Echipa festivalului: Studio <Icon name="arrow-up-right" size={14} /></Link>
+        <Link className="pc-tv" to="/clasament?ecran=1">Projector view <Icon name="arrow-up-right" size={14} /></Link>
+        <Link className="pc-tv" to="/studio">Crew: Studio <Icon name="arrow-up-right" size={14} /></Link>
       </footer>
     </main>
   )

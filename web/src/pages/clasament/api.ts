@@ -20,13 +20,15 @@ export interface ScoreRow {
   e: number | null // reclamele nu au E
   r: number
   scor: number
+  emotion: Emotion | null // doar la reclame: hook_emotion, pentru culoare
 }
 
+// Etichetele afișate sunt în engleză; valorile din baza de date rămân cele din contract.
 const ZONE_LABEL: Record<Zone, string> = {
-  main_stage: 'Main stage', cafenea: 'Cafenea', distractie: 'Distracție', plaja: 'Plajă', camping: 'Camping',
+  main_stage: 'Main stage', cafenea: 'Café', distractie: 'Fun zone', plaja: 'Beach', camping: 'Camping',
 }
-const EMOTION_LABEL: Record<Emotion, string> = {
-  explozie: 'începe cu explozie', energie: 'începe cu energie', atmosfera: 'începe cu atmosferă',
+export const EMOTION_LABEL: Record<Emotion, string> = {
+  explozie: 'explosion', energie: 'energy', atmosfera: 'atmosphere',
 }
 
 interface ClipScore {
@@ -78,7 +80,7 @@ export async function getClipRanking(): Promise<ScoreRow[]> {
     .map((c) => ({
       id: c.id,
       kind: 'clip' as const,
-      title: c.handle ?? 'anonim',
+      title: c.handle ?? 'anonymous',
       subtitle: c.zone ? ZONE_LABEL[c.zone] : '',
       thumb_url: c.thumb_url,
       video_url: c.proxy_url,
@@ -91,6 +93,7 @@ export async function getClipRanking(): Promise<ScoreRow[]> {
       e: Number(c.e),
       r: Number(c.r),
       scor: Number(c.scor),
+      emotion: null,
     }))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.scor - a.scor) // fixatele din /admin stau primele
 }
@@ -102,8 +105,8 @@ export async function getAdRanking(): Promise<ScoreRow[]> {
     .map((a) => ({
       id: a.id,
       kind: 'ad' as const,
-      title: `Varianta ${a.variant ?? '?'}`,
-      subtitle: a.hook_emotion ? EMOTION_LABEL[a.hook_emotion] : '',
+      title: `Variant ${a.variant ?? '?'}`,
+      subtitle: a.hook_emotion ? `opens with ${EMOTION_LABEL[a.hook_emotion]}` : '',
       thumb_url: a.thumb_url,
       video_url: a.file_url,
       pinned: false,
@@ -115,6 +118,7 @@ export async function getAdRanking(): Promise<ScoreRow[]> {
       e: null,
       r: Number(a.r),
       scor: Number(a.scor),
+      emotion: a.hook_emotion,
     }))
     .sort((a, b) => b.scor - a.scor)
 }
@@ -124,6 +128,7 @@ export async function getAdRanking(): Promise<ScoreRow[]> {
 export interface Arm {
   id: string
   variant: Variant | null
+  emotion: Emotion | null
   label: string
   thumb_url: string | null
   video_url: string | null
@@ -168,6 +173,7 @@ export async function getCampaigns(): Promise<Campaign[]> {
     const arms: Arm[] = group.map((a, i) => ({
       id: a.id,
       variant: a.variant,
+      emotion: a.hook_emotion,
       label: a.hook_emotion ? EMOTION_LABEL[a.hook_emotion] : '',
       thumb_url: a.thumb_url,
       video_url: a.file_url,
