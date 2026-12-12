@@ -138,6 +138,13 @@ def cu_voturi(sb, rows: list[dict]) -> list[dict]:
              sb.table("clip_scores").select("id, v").in_("id", [r["id"] for r in rows]).execute().data}
     except Exception:  # fără view sau fără rețea: ca înainte
         return rows
+    for r in rows:
+        r["vot"] = v.get(r["id"], 0.0)
+        for m in r["moments"]:
+            m.setdefault("scor_analiza", m["score"])
+            m["score"] = round(m["scor_analiza"] + BONUS_VOT * r["vot"], 3)
+        r["moments"].sort(key=lambda m: -m["score"])
+    return rows
 
 
 _fara_piesa: dict = {}         # clip ascultat fără rezultat → piesele cu care a fost comparat
