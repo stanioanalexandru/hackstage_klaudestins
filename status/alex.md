@@ -1,8 +1,9 @@
-# Alex · 12:12
-- În lucru: A6 pitch (lipsește doar QR-ul), A5 la 17:15
-- Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament, README (Art. 5.2), pitch/ (slide-uri + script)
+# Alex · 12:25
+- În lucru: ecranul de după upload din /urca (energia și momentul clipului urcat)
+- Gata, pe main: A1 feed, A2 feed pe Supabase, A3 /urca cu upload real, A4 /clasament, README (Art. 5.2), pitch/ (slide-uri + script, fără QR)
 - Blocat: nimic
-- Am nevoie de la: Marian, URL-ul Vercel live, ca să generez QR-ul din pitch
+- Am nevoie de la: nimic acum
+- De știut: funcția nouă `clip_progress(clip_id)` (migrarea 20261212_1219) e rulată: arată doar status, e_score, moments, approved pentru un id
 - De știut: view-urile `clip_scores` și `ad_scores` sunt rulate în Supabase; Marian le poate folosi în /admin
-- De știut: clipul meu de test din `clips` are handle @pulse_test și is_test = true
-- De știut: K4 (întrebările către organizatori) e încă deschis; David așteaptă răspunsul despre muzică
+- De știut: clipurile mele de test din `clips` au handle @pulse_test și is_test = true
+- De știut: aplicația rulează local până la final (fără Vercel); K4 e încă deschis

@@ -31,3 +31,16 @@
 .pu-done-icon { font-size: 3.5rem; }
 .pu-done p { opacity: 0.8; line-height: 1.45; margin: 0; }
 .pu-link { color: #aaa; }
+
+.pu-progress { background: #15151c; border: 1px solid #262630; border-radius: 16px; padding: 1.1rem; display: grid; gap: 0.7rem; text-align: left; }
+.pu-progress p { margin: 0; }
+.pu-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #333; border-top-color: #ff3d7f; animation: pu-spin 0.9s linear infinite; justify-self: center; }
+@keyframes pu-spin { to { transform: rotate(360deg); } }
+.pu-energy { display: flex; align-items: baseline; gap: 0.5rem; justify-content: center; }
+.pu-energy-num { font-size: 3.2rem; font-weight: 900; color: #ff3d7f; line-height: 1; }
+.pu-energy-lbl { font-size: 1rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.15em; }
+.pu-energy-bar { height: 10px; border-radius: 5px; background: #2a2a33; overflow: hidden; }
+.pu-energy-bar span { display: block; height: 100%; background: linear-gradient(90deg, #ffb800, #ff3d7f); transition: width 0.8s; }
+.pu-moment { background: #0b0b10; border-radius: 12px; padding: 0.8rem; display: grid; gap: 0.3rem; }
+.pu-moment p { font-size: 0.85rem; opacity: 0.75; }
+.pu-wait { font-size: 0.85rem; opacity: 0.7; text-align: center; }

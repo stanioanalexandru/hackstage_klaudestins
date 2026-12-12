@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getSavedCode, looksLikeCode, saveCode } from '../feed/api'
 import type { Zone } from '../feed/types'
+import Progress from './Progress'
 import { MAX_BYTES, MAX_SECONDS, ZONES, normalizeHandle, readDuration, uploadClip, type UploadError } from './api'
 import './urca.css'
 
@@ -24,6 +25,7 @@ export default function Urca() {
   const [duration, setDuration] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('form')
+  const [clipId, setClipId] = useState<string | null>(null)
 
   const codeOk = looksLikeCode(code)
   const handleOk = normalizeHandle(handle).length > 1
@@ -51,6 +53,7 @@ export default function Urca() {
     const res = await uploadClip({ code, zone, handle: normalizeHandle(handle), consent, file })
     if (res.ok) {
       saveCode(code) // același cod face votul din feed vot de festival
+      setClipId(res.clipId ?? null)
       setPhase('done')
     } else {
       setError(ERRORS[res.error ?? 'upload_failed'])
@@ -71,7 +74,8 @@ export default function Urca() {
         <div className="pu-done">
           <div className="pu-done-icon">🎉</div>
           <h1>Clipul a ajuns la noi</h1>
-          <p>Algoritmul îi calculează energia. După ce e aprobat, apare în feed cu „filmat de {normalizeHandle(handle)}”.</p>
+          <p>După ce e aprobat, apare în feed cu „filmat de {normalizeHandle(handle)}”.</p>
+          {clipId && <Progress clipId={clipId} />}
           <button className="pu-primary" onClick={reset}>Mai urcă un clip</button>
           <Link className="pu-link" to="/">Înapoi la feed</Link>
         </div>

@@ -93,3 +93,27 @@ export async function uploadClip(input: UploadInput): Promise<UploadResult> {
   }
   return { ok: true, clipId: data as string }
 }
+
+export interface Moment {
+  start_s: number
+  end_s: number
+  score: number
+  emotion: 'explozie' | 'energie' | 'atmosfera'
+}
+
+export interface ClipProgress {
+  status: 'uploaded' | 'processing' | 'ready' | 'failed'
+  e_score: number | null
+  moments: Moment[]
+  approved: boolean
+}
+
+// Starea analizei pentru clipul tocmai urcat (funcția clip_progress, migrarea 20261212_1219).
+export async function getProgress(clipId: string): Promise<ClipProgress | null> {
+  if (clipId.startsWith('test-')) {
+    return { status: 'ready', e_score: 0.74, approved: false, moments: [{ start_s: 3, end_s: 6.5, score: 0.81, emotion: 'explozie' }] }
+  }
+  const { data, error } = await supabase.rpc('clip_progress', { clip_id: clipId })
+  if (error || !data || (data as ClipProgress[]).length === 0) return null
+  return (data as ClipProgress[])[0]
+}
