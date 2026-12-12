@@ -1,8 +1,109 @@
-export default function Clasament() {
+import { useCallback, useEffect, useState } from 'react'
+import { getAdRanking, getClipRanking, type ScoreRow } from './api'
+import './clasament.css'
+
+type Tab = 'clip' | 'ad'
+const REFRESH_MS = 5000
+
+const pct = (x: number) => `${Math.round(x * 100)}`
+
+function Bar({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
-    <main>
+    <div className="pc-bar" title={hint}>
+      <span className="pc-bar-label">{label}</span>
+      <span className="pc-bar-track"><span style={{ width: `${Math.min(1, value) * 100}%` }} /></span>
+      <span className="pc-bar-val">{pct(value)}</span>
+    </div>
+  )
+}
+
+function Row({ row, place }: { row: ScoreRow; place: number }) {
+  return (
+    <li className={`pc-row ${place <= 3 ? `pc-top pc-top-${place}` : ''}`}>
+      <div className="pc-place">{row.pinned ? '📌' : place}</div>
+      <div className="pc-thumb">
+        {row.thumb_url ? (
+          <img src={row.thumb_url} alt="" loading="lazy" />
+        ) : row.video_url ? (
+          <video src={`${row.video_url}#t=0.5`} muted playsInline preload="metadata" />
+        ) : null}
+      </div>
+      <div className="pc-body">
+        <div className="pc-head">
+          <strong>{row.title}</strong>
+          <span className="pc-score">{pct(row.scor)}</span>
+        </div>
+        <div className="pc-sub">
+          {row.subtitle}
+          {row.is_test && <span className="pc-test">date de test</span>}
+        </div>
+        <div className="pc-bars">
+          <Bar label="V" value={row.v} hint="Voturi: 60% festival, 40% acasă" />
+          {row.e !== null && <Bar label="E" value={row.e} hint="Energia din analiză" />}
+          <Bar label="R" value={row.r} hint="Cât de des e privit cel puțin 3 s" />
+        </div>
+        <div className="pc-votes">
+          🎟️ {row.votes_festival} festival · 🏠 {row.votes_home} acasă · 👀 {row.views} afișări
+        </div>
+      </div>
+    </li>
+  )
+}
+
+export default function Clasament() {
+  const [tab, setTab] = useState<Tab>('clip')
+  const [rows, setRows] = useState<ScoreRow[] | null>(null)
+  const [error, setError] = useState(false)
+  const [updated, setUpdated] = useState<Date | null>(null)
+
+  const load = useCallback(async (which: Tab) => {
+    try {
+      const data = which === 'clip' ? await getClipRanking() : await getAdRanking()
+      setRows(data)
+      setError(false)
+      setUpdated(new Date())
+    } catch {
+      setError(true)
+    }
+  }, [])
+
+  // Clasamentul se actualizează singur: după un vot, se schimbă în câteva secunde.
+  useEffect(() => {
+    setRows(null)
+    void load(tab)
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void load(tab)
+    }, REFRESH_MS)
+    return () => clearInterval(t)
+  }, [tab, load])
+
+  return (
+    <main className="pc-root">
       <h1>Clasament</h1>
-      <p>în lucru</p>
+      <p className="pc-sub-title">
+        Scor clip = 40% voturi + 30% energie + 30% atenție. Scor reclamă = 60% voturi + 40% atenție.
+      </p>
+
+      <div className="pc-tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'clip'} className={tab === 'clip' ? 'is-on' : ''} onClick={() => setTab('clip')}>
+          Clipuri
+        </button>
+        <button role="tab" aria-selected={tab === 'ad'} className={tab === 'ad' ? 'is-on' : ''} onClick={() => setTab('ad')}>
+          Reclame
+        </button>
+      </div>
+
+      {error && <p className="err">Nu am putut încărca clasamentul. Reîncerc automat.</p>}
+      {!error && rows === null && <p className="pc-empty">Se încarcă…</p>}
+      {rows?.length === 0 && (
+        <p className="pc-empty">{tab === 'clip' ? 'Încă nu sunt clipuri aprobate.' : 'Încă nu sunt reclame generate.'}</p>
+      )}
+
+      <ol className="pc-list">
+        {rows?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
+      </ol>
+
+      {updated && <p className="pc-updated">Actualizat la {updated.toLocaleTimeString('ro-RO')}</p>}
     </main>
   )
 }
