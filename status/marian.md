@@ -1,6 +1,7 @@
-# Marian · 12:45
+# Marian · 14:45
 - În lucru: M7 pe branch `marian/m7` (așteaptă acordul pentru `tags` în `moments`); K1 deploy la final
 - Gata, pe main: M1, M2, M3, M5, M8 (limite la vot, rulat în Supabase), M4 `analiza/importa.py camera`, M6 `analiza/importa.py demo`
+- Nou pe main: UI Nibiru Glass pe toată aplicația, textele în engleză (kit în `feed/theme.css` + `feed/ui.tsx`: tokeni, `pl-glass`, planeta în fundal, `Toast`, `Sheet`, `pl-emo-*`). Logica, apelurile și contractul neschimbate. „Drumul clipului” de la Alex și fix-ul de fullscreen de la David sunt păstrate. Alex/David: lucrați mai departe peste versiunea de pe main
 - Blocat: nimic
 - Am nevoie de la: David și Alex, acord pentru câmpul nou `tags` în `clips.moments` (M7); oricine, filmări reale pentru reglaj
 - De știut: stil = CSS simplu (fără Tailwind); fiecare pagină e `web/src/pages/<nume>/index.tsx` cu `export default`
