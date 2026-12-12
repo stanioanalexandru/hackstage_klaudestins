@@ -44,6 +44,7 @@ BUCKET = "media"
 BUCKET_PIESE = "piese"          # privat: melodiile nu au link public
 CACHE = MEDIA / "cache"
 PREFIX_TEST = "test-montaj"
+BONUS_VOT = 0.2                 # cât adaugă clasamentul la scorul unui moment (clipul cu cele mai multe voturi: +0,2)
 
 
 def client():
@@ -124,7 +125,19 @@ def clipuri_aprobate(sb, batch_id: str | None = None) -> list[dict]:
     if batch_id:
         return rows
     reale = [r for r in rows if not r.get("is_test")]
-    return reale if len(reale) >= 5 else rows        # destule clipuri reale: cele sintetice de test nu se amestecă
+    rows = reale if len(reale) >= 5 else rows        # destule clipuri reale: cele sintetice de test nu se amestecă
+    return cu_voturi(sb, rows)
+
+
+def cu_voturi(sb, rows: list[dict]) -> list[dict]:
+    """Clasamentul publicului intră în alegere: fiecare moment primește un bonus după voturile clipului
+    (`clip_scores.v`, 0–1: 60% festival, 40% acasă). Bonusul doar se adaugă, deci fără voturi nimic nu se schimbă.
+    Variantele rămân diferite: fiecare începe cu alt clip și altă etichetă (selectie.alege, `evita`)."""
+    try:
+        v = {r["id"]: float(r["v"] or 0) for r in
+             sb.table("clip_scores").select("id, v").in_("id", [r["id"] for r in rows]).execute().data}
+    except Exception:  # fără view sau fără rețea: ca înainte
+        return rows
 
 
 _fara_piesa: dict = {}         # clip ascultat fără rezultat → piesele cu care a fost comparat
