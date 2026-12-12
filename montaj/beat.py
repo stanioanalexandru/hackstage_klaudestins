@@ -127,9 +127,9 @@ def niveluri(piesa, start: float, durate: list[float]) -> list[float]:
     return [float(x) for x in np.clip(medie + 1.5 * (brut - medie), 0, 1)]
 
 
-def taieturi_live(beats, live: float, ritm: list[int], durata: float = DURATA):
-    """Ca `taieturi_ritm`, dar primul segment ține ~`live` secunde, rotunjit la măsuri întregi."""
+def taieturi_live(beats, live: float, ritm: list[int], durata: float = DURATA, fix: bool = False):
+    """Ca `taieturi_ritm`, dar primul segment ține ~`live` secunde: măsuri întregi sau, cu `fix`, până la cel mai apropiat beat."""
     beats = np.asarray(beats)
-    masuri = [i for i in range(4, len(beats), 4)]
+    masuri = list(range(1, len(beats)) if fix else range(4, len(beats), 4))
     k = min(masuri, key=lambda i: abs(beats[i] - live)) if masuri else 1
     return taieturi_ritm(beats, [k] + list(ritm), durata)

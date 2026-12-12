@@ -36,10 +36,11 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     for c in clipuri:
         c["durata"] = info.get(cale_clip(c), {}).get("durata", 0.0)
 
-    def timp(start: float, cu_live: bool) -> dict:
+    def timp(start: float, cu_live: bool, capat: float | None = None) -> dict:
         s, beats = beat.grila(cale_piesa, start, piesa.get("bpm"))
         if cu_live:
-            durate = la_cadre(beat.taieturi_live(beats, SUNET["live"], (stil or STIL)["ritm"]))
+            durate = la_cadre(beat.taieturi_live(beats, capat - s if capat else SUNET["live"],
+                                                  (stil or STIL)["ritm"], fix=capat is not None))
         else:
             durate = la_cadre(beat.taieturi_ritm(beats, stil["ritm"]) if stil else beat.taieturi(beats))
         return {"start": s, "beats": beats, "durate": durate,
@@ -48,7 +49,7 @@ def genereaza(clipuri: list[dict], piesa: dict, dir_piesa: Path, out: Path,
     # clipuri filmate chiar pe piesa asta: reclama începe cu sunetul lor, apoi intră piesa de studio
     live = sunet.deschideri(clipuri, piesa, probe(cale_piesa)["durata"], hook_clip) if potrivire else {}
     if live:
-        plan = {v: timp(x["start_piesa"], True) for v, x in live.items()}
+        plan = {v: timp(x["start_piesa"], True, x["capat"]) for v, x in live.items()}
         for v, x in live.items():
             x["start_clip"] = max(0.0, plan[v]["start"] - x["m"]["clip"]["song_offset_s"])   # grila mută puțin startul pe beat
     else:

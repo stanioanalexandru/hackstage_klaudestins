@@ -46,7 +46,7 @@ Reglajele sunt în `config.POTRIVIRE`. `reclame.py --fara-potrivire` face montaj
 
 ## Live → piesa originală (`sunet.py`)
 
-Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama începe cu el și cu sunetul din telefon (~3,5 s, rotunjit la măsură). Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
+Dacă un clip aprobat e filmat chiar pe piesa aleasă în Studio, reclama începe cu el și cu sunetul din telefon (~4,5 s, rotunjit la măsură). Dacă refrenul (`songs.chorus_s`) e în clip, schimbarea cade fix pe el, la toate variantele. Pe beat intră piesa de studio, exact din secunda la care ajunsese cântarea. Celelalte clipuri de la aceeași piesă rămân sincronizate cu ea; sunetul restului de clipuri e oprit.
 
 - Worker-ul ascultă singur clipurile aprobate și scrie `clips.song_id` + `song_offset_s` (recunoașterea din `sincron.py`). Recunoaște doar piesele din tabelul `songs`.
 - La intrarea piesei și la drop-uri: bas întărit o măsură, o lovitură joasă și sunet înfundat cu un beat înainte. Reglajele sunt în `config.SUNET`.

@@ -68,6 +68,17 @@ def main():
         clip(d / "uniform.mp4", None)
         assert miscare.pe_beat(d / "uniform.mp4", 1.0, 1.0, [0.5], 1.0, 4.0) == 1.0
 
+        # sunetul live se termină fix pe refren, chiar dacă analiza nu a marcat un moment acolo
+        fan = {"id": "f", "file": "f.mp4", "song_id": "s", "song_offset_s": 30.0, "durata": 35.0,
+               "moments": [{"start_s": 18, "end_s": 21, "score": 0.9, "emotion": "energie"}]}
+        for refren, asteptat in ((36.2, 36.2), (90.0, None)):            # al doilea nu e în clip
+            desc = sunet.deschideri([fan], {"id": "s", "chorus_s": refren}, 200.0)
+            assert len(desc) == 3 and all(x["capat"] == asteptat for x in desc.values()), desc
+        assert not sunet.deschideri([fan], {"id": "alta", "chorus_s": 36.2}, 200.0)
+        for bpm in (96, 126):
+            b = np.arange(0, 15, 60 / bpm)
+            assert abs(beat.taieturi_live(b, 4.5, [1, 1, 2], fix=True)[0] - 4.5) <= 30 / bpm + 1e-6
+
         # live → piesa originală: sunetul clipului la început, apoi piesa exact de unde a ajuns cântarea
         sf.write(d / "telefon.wav", 0.3 * np.sin(2 * np.pi * 700 * np.arange(6 * SR) / SR), SR)
         w = sunet.pista(d / "p.wav", 8.0, [2.0, 2.0], [0.9, 0.9], 0.5, d / "w.wav", live=(d / "telefon.wav", 1.0))

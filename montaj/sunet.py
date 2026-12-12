@@ -32,25 +32,27 @@ def rms(y: np.ndarray) -> float:
 def deschideri(clipuri: list[dict], piesa: dict, durata_piesa: float, cere: str | None = None) -> dict:
     """Varianta → {m, start_clip, start_piesa}: cu ce moment live începe fiecare. Gol dacă niciun clip nu e pe piesă.
 
-    Preferă eticheta variantei, alt clip decât variantele dinainte și intrarea piesei chiar pe refren.
+    Dacă un clip prinde refrenul, sunetul live se termină fix acolo (`capat`: secunda din piesă), la toate variantele.
+    Altfel preferă eticheta variantei și alt clip decât variantele dinainte.
     """
     live = SUNET["live"]
     cand = []
     for c in clipuri:
         if c.get("song_offset_s") is None or c.get("song_id") != piesa.get("id") or (cere and c.get("id") != cere):
             continue
+        capat = float(piesa.get("chorus_s") or 0)
+        refren = capat - live - c["song_offset_s"]
+        ultimul = min(c["durata"] - live - 1.0, durata_piesa - DURATA - c["song_offset_s"])
         for k, m in enumerate(c.get("moments") or []):
-            ultimul = min(c["durata"] - live - 1.0, durata_piesa - DURATA - c["song_offset_s"])
-            refren = float(piesa.get("chorus_s") or 0) - live - c["song_offset_s"]     # live se termină pe refren
             for start in {max(0.2, m["start_s"]), refren}:      # 0,2: grila mai mută puțin startul
-                if 0.2 <= start <= ultimul and m["start_s"] - live <= start <= m["end_s"]:
+                if 0.2 <= start <= ultimul:
                     cand.append({"m": {**m, "clip": c, "cheie": (c.get("id") or c["file"], k)}, "start_clip": start,
-                                 "start_piesa": c["song_offset_s"] + start, "pe_refren": start == refren})
+                                 "start_piesa": c["song_offset_s"] + start, "capat": capat if start == refren else None})
     out, folosite = {}, {}
     for v, emotie in VARIANTE.items():
         if not cand:
             break
-        out[v] = max(cand, key=lambda x: x["m"]["score"] + 0.3 * (x["m"]["emotion"] == emotie) + 0.4 * x["pe_refren"]
+        out[v] = max(cand, key=lambda x: x["m"]["score"] + 0.3 * (x["m"]["emotion"] == emotie) + 4.0 * (x["capat"] is not None)
                      - 1.0 * folosite.get(x["m"]["cheie"][0], 0))
         folosite[out[v]["m"]["cheie"][0]] = folosite.get(out[v]["m"]["cheie"][0], 0) + 1
     return out
