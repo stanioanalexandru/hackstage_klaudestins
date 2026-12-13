@@ -1,4 +1,5 @@
-# Alex · 07:45
+# Alex · 07:42
+- Live pe Vercel: https://pulse-hackstage.vercel.app (proiect pulse-hackstage, root web/, se publică singur la fiecare push pe main). Butonul Jury verificat pe prod. Railway: primul job de test a stat >20 min fără loguri, în verificare
 - Nou, pe main: worker-ele de analiză și montaj rulează pe **Railway** (`deploy/Dockerfile` + `deploy/start.sh`, Python 3.12, ffmpeg, torch CPU, MobileCLIP2 descărcat la build); Railway construiește din main la fiecare push. David, Marian: după ce Railway e verde, **opriți worker-ele locale**, altfel luăm aceleași job-uri de două ori
 - Nou, pe main (decizia lui Alex: fără cod): buton „Jury” în bara publică (feed, upload, ranking) → un click, login cu `juriu@pulse-demo.ro` (în `staff`) și direct în Studio; banda „Jury demo · In real use, every crew member signs in with their own account” în Studio/Admin. Parola nu e în git: tabelul `jury_access` + `jury_login()` (migrarea `20261213_0740`, rulată). **După jurizare:** `delete from jury_access;` și ștergeți contul de juriu
 - Pe main: în Ranking poți da play la clipuri și reclame (player 9:16 peste pagină)
