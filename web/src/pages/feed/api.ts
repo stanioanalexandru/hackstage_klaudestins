@@ -48,83 +48,31 @@ interface ClipRow {
   created_at: string
 }
 
-interface AdRow {
-  id: string
-  job_id: string | null
-  file_url: string | null
-  thumb_url: string | null
-  variant: FeedItem['variant']
-  hook_emotion: FeedItem['hook_emotion']
-  is_test: boolean | null
-  created_at: string
-}
-
 export async function getFeed(): Promise<FeedItem[]> {
+  // Feed-ul public are doar filmări. Reclamele sunt numai pentru echipă (/admin/ads), nu intră în feed.
   // RLS lasă publicul să vadă doar clipurile aprobate, neascunse și `ready`.
-  // Reclamele din loturile /admin/ads intră în feed doar aprobate de echipă (ads.approved). Fără migrarea
-  // 20261212_1735 coloana nu există: atunci ca înainte.
-  const reclame = (cuAprobare: boolean) => {
-    let q = supabase
-      .from('ads')
-      .select('id, job_id, file_url, thumb_url, variant, hook_emotion, is_test, created_at')
-      .not('file_url', 'is', null)
-    if (cuAprobare) q = q.eq('approved', true)
-    return q.order('created_at', { ascending: false }).limit(30)
-  }
-  const reclameAprobate = async () => {
-    const r = await reclame(true)
-    return r.error && r.error.message.includes('approved') ? reclame(false) : r
-  }
-  const [clips, ads, stats] = await Promise.all([
-    supabase
-      .from('clips')
-      .select('id, proxy_url, thumb_url, handle, zone, e_score, pinned, is_test, created_at')
-      .eq('approved', true)
-      .eq('hidden', false)
-      .eq('status', 'ready')
-      .not('proxy_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(100),
-    reclameAprobate(),
-    // Afișările și voturile fiecărei reclame, pentru Thompson sampling. Dacă nu vin, ordinea rămâne la întâmplare.
-    supabase.from('ad_scores').select('id, views, hooked_views, votes_festival, votes_home'),
-  ])
+  const clips = await supabase
+    .from('clips')
+    .select('id, proxy_url, thumb_url, handle, zone, e_score, pinned, is_test, created_at')
+    .eq('approved', true)
+    .eq('hidden', false)
+    .eq('status', 'ready')
+    .not('proxy_url', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(100)
 
-  if (clips.error && ads.error) return MOCK_FEED
+  const mock = MOCK_FEED.filter((i) => i.item_type === 'clip') // fără reclame, ca feed-ul real
+  if (clips.error) return mock
+  const items = ((clips.data ?? []) as ClipRow[]).map((c) => ({
+    id: c.id, item_type: 'clip' as const, video_url: c.proxy_url!, thumb_url: c.thumb_url,
+    handle: c.handle, zone: c.zone, e_score: c.e_score, variant: null, hook_emotion: null,
+    pinned: c.pinned, is_test: c.is_test, created_at: c.created_at,
+  }))
+  if (items.length === 0) return mock
 
-  const items: (FeedItem & { created_at: string })[] = [
-    ...((clips.data ?? []) as ClipRow[]).map((c) => ({
-      id: c.id, item_type: 'clip' as const, video_url: c.proxy_url!, thumb_url: c.thumb_url,
-      handle: c.handle, zone: c.zone, e_score: c.e_score, variant: null, hook_emotion: null,
-      pinned: c.pinned, is_test: c.is_test, created_at: c.created_at,
-    })),
-    ...((ads.data ?? []) as AdRow[]).map((a) => ({
-      id: a.id, item_type: 'ad' as const, video_url: a.file_url!, thumb_url: a.thumb_url,
-      handle: null, zone: null, e_score: null, variant: a.variant, hook_emotion: a.hook_emotion,
-      pinned: false, is_test: Boolean(a.is_test), created_at: a.created_at,
-    })),
-  ]
-
-  if (items.length === 0) return MOCK_FEED
-
-  // Fixatele primele; apoi clipurile cele mai noi, cu o reclamă după fiecare 2 clipuri.
+  // Fixatele primele, apoi cele mai noi.
   const newest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)
-  const pinned = items.filter((i) => i.pinned).sort(newest)
-  const clipList = items.filter((i) => !i.pinned && i.item_type === 'clip').sort(newest)
-  const jobOf = new Map(((ads.data ?? []) as AdRow[]).map((a) => [a.id, a.job_id ?? a.id]))
-  const statsOf = new Map(((stats.data ?? []) as ({ id: string } & ArmStats)[]).map((r) => [r.id, r]))
-  const adList = orderAds(
-    items.filter((i) => !i.pinned && i.item_type === 'ad').sort(newest),
-    (id) => jobOf.get(id) ?? id,
-    (id) => statsOf.get(id),
-  )
-  const mixed: FeedItem[] = [...pinned]
-  while (clipList.length || adList.length) {
-    mixed.push(...clipList.splice(0, 2))
-    const ad = adList.shift()
-    if (ad) mixed.push(ad)
-  }
-  return mixed
+  return [...items.filter((i) => i.pinned).sort(newest), ...items.filter((i) => !i.pinned).sort(newest)]
 }
 
 const NO_STATS: ArmStats = { views: 0, hooked_views: 0, votes_festival: 0, votes_home: 0 }

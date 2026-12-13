@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Icon } from '../feed/ui'
 import { reasonText, type Quality } from './quality'
 import './adsmaker.css'
 
-// Ads maker (/admin/ads): the crew uploads a batch of festival footage, the quality gate in analiza/ throws out what
-// is dark, out of focus, blown out or shaky, and montaj/ edits the ads only from the moments that passed.
+// Ads (/admin/ads): the crew's ads page. Ads are not in the public feed; only the crew sees them.
+// Tabs: Selected (approved, ready to download and use), Pending (nobody picked them yet, deleted after KEEP_DAYS)
+// and Upload footage: a batch of festival footage goes through the quality gate in analiza/ (dark, out of focus,
+// blown out or shaky is thrown out) and montaj/ edits the ads only from the moments that passed.
 // DB values stay as in PLAN.md; only the labels are English.
 
 type Clip = {
@@ -47,7 +50,48 @@ function ago(iso: string) {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
+type Tab = 'selected' | 'pending' | 'upload'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'selected', label: 'Selected' }, { id: 'pending', label: 'Pending' }, { id: 'upload', label: 'Upload footage' },
+]
+
 export default function AdsMaker() {
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = TABS.some((x) => x.id === params.get('tab')) ? (params.get('tab') as Tab) : 'selected'
+  const [counts, setCounts] = useState<Record<'selected' | 'pending', number | null>>({ selected: null, pending: null })
+
+  const loadCounts = useCallback(async () => {
+    const n = (approved: boolean) => supabase.from('ads').select('id', { count: 'exact', head: true })
+      .eq('approved', approved).eq('is_test', false).not('file_url', 'is', null)
+    const [s, p] = await Promise.all([n(true), n(false)])
+    setCounts({ selected: s.count ?? null, pending: p.count ?? null })
+  }, [])
+  useEffect(() => {
+    loadCounts()
+    const t = setInterval(loadCounts, 15000)
+    return () => clearInterval(t)
+  }, [loadCounts])
+
+  return (
+    <main className="amk-page">
+      <h1 className="adm-sr">Ads</h1>
+      <nav className="amk-tabs pl-glass" aria-label="Ads">
+        {TABS.map((x) => {
+          const c = x.id === 'upload' ? null : counts[x.id]
+          return (
+            <button key={x.id} type="button" className={'amk-tab' + (tab === x.id ? ' is-on' : '')} aria-current={tab === x.id ? 'page' : undefined}
+              onClick={() => setParams(x.id === 'selected' ? {} : { tab: x.id })}>
+              {x.label}{c != null && <span className="amk-count">{c}</span>}
+            </button>
+          )
+        })}
+      </nav>
+      {tab === 'upload' ? <UploadFootage /> : <AdsList key={tab} mode={tab} onChange={loadCounts} />}
+    </main>
+  )
+}
+
+function UploadFootage() {
   const [songs, setSongs] = useState<Song[]>([])
   const [songId, setSongId] = useState('')
   const [zone, setZone] = useState('main_stage')
@@ -115,8 +159,7 @@ export default function AdsMaker() {
   const sel = batches.find((b) => b.id === selId) ?? null
 
   return (
-    <main className="amk">
-      <h1 className="adm-sr">Ads maker</h1>
+    <div className="amk">
 
       <section className="amk-new pl-glass" aria-labelledby="amk-new-h">
         <p className="pl-eyebrow">Ads maker</p>
@@ -192,9 +235,7 @@ export default function AdsMaker() {
       <section className="amk-batch pl-glass" aria-label="Selected batch">
         {sel ? <BatchView key={sel.id} b={sel} /> : <p className="adm-empty">Your batches show up here.</p>}
       </section>
-
-      <WaitingAds />
-    </main>
+    </div>
   )
 }
 
@@ -281,11 +322,11 @@ function BatchView({ b }: { b: Batch }) {
                 {plan?.variants[a.variant]?.why && <small>{plan.variants[a.variant].why}</small>}
                 {a.approved !== undefined && (
                   <div className="amk-approve">
-                    <span className={a.approved ? 'amk-used' : ''}>{a.approved ? 'In the feed' : 'Waiting for approval'}</span>
+                    <span className={a.approved ? 'amk-used' : ''}>{a.approved ? 'Selected' : 'Pending'}</span>
                     <small>Check: no close-up faces of people who did not agree, nothing offensive.</small>
                     {a.approved
-                      ? <button type="button" className="amk-btn" disabled={saving === a.id} onClick={() => setApproved(a, false)}>Take out of the feed</button>
-                      : <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => setApproved(a, true)}>Approve</button>}
+                      ? <button type="button" className="amk-btn" disabled={saving === a.id} onClick={() => setApproved(a, false)}>Back to pending</button>
+                      : <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => setApproved(a, true)}>Select</button>}
                   </div>
                 )}
               </figcaption>
@@ -293,7 +334,7 @@ function BatchView({ b }: { b: Batch }) {
           ))}
         </div>
       )}
-      {job?.status === 'done' && job.error && <p className="amk-note">{job.error}. That variant was not published.</p>}
+      {job?.status === 'done' && job.error && <p className="amk-note">{job.error}. That variant was not saved.</p>}
       {plan?.live_decision?.why && <p className="amk-note">Live opening: {plan.live_decision.why}.</p>}
       {plan?.model && (
         <details className="amk-aibox">
@@ -342,18 +383,22 @@ function BatchView({ b }: { b: Batch }) {
   )
 }
 
-// Waiting for approval: every ad nobody published yet, from Studio and from batches, not only the last few jobs.
-// montaj/worker.py deletes an unpublished ad (and its files) KEEP_DAYS after it was made; a published one is never deleted.
+// The ads lists. Pending: every ad nobody selected yet, from Studio and from batches, not only the last few jobs;
+// montaj/worker.py deletes it (and its files) KEEP_DAYS after it was made. Selected: kept for good, ready to download.
 const KEEP_DAYS = 3 // = PASTREAZA_ZILE in montaj/worker.py
 
-type Waiting = {
+type ListAd = {
   id: string; job_id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null
   hook_emotion: string | null; is_test: boolean | null; created_at: string
   jobs?: { batch_id: string | null; songs?: { title: string | null } | null } | null
 }
 
+function leftMs(iso: string) {
+  return new Date(iso).getTime() + KEEP_DAYS * 864e5 - Date.now()
+}
+
 function leftText(iso: string) {
-  const ms = new Date(iso).getTime() + KEEP_DAYS * 864e5 - Date.now()
+  const ms = leftMs(iso)
   if (ms <= 0) return 'Deleted at the next cleanup'
   const h = Math.floor(ms / 36e5)
   return h >= 24 ? `Deleted in ${Math.floor(h / 24)} d ${h % 24} h` : `Deleted in ${Math.max(1, h)} h`
@@ -363,8 +408,16 @@ function madeAt(iso: string) {
   return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function WaitingAds() {
-  const [ads, setAds] = useState<Waiting[] | null>(null)
+function downloadUrl(a: ListAd) {
+  const name = `PULSE_${(a.jobs?.songs?.title ?? 'ad').replace(/[^\w-]+/g, '_')}_${a.variant}.mp4`
+  const u = new URL(a.file_url!)
+  u.searchParams.set('download', name) // Supabase Storage: saves the file instead of opening it
+  return u.toString()
+}
+
+function AdsList({ mode, onChange }: { mode: 'selected' | 'pending'; onChange: () => void }) {
+  const selected = mode === 'selected'
+  const [ads, setAds] = useState<ListAd[] | null>(null)
   const [tests, setTests] = useState(false)
   const [saving, setSaving] = useState<string | null>(null)
   const [err, setErr] = useState('')
@@ -372,11 +425,12 @@ function WaitingAds() {
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('ads')
       .select('id, job_id, variant, file_url, thumb_url, hook_emotion, is_test, created_at, jobs(batch_id, songs(title))')
-      .eq('approved', false).order('created_at', { ascending: false }).order('variant').limit(300)
-    if (error) { setErr('Could not load the ads waiting for approval: ' + error.message); return }
+      .eq('approved', selected).not('file_url', 'is', null)
+      .order('created_at', { ascending: false }).order('variant').limit(300)
+    if (error) { setErr('Could not load the ads: ' + error.message); return }
     setErr('')
-    setAds(data as unknown as Waiting[])
-  }, [])
+    setAds(data as unknown as ListAd[])
+  }, [selected])
 
   useEffect(() => {
     load()
@@ -384,36 +438,40 @@ function WaitingAds() {
     return () => clearInterval(t)
   }, [load])
 
-  async function publish(a: Waiting) {
+  async function move(a: ListAd, approved: boolean) {
+    if (!approved && leftMs(a.created_at) <= 0 &&
+      !window.confirm(`This ad is older than ${KEEP_DAYS} days. Back in Pending, it is deleted at the next cleanup (within the hour). Continue?`)) return
     setSaving(a.id)
-    const r = await supabase.from('ads').update({ approved: true }).eq('id', a.id).select('id')
+    const r = await supabase.from('ads').update({ approved }).eq('id', a.id).select('id')
     setSaving(null)
-    if (r.error || !r.data?.length) { setErr('Could not publish the ad' + (r.error ? ': ' + r.error.message : '')); return }
+    if (r.error || !r.data?.length) { setErr('Could not update the ad' + (r.error ? ': ' + r.error.message : '')); return }
     setAds((xs) => xs && xs.filter((x) => x.id !== a.id))
+    onChange()
   }
 
   const all = ads ?? []
   const testCount = all.filter((a) => a.is_test).length
   const shown = all.filter((a) => tests || !a.is_test)
-  const groups: { job: string; ads: Waiting[] }[] = []
+  const groups: { job: string; ads: ListAd[] }[] = []
   for (const a of shown) {
     const g = groups.find((x) => x.job === a.job_id)
     if (g) g.ads.push(a)
     else groups.push({ job: a.job_id, ads: [a] })
   }
+  const n = shown.length
 
   return (
     <section className="amk-wait pl-glass" aria-labelledby="amk-wait-h">
       <div className="amk-wait-top">
         <div>
-          <p className="pl-eyebrow">Waiting for approval</p>
           <h2 id="amk-wait-h" className="amk-h">
-            {ads === null ? 'Ads nobody published yet' : `${shown.length} ${shown.length === 1 ? 'ad' : 'ads'} nobody published yet`}
+            {ads === null ? (selected ? 'Selected ads' : 'Pending ads')
+              : selected ? `${n} selected ${n === 1 ? 'ad' : 'ads'}` : `${n} ${n === 1 ? 'ad' : 'ads'} waiting for a decision`}
           </h2>
           <p className="amk-sub">
-            From Studio and from your batches. Publish the good ones and the feed tests them on the crowd; the rest are
-            deleted automatically {KEEP_DAYS} days after they were made. Before publishing: no close-up faces of people
-            who did not agree, nothing offensive.
+            {selected
+              ? 'The ads the crew kept. Only the crew sees them: they are not in the public feed. Download one to post it or to run it as a paid ad.'
+              : `Every ad from Studio and from your batches that nobody selected yet. Select the good ones; the rest are deleted automatically ${KEEP_DAYS} days after they were made. Before selecting: no close-up faces of people who did not agree, nothing offensive.`}
           </p>
         </div>
         {testCount > 0 && (
@@ -427,7 +485,9 @@ function WaitingAds() {
       {ads === null ? (
         <p className="adm-empty">Loading…</p>
       ) : groups.length === 0 ? (
-        <p className="adm-empty">Nothing waiting: every ad is published or already cleaned up.</p>
+        <p className="adm-empty">
+          {selected ? 'No selected ads yet. Pick the good ones in Pending.' : 'Nothing pending: every ad is selected or already cleaned up.'}
+        </p>
       ) : (
         <ul className="amk-wait-list">
           {groups.map((g) => {
@@ -437,17 +497,22 @@ function WaitingAds() {
                 <div className="amk-wait-meta">
                   <b>{first.jobs?.songs?.title ?? 'Track'}</b>
                   <small>{first.jobs?.batch_id ? 'Batch' : 'Studio'} · {madeAt(first.created_at)}{first.is_test ? ' · test' : ''}</small>
-                  <small className="amk-faint">{leftText(first.created_at)}</small>
+                  {!selected && <small className="amk-faint">{leftText(first.created_at)}</small>}
                 </div>
                 <div className="amk-ads">
                   {g.ads.map((a) => (
                     <figure key={a.id} className="amk-ad">
-                      {a.file_url && <video src={a.file_url} poster={a.thumb_url ?? undefined} controls playsInline preload="none" />}
+                      <video src={a.file_url!} poster={a.thumb_url ?? undefined} controls playsInline preload="none" />
                       <figcaption>
                         <span><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</span>
-                        <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => publish(a)}>
-                          Publish
-                        </button>
+                        {selected ? (
+                          <span className="amk-acts">
+                            <a className="amk-btn is-go" href={downloadUrl(a)}>Download</a>
+                            <button type="button" className="amk-btn" disabled={saving === a.id} onClick={() => move(a, false)}>Back to pending</button>
+                          </span>
+                        ) : (
+                          <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => move(a, true)}>Select</button>
+                        )}
                       </figcaption>
                     </figure>
                   ))}

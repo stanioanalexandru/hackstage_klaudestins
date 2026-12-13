@@ -217,18 +217,11 @@ export default function Progress({ clipId, file }: { clipId: string; file?: File
           title={ad ? `In the ad: variant ${ad.variant ?? '?'}` : 'In the ad'}
           detail={
             ad
-              ? [ad.label, ad.p_best != null ? `${pct(ad.p_best)} chance to win the test${ad.leader && ad.p_best >= 0.5 ? ', leading now' : ''}` : null]
-                  .filter(Boolean)
-                  .join(' · ') + (journey!.ads.length > 1 ? ` · and in ${journey!.ads.length - 1} other ${journey!.ads.length - 1 === 1 ? 'ad' : 'ads'}` : '')
-              : 'When the festival generates the ads, you will see here whether your moment made it.'
+              ? [ad.label, 'Picked by the festival crew'].filter(Boolean).join(' · ') +
+                (journey!.ads.length > 1 ? ` · and in ${journey!.ads.length - 1} other ${journey!.ads.length - 1 === 1 ? 'ad' : 'ads'}` : '')
+              : 'When the festival crew picks its ads, you will see here whether your moment made it.'
           }
-        >
-          {ad && (
-            <Link className="pu-step-link" to="/clasament">
-              See the A/B/C test <Icon name="arrow-up-right" size={13} />
-            </Link>
-          )}
-        </Step>
+        />
       </ol>
     </div>
   )

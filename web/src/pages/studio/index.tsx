@@ -35,7 +35,7 @@ const DESCRIERE: Record<string, string> = {
   'piesa_test_128.wav': 'Synthetic beat used to test the editor.',
 }
 // Free to publish = made for PULSE with AI (no artist rights involved), or from the official channels of
-// Global Records artists, which the HackStage rules allow for the event (Regulament, Art. 9.1). Test is not for the feed.
+// Global Records artists, which the HackStage rules allow for the event (Regulament, Art. 9.1). Test cannot be selected.
 const globalRecords = (s: Song) => /global records/i.test(s.artist ?? '')
 const liberaDePublicat = (s: Song) => (/elevenlabs|generată cu ai|generata cu ai/i.test(s.artist ?? '') || globalRecords(s)) && !/test/i.test(s.artist ?? '')
 const doarTest = (s: Song) => /test/i.test(s.artist ?? '') || /test/i.test(s.title ?? '')
@@ -128,12 +128,13 @@ export default function Studio() {
     setJob(j)
   }
 
-  // A person checks every ad before it goes into the feed (faces of people who did not agree, anything offensive).
+  // A person checks every ad before selecting it (faces of people who did not agree, anything offensive). Ads are crew-only:
+  // selected = kept in /admin/ads; not selected = Pending, deleted after 3 days (montaj/worker.py).
   async function publica(a: Ad, approved: boolean) {
     setSaving(a.id)
     const r = await supabase.from('ads').update({ approved }).eq('id', a.id).select('id, approved')
     setSaving(null)
-    if (r.error || !r.data?.length) return setErr(`Could not ${approved ? 'publish' : 'unpublish'} the ad${r.error ? `: ${r.error.message}` : ''}`)
+    if (r.error || !r.data?.length) return setErr(`Could not ${approved ? 'select' : 'unselect'} the ad${r.error ? `: ${r.error.message}` : ''}`)
     setAds((xs) => xs.map((x) => (x.id === a.id ? { ...x, approved } : x)))
   }
 
@@ -157,8 +158,9 @@ export default function Studio() {
             <div>
               <h1 id="ps-title" className="ps-title">Make ads</h1>
               <p className="ps-sub">
-                PULSE edits 3 ads of 15 s from the crowd clips you approved in Moderation. You check them and publish the good
-                ones to the feed. New footage from the crew? Use <Link to="/admin/ads">Upload footage</Link>.
+                PULSE edits 3 ads of 15 s from the crowd clips you approved in Moderation. You check them and select the good
+                ones: they stay in <Link to="/admin/ads">Ads</Link>, only for the crew. New footage from the crew? Use{' '}
+                <Link to="/admin/ads?tab=upload">Upload footage</Link>.
               </p>
             </div>
 
@@ -239,7 +241,7 @@ export default function Studio() {
               </div>
               <small className="ps-muted">
                 If fans filmed the artist on this song, PULSE decides how many open with the live singing before the beat drops:
-                at least one, never the same clip twice, more when live openings keep people watching in the feed.
+                at least one, never the same clip twice.
               </small>
             </div>
 
@@ -252,7 +254,7 @@ export default function Studio() {
                 {' '}About {30 * Math.ceil(cate / 3)} seconds.
               </p>
               {muzicaTest && songs.length > 0 && (
-                <p className="ps-warn">This music is for tests: these ads cannot go into the feed.</p>
+                <p className="ps-warn">This music is for tests: these ads cannot be selected.</p>
               )}
               {!clips.length && <p className="ps-warn">No approved clips yet: approve some in <Link to="/admin">Moderation</Link> first.</p>}
               <button className="pl-btn ps-go" onClick={genereaza} disabled={!songs.length || !clips.length || busy || !!inLucru || songId === null}>
@@ -303,7 +305,7 @@ export default function Studio() {
                   <span className="ps-video-tag">Ad {ad.variant} · {job?.plan?.variants?.[ad.variant]?.opening === 'live' ? 'Opens live' : VARIANT[ad.variant].name}</span>
                 </div>
                 <figcaption>
-                  <span className={`ps-state${ad.approved ? ' is-live' : ''}`}>{ad.approved ? 'In the feed' : 'Not published'}</span>
+                  <span className={`ps-state${ad.approved ? ' is-live' : ''}`}>{ad.approved ? 'Selected' : 'Pending'}</span>
                   {ad.file_url && (
                     <a className="pl-btn pl-btn-ghost ps-dl" href={ad.file_url} download target="_blank" rel="noreferrer">
                       <Icon name="download" size={16} /> Download
@@ -316,7 +318,7 @@ export default function Studio() {
                 <div>
                   <h2 className="ps-h2">Your {ads.length === 1 ? 'ad is' : `${ads.length} ads are`} ready</h2>
                   <p className="ps-muted">
-                    {jobSong ? `Music: ${jobSong.title}. ` : ''}Watch each one. Publish the ones you like: the feed shows them to the crowd and keeps the one people watch longest.
+                    {jobSong ? `Music: ${jobSong.title}. ` : ''}Watch each one and select the ones you like: they stay in Ads, for the crew. The rest wait in Pending and are deleted after 3 days.
                   </p>
                   {job?.plan?.live_decision?.why && <p className="ps-muted">Live opening: {job.plan.live_decision.why}.</p>}
                 </div>
@@ -326,7 +328,7 @@ export default function Studio() {
                       className={`ps-tile ps-emo-${VARIANT[a.variant].emo}${a.id === ad.id ? ' is-on' : ''}`} onClick={() => setVarianta(a.variant)}>
                       <b>Ad {a.variant}</b>
                       <span>{VARIANT[a.variant].name}</span>
-                      <small className={`ps-state${a.approved ? ' is-live' : ''}`}>{a.approved ? 'In the feed' : a.is_test ? 'Test' : 'Not published'}</small>
+                      <small className={`ps-state${a.approved ? ' is-live' : ''}`}>{a.approved ? 'Selected' : a.is_test ? 'Test' : 'Pending'}</small>
                     </button>
                   ))}
                 </div>
@@ -338,17 +340,17 @@ export default function Studio() {
                     <p className="ps-muted">Made from {ad.clip_ids.length} {ad.clip_ids.length === 1 ? 'clip' : 'clips'} by {autori(ad)} {autori(ad) === 1 ? 'person' : 'people'}.</p>
                   )}
                   {ad.is_test ? (
-                    <p className="ps-warn">Made with test music or test clips, so it cannot go into the feed. Generate again with music marked Free to publish.</p>
+                    <p className="ps-warn">Made with test music or test clips, so it cannot be selected. Generate again with music marked Free to publish.</p>
                   ) : ad.approved ? (
                     <div className="ps-publish">
-                      <p className="ps-muted">In the feed now. Results show up in <Link to="/clasament?crew=1">Ad results</Link>.</p>
-                      <button type="button" className="pl-btn pl-btn-ghost" disabled={saving === ad.id} onClick={() => publica(ad, false)}>Take out of the feed</button>
+                      <p className="ps-muted">Selected: it is in <Link to="/admin/ads">Ads</Link>, only for the crew.</p>
+                      <button type="button" className="pl-btn pl-btn-ghost" disabled={saving === ad.id} onClick={() => publica(ad, false)}>Back to pending</button>
                     </div>
                   ) : (
                     <div className="ps-publish">
-                      <p className="ps-muted">Before publishing: no close-up faces of people who did not agree, nothing offensive.</p>
+                      <p className="ps-muted">Before selecting: no close-up faces of people who did not agree, nothing offensive.</p>
                       <button type="button" className="pl-btn" disabled={saving === ad.id} onClick={() => publica(ad, true)}>
-                        <Icon name="check" size={16} /> Publish to feed
+                        <Icon name="check" size={16} /> Select
                       </button>
                     </div>
                   )}
@@ -361,9 +363,9 @@ export default function Studio() {
             !job && (
               <section className="pl-glass ps-empty">
                 <ol className="ps-how">
-                  <li><b>Pick the music</b><span>Tracks marked Free to publish can go into the feed.</span></li>
+                  <li><b>Pick the music</b><span>Only tracks marked Free to publish make ads you can select.</span></li>
                   <li><b>Generate</b><span>PULSE cuts 3 different ads from the approved clips, on the beat.</span></li>
-                  <li><b>Check and publish</b><span>The feed shows the published ads and learns which one people watch longest. See it in Ad results.</span></li>
+                  <li><b>Check and select</b><span>Selected ads stay in Ads, only for the crew. The rest are deleted after 3 days.</span></li>
                 </ol>
               </section>
             )

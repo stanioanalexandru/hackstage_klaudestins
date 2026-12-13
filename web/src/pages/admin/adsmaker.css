@@ -1,7 +1,7 @@
 /* Ads maker (/admin/ads). Inside StaffShell (.pl): kit tokens from feed/theme.css. Reuses .adm-sr / .adm-empty. */
 
 /* index.css caps every <main> at 40rem: undo it here, like .adm does. */
-.amk { max-width: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.amk { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .amk-new { position: sticky; top: 84px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; min-width: 0; }
 .amk-h { margin: 0; font: 800 22px/1.15 var(--display); text-wrap: balance; }
 .amk-new .pl-eyebrow { margin: 0; }
@@ -137,8 +137,8 @@
 
 .amk-row-track { grid-template-columns: minmax(0, 1fr) 76px; }
 
-/* Waiting for approval: full width under the two columns. */
-.amk-wait { grid-column: 1 / -1; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-width: 0; }
+/* Selected / Pending lists. */
+.amk-wait { padding: 20px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-width: 0; }
 .amk-wait-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .amk-wait-top > div { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
 .amk-wait-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 12px; }
@@ -146,3 +146,17 @@
 .amk-wait-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .amk-wait-meta small { font-size: 12px; color: var(--muted); }
 .amk-wait .amk-ads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* The ads page: index.css caps every <main> at 40rem, undo it here, like .adm does. */
+.amk-page { max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.amk-tabs { display: flex; gap: 4px; padding: 6px; border-radius: 999px; align-self: flex-start; flex-wrap: wrap; }
+.amk-tab {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted);
+  font: 700 14px/1 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.amk-tab:hover { color: var(--paper); background: var(--surface); }
+.amk-tab.is-on { color: var(--paper); background: var(--accent-soft); border-color: var(--accent); }
+.amk-tab:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.amk-count { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--paper); font-size: 12px; text-align: center; box-sizing: border-box; }
+.amk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+a.amk-btn { display: inline-flex; align-items: center; text-decoration: none; }
