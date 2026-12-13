@@ -144,6 +144,12 @@
   .pe-name strong { font-size: 16px; }
   .pe-score { font-size: 28px; }
 }
+@media (max-width: 480px) {
+  .pe-header { gap: 8px; }
+  .pe-header .pl-logo { font-size: 20px; }
+  .pe-live { font-size: 11px; letter-spacing: 0.03em; padding: 6px 10px; }
+  .pe-exit { min-height: 40px; padding: 0 12px; }
+}
 
 /* A8 · testul A/B/C (AbTest.tsx) · clase ab- . Culoarea barei = emoția hook-ului; litera și % sunt mereu scrise. */
 .ab-picker { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }

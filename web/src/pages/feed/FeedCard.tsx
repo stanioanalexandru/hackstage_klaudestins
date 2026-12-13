@@ -179,12 +179,10 @@ export default function FeedCard({ item, active, muted, code, onToggleMute, onNe
           ) : (
             <>
               <div className="pf-clip-row">
-                {item.handle && (
-                  <div className="pf-by">
-                    <small>shot by</small>
-                    <b>{item.handle}</b>
-                  </div>
-                )}
+                <div className="pf-by">
+                  <small>shot by</small>
+                  <b>{item.handle ?? 'anonymous'}</b>
+                </div>
                 {score !== null && (
                   <div className="pf-score" aria-label={`Energy ${score} out of 100`}>
                     <b>{score}</b>

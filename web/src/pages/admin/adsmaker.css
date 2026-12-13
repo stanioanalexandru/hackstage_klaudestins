@@ -129,7 +129,7 @@
 .amk-approve { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); width: 100%; }
 .amk-btn {
   min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2);
-  color: var(--paper); font: 700 13px/1 inherit; cursor: pointer;
+  color: var(--paper); font: 700 13px/1 var(--body); cursor: pointer;
 }
 .amk-btn.is-go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .amk-btn:disabled { opacity: 0.6; cursor: wait; }
@@ -152,7 +152,7 @@
 .amk-tabs { display: flex; gap: 4px; padding: 6px; border-radius: 999px; align-self: flex-start; flex-wrap: wrap; }
 .amk-tab {
   min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted);
-  font: 700 14px/1 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  font: 700 14px/1 var(--body); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
 }
 .amk-tab:hover { color: var(--paper); background: var(--surface); }
 .amk-tab.is-on { color: var(--paper); background: var(--accent-soft); border-color: var(--accent); }
@@ -160,3 +160,19 @@
 .amk-count { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--paper); font-size: 12px; text-align: center; box-sizing: border-box; }
 .amk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 a.amk-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Phone: two ads per row (the 3-column rule above made them ~110px wide), full-width buttons, tabs scroll. */
+@media (max-width: 600px) {
+  .amk-wait, .amk-new, .amk-batch { padding: 14px; }
+  .amk-wait .amk-ads { grid-template-columns: minmax(0, 1fr); }
+  .amk-wait .amk-ad { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .amk-wait .amk-ad figcaption { gap: 6px; }
+  .amk-wait-job { padding: 10px; }
+  .amk-acts { flex-direction: column; align-items: stretch; width: 100%; }
+  .amk-acts .amk-btn, .amk-approve .amk-btn { justify-content: center; width: 100%; box-sizing: border-box; }
+  .amk-tabs { align-self: stretch; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-radius: 16px; }
+  .amk-tabs::-webkit-scrollbar { display: none; }
+  .amk-tab { flex: 1 0 auto; justify-content: center; padding: 0 10px; font-size: 13px; gap: 6px; }
+  .amk-h { font-size: 20px; }
+  .amk-sum > b { font-size: 28px; }
+}

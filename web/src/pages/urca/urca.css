@@ -24,6 +24,7 @@
 .pu-field input:not([type='checkbox']):not([type='file']) { width: 100%; }
 
 .pl .pu-code { letter-spacing: 0.3em; text-transform: uppercase; font-family: var(--display); font-weight: 700; font-size: 20px; }
+.pl .pu-code::placeholder { font-family: var(--body); font-weight: 500; font-size: 16px; letter-spacing: 0.04em; text-transform: none; }
 .pl .pu-code[aria-invalid='true'] { border-color: var(--accent-line); }
 
 /* Code looks right: sea confirmation. */
@@ -58,7 +59,8 @@
 
 .pu-tips { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .pu-tips li { display: grid; gap: 0.15rem; padding: 0.6rem; border-radius: 12px; background: var(--surface); font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
-.pu-tips b { font-family: var(--display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper); }
+.pu-tips b { font-weight: 800; font-size: 0.82rem; color: var(--paper); }
+@media (max-width: 359px) { .pu-tips { grid-template-columns: minmax(0, 1fr); } }
 
 .pu-consent {
   display: flex; gap: 0.75rem; align-items: flex-start; min-height: 44px; cursor: pointer;

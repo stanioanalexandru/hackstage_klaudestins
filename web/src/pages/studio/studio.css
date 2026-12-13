@@ -170,7 +170,7 @@
 .ps-count button { height: 40px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; }
 .ps-count button:hover:not(:disabled) { background: var(--paper); color: var(--night); }
 .ps-count button:disabled { opacity: .35; cursor: default; }
-.ps-count output { text-align: center; font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 800; }
+.ps-count output { text-align: center; font-family: var(--display); font-size: 1.25rem; font-weight: 800; }
 
 /* Step 4 stays at the bottom of the screen while the steps above scroll: Generate is always one click away. */
 .ps-gen {
@@ -180,3 +180,12 @@
 }
 .ps-gen .ps-summary { margin: 0; font-size: 14px; }
 @media (max-width: 900px) { .ps-gen { bottom: 8px; } }
+@media (max-width: 600px) {
+  .ps-panel { padding: 16px; }
+  .ps-title { font-size: 21px; }
+  .ps-gen { margin: 4px -6px -4px; }
+  .ps-tiles { gap: 6px; }
+  .ps-tile { min-height: 96px; padding: 8px; }
+  .ps-tile b { font-size: 14px; }
+  .ps-clips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
