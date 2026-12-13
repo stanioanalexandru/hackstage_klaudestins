@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import './theme.css'
+import { JuryBanner } from './jury'
 
 // Drawn SVG icons in the text colour. No emoji in the app.
 type IconName =
@@ -189,7 +190,10 @@ export function StaffShell({ children, onSignOut }: { children: ReactNode; onSig
           </div>
         </div>
       </header>
-      <div className="pl-staff-body">{children}</div>
+      <div className="pl-staff-body">
+        <JuryBanner />
+        {children}
+      </div>
     </div>
   )
 }
