@@ -13,6 +13,8 @@ ruleaza() {
   done
 }
 
+python -u deploy/recupereaza.py || echo "[recuperare] a eșuat, merg mai departe"
+
 ruleaza analiza python -u analiza/worker.py &
 ruleaza montaj python -u montaj/worker.py &
 wait

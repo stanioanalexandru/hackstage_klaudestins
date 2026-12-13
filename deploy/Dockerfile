@@ -25,6 +25,6 @@ RUN python -c "import open_clip; open_clip.get_tokenizer('MobileCLIP2-S0')" || e
 
 COPY analiza analiza
 COPY montaj montaj
-COPY deploy/start.sh deploy/start.sh
+COPY deploy/start.sh deploy/recupereaza.py deploy/
 
 CMD ["bash", "deploy/start.sh"]
