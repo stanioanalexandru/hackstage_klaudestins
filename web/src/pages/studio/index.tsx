@@ -246,7 +246,8 @@ export default function Studio() {
             </div>
 
             {/* 4 · Generate */}
-            <div className="ps-group">
+            {/* rămâne lipit jos pe ecran: butonul se vede fără scroll, oricât de lungă e lista de piese */}
+            <div className="ps-group ps-gen">
               <span className="ps-step"><i>4</i> Generate</span>
               <p className="ps-summary">
                 You get <b>{cate} {cate === 1 ? 'ad' : 'ads'} of 15 s</b>{cate > 3 ? ` (${Math.ceil(cate / 3)} rounds of up to 3)` : ''} from <b>{clips.length} approved {clips.length === 1 ? 'clip' : 'clips'}</b>, on{' '}
