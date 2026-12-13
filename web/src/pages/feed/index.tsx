@@ -3,7 +3,6 @@ import { getFeed, getSavedCode, saveCode } from './api'
 import CodeSheet from './CodeSheet'
 import FeedCard from './FeedCard'
 import type { FeedItem } from './types'
-import { JuryGate } from './jury'
 import { Backdrop, Icon, Logo, TabBar } from './ui'
 import './feed.css'
 
@@ -161,7 +160,6 @@ export default function FeedPage() {
       </div>
       {/* în afara .pf-root (position: fixed face un context de stivă propriu), ca z-index-ul barei să conteze */}
       <TabBar />
-      <JuryGate />
       {/* outside .pf-root too, so the sheet covers the bottom bar */}
       {sheetOpen && <CodeSheet current={code} onSave={handleSaveCode} onClose={closeSheet} />}
     </>

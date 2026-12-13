@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import './theme.css'
-import { JuryBanner } from './jury'
+import { JuryBanner, JuryButton } from './jury'
 
 // Drawn SVG icons in the text colour. No emoji in the app.
 type IconName =
@@ -149,6 +149,7 @@ export function TabBar() {
             <span className="pl-tab-label">{t.label}</span>
           </NavLink>
         ))}
+        <JuryButton className="pl-tab pl-tab-jury" />
       </div>
     </nav>
   )

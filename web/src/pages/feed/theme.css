@@ -192,7 +192,7 @@
 }
 .pl-tabbar-in {
   height: var(--tabbar-h); padding: 0 6px;
-  display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
+  display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
 }
 .pl-tab {
   height: 50px; border-radius: 16px;
@@ -269,8 +269,11 @@ main.pl { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 2
 .pl-jury-kicker { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .pl-jury-card h2 { margin: 0; font-family: var(--display); font-size: 22px; line-height: 1.15; }
 .pl-jury-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-.pl-jury-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .pl-jury-skip { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 8px; }
 .pl-jury-skip:hover { color: var(--paper); }
 .pl-jury-banner { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); font-size: 13px; color: var(--paper); }
 .pl-jury-banner b { color: var(--accent); }
+.pl-tab-jury { border: 0; background: none; font: inherit; cursor: pointer; color: var(--accent); }
+.pl-tab-jury:hover { background: var(--accent-soft); }
+.pl-jury-head { display: flex; align-items: center; justify-content: space-between; }
+.pl-jury-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
