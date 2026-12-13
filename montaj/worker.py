@@ -25,6 +25,7 @@ import sys
 import time
 import traceback
 from collections import Counter
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
@@ -46,6 +47,8 @@ BUCKET = "media"
 BUCKET_PIESE = "piese"          # privat: melodiile nu au link public
 CACHE = MEDIA / "cache"
 PREFIX_TEST = "test-montaj"
+PASTREAZA_ZILE = 3             # reclamă nepublicată (ads.approved = false): se șterge după atâtea zile (ca în admin/AdsMaker.tsx)
+CURATENIE_S = 3600             # cât de des caută worker-ul reclame expirate
 BONUS_VOT = 0.2                 # cât adaugă clasamentul la scorul unui moment (clipul cu cele mai multe voturi: +0,2)
 
 
@@ -395,6 +398,28 @@ def sterge_test(sb):
     print(f"șterse: {len(ids)} clipuri de test, {len(joburi)} job-uri cu reclamele lor")
 
 
+def curata_nepublicate(sb, zile: float = PASTREAZA_ZILE, sterge: bool = True) -> int:
+    """Reclamele pe care nu le-a publicat nimeni în `zile` zile: întâi fișierele din media/ads/, apoi rândurile.
+    Un job din Studio rămas fără nicio reclamă se șterge și el. O reclamă publicată nu se atinge niciodată."""
+    prag = (datetime.now(timezone.utc) - timedelta(days=zile)).isoformat()
+    vechi = (sb.table("ads").select("id, job_id, variant").eq("approved", False).lt("created_at", prag)
+             .order("created_at").limit(300).execute().data)
+    if not sterge:
+        print(f"de șters (fără să șterg): {len(vechi)} reclame din {len({a['job_id'] for a in vechi})} job-uri")
+        return len(vechi)
+    if not vechi:
+        return 0
+    sb.storage.from_(BUCKET).remove([f"ads/{a['job_id']}/{a['variant']}.{e}" for a in vechi for e in ("mp4", "jpg")])
+    sb.table("ads").delete().in_("id", [a["id"] for a in vechi]).execute()
+    joburi = list({a["job_id"] for a in vechi})
+    ramase = {a["job_id"] for a in sb.table("ads").select("job_id").in_("job_id", joburi).execute().data}
+    goale = [j for j in joburi if j not in ramase]
+    if goale:
+        sb.table("jobs").delete().in_("id", goale).is_("batch_id", "null").execute()
+    print(f"șterse {len(vechi)} reclame nepublicate mai vechi de {zile:g} zile ({len(goale)} job-uri goale)", flush=True)
+    return len(vechi)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--o-data", action="store_true")
@@ -403,6 +428,8 @@ def main():
     ap.add_argument("--concert-test", action="store_true", help="urcă clipurile de concert de TEST (D6)")
     ap.add_argument("--job-test", action="store_true")
     ap.add_argument("--sterge-test", action="store_true")
+    ap.add_argument("--curata", nargs="?", const="sterge", choices=["sterge", "lista"],
+                    help=f"șterge reclamele nepublicate mai vechi de {PASTREAZA_ZILE} zile (lista = doar le numără)")
     a = ap.parse_args()
     sb = client()
 
@@ -416,15 +443,24 @@ def main():
         return job_test(sb)
     if a.sterge_test:
         return sterge_test(sb)
+    if a.curata:
+        return curata_nepublicate(sb, sterge=a.curata == "sterge")
     if a.o_data:
         print(f"{ruleaza_o_data(sb)} job-uri procesate")
         return
     print("montaj pornit, aștept job-uri…", flush=True)
+    curatat = 0.0
     while True:
         try:
             ruleaza_o_data(sb)
         except Exception:
             traceback.print_exc()
+        if time.time() - curatat > CURATENIE_S:
+            curatat = time.time()
+            try:
+                curata_nepublicate(sb)
+            except Exception:
+                traceback.print_exc()   # curățenia nu oprește montajul; reîncearcă peste o oră
         time.sleep(3)
 
 

@@ -136,3 +136,13 @@
 .amk-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 
 .amk-row-track { grid-template-columns: minmax(0, 1fr) 76px; }
+
+/* Waiting for approval: full width under the two columns. */
+.amk-wait { grid-column: 1 / -1; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-width: 0; }
+.amk-wait-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.amk-wait-top > div { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.amk-wait-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 12px; }
+.amk-wait-job { padding: 12px; border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.amk-wait-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.amk-wait-meta small { font-size: 12px; color: var(--muted); }
+.amk-wait .amk-ads { grid-template-columns: repeat(3, minmax(0, 1fr)); }

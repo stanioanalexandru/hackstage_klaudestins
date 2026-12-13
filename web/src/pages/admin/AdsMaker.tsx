@@ -192,6 +192,8 @@ export default function AdsMaker() {
       <section className="amk-batch pl-glass" aria-label="Selected batch">
         {sel ? <BatchView key={sel.id} b={sel} /> : <p className="adm-empty">Your batches show up here.</p>}
       </section>
+
+      <WaitingAds />
     </main>
   )
 }
@@ -337,5 +339,124 @@ function BatchView({ b }: { b: Batch }) {
         {clips.length === 0 && <li className="amk-faint">No clips yet.</li>}
       </ul>
     </div>
+  )
+}
+
+// Waiting for approval: every ad nobody published yet, from Studio and from batches, not only the last few jobs.
+// montaj/worker.py deletes an unpublished ad (and its files) KEEP_DAYS after it was made; a published one is never deleted.
+const KEEP_DAYS = 3 // = PASTREAZA_ZILE in montaj/worker.py
+
+type Waiting = {
+  id: string; job_id: string; variant: 'A' | 'B' | 'C'; file_url: string | null; thumb_url: string | null
+  hook_emotion: string | null; is_test: boolean | null; created_at: string
+  jobs?: { batch_id: string | null; songs?: { title: string | null } | null } | null
+}
+
+function leftText(iso: string) {
+  const ms = new Date(iso).getTime() + KEEP_DAYS * 864e5 - Date.now()
+  if (ms <= 0) return 'Deleted at the next cleanup'
+  const h = Math.floor(ms / 36e5)
+  return h >= 24 ? `Deleted in ${Math.floor(h / 24)} d ${h % 24} h` : `Deleted in ${Math.max(1, h)} h`
+}
+
+function madeAt(iso: string) {
+  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+function WaitingAds() {
+  const [ads, setAds] = useState<Waiting[] | null>(null)
+  const [tests, setTests] = useState(false)
+  const [saving, setSaving] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('ads')
+      .select('id, job_id, variant, file_url, thumb_url, hook_emotion, is_test, created_at, jobs(batch_id, songs(title))')
+      .eq('approved', false).order('created_at', { ascending: false }).order('variant').limit(300)
+    if (error) { setErr('Could not load the ads waiting for approval: ' + error.message); return }
+    setErr('')
+    setAds(data as unknown as Waiting[])
+  }, [])
+
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 15000)
+    return () => clearInterval(t)
+  }, [load])
+
+  async function publish(a: Waiting) {
+    setSaving(a.id)
+    const r = await supabase.from('ads').update({ approved: true }).eq('id', a.id).select('id')
+    setSaving(null)
+    if (r.error || !r.data?.length) { setErr('Could not publish the ad' + (r.error ? ': ' + r.error.message : '')); return }
+    setAds((xs) => xs && xs.filter((x) => x.id !== a.id))
+  }
+
+  const all = ads ?? []
+  const testCount = all.filter((a) => a.is_test).length
+  const shown = all.filter((a) => tests || !a.is_test)
+  const groups: { job: string; ads: Waiting[] }[] = []
+  for (const a of shown) {
+    const g = groups.find((x) => x.job === a.job_id)
+    if (g) g.ads.push(a)
+    else groups.push({ job: a.job_id, ads: [a] })
+  }
+
+  return (
+    <section className="amk-wait pl-glass" aria-labelledby="amk-wait-h">
+      <div className="amk-wait-top">
+        <div>
+          <p className="pl-eyebrow">Waiting for approval</p>
+          <h2 id="amk-wait-h" className="amk-h">
+            {ads === null ? 'Ads nobody published yet' : `${shown.length} ${shown.length === 1 ? 'ad' : 'ads'} nobody published yet`}
+          </h2>
+          <p className="amk-sub">
+            From Studio and from your batches. Publish the good ones and the feed tests them on the crowd; the rest are
+            deleted automatically {KEEP_DAYS} days after they were made. Before publishing: no close-up faces of people
+            who did not agree, nothing offensive.
+          </p>
+        </div>
+        {testCount > 0 && (
+          <label className="amk-check">
+            <input type="checkbox" checked={tests} onChange={(e) => setTests(e.target.checked)} />
+            Show test ads ({testCount})
+          </label>
+        )}
+      </div>
+      {err && <p className="err amk-warn" role="alert">{err}</p>}
+      {ads === null ? (
+        <p className="adm-empty">Loading…</p>
+      ) : groups.length === 0 ? (
+        <p className="adm-empty">Nothing waiting: every ad is published or already cleaned up.</p>
+      ) : (
+        <ul className="amk-wait-list">
+          {groups.map((g) => {
+            const first = g.ads[0]
+            return (
+              <li key={g.job} className="amk-wait-job">
+                <div className="amk-wait-meta">
+                  <b>{first.jobs?.songs?.title ?? 'Track'}</b>
+                  <small>{first.jobs?.batch_id ? 'Batch' : 'Studio'} · {madeAt(first.created_at)}{first.is_test ? ' · test' : ''}</small>
+                  <small className="amk-faint">{leftText(first.created_at)}</small>
+                </div>
+                <div className="amk-ads">
+                  {g.ads.map((a) => (
+                    <figure key={a.id} className="amk-ad">
+                      {a.file_url && <video src={a.file_url} poster={a.thumb_url ?? undefined} controls playsInline preload="none" />}
+                      <figcaption>
+                        <span><b>Variant {a.variant}</b>{a.hook_emotion && <> · {OPENS[a.hook_emotion] ?? a.hook_emotion}</>}</span>
+                        <button type="button" className="amk-btn is-go" disabled={saving === a.id} onClick={() => publish(a)}>
+                          Publish
+                        </button>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
   )
 }
