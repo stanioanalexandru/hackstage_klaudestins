@@ -230,7 +230,6 @@ function Lista() {
 
       <footer className="pc-foot">
         <Link className="pc-tv" to={staff ? '/clasament?ecran=1&crew=1' : '/clasament?ecran=1'}>Projector view <Icon name="arrow-up-right" size={14} /></Link>
-        <Link className="pc-tv" to="/studio">Crew: Studio <Icon name="arrow-up-right" size={14} /></Link>
       </footer>
     </main>
   )
