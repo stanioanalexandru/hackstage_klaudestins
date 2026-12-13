@@ -27,7 +27,29 @@ function Bar({ label, value, hint }: { label: string; value: number; hint: strin
   )
 }
 
-function Row({ row, place }: { row: ScoreRow; place: number }) {
+// Player peste pagină: clipul sau reclama din rând, cu sunet și controale. Esc, click pe fundal sau X închide.
+function Player({ row, onClose }: { row: ScoreRow; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="pc-player" role="dialog" aria-modal="true" aria-label={row.title} onClick={onClose}>
+      <div className="pc-player-box" onClick={(e) => e.stopPropagation()}>
+        <video src={row.video_url ?? undefined} poster={row.thumb_url ?? undefined} controls autoPlay playsInline />
+        <div className="pc-player-bar">
+          <strong>{row.title}</strong>
+          <button type="button" className="pc-player-x" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Row({ row, place, onPlay }: { row: ScoreRow; place: number; onPlay: (r: ScoreRow) => void }) {
   return (
     <li className={`pc-row ${place === 1 ? 'pc-first' : ''}`}>
       <div className="pc-place">
@@ -40,13 +62,18 @@ function Row({ row, place }: { row: ScoreRow; place: number }) {
           place
         )}
       </div>
-      <div className="pc-thumb">
-        {row.thumb_url ? (
-          <img src={row.thumb_url} alt="" loading="lazy" />
-        ) : row.video_url ? (
-          <video src={`${row.video_url}#t=0.5`} muted playsInline preload="metadata" />
-        ) : null}
-      </div>
+      {row.video_url ? (
+        <button type="button" className="pc-thumb pc-thumb-play" onClick={() => onPlay(row)} aria-label={`Play ${row.title}`}>
+          {row.thumb_url ? (
+            <img src={row.thumb_url} alt="" loading="lazy" />
+          ) : (
+            <video src={`${row.video_url}#t=0.5`} muted playsInline preload="metadata" />
+          )}
+          <span className="pc-play" aria-hidden><Icon name="play" size={16} filled /></span>
+        </button>
+      ) : (
+        <div className="pc-thumb">{row.thumb_url && <img src={row.thumb_url} alt="" loading="lazy" />}</div>
+      )}
       <div className="pc-body">
         <strong className="pc-name">{row.title}</strong>
         <div className="pc-sub">
@@ -92,6 +119,8 @@ function Lista() {
   const [updated, setUpdated] = useState<Date | null>(null)
   const campaigns = useCampaigns(REFRESH_MS, staff)
   const [jobId, setJobId] = useState<string | null>(null)
+  const [playing, setPlaying] = useState<ScoreRow | null>(null)
+  const closePlayer = useCallback(() => setPlaying(null), [])
   const campaign = campaigns.data?.find((c) => c.job_id === jobId) ?? campaigns.data?.[0] ?? null
   // În tab-ul Reclame, lista arată doar variantele setului ales, ca A, B, C să nu se amestece între seturi.
   // Fără nicio reclamă publicată, lista e goală: reclamele nepublicate nu le vede nimeni, deci nu au rezultate.
@@ -187,7 +216,7 @@ function Lista() {
         )}
 
         <ol className="pc-list">
-          {shown?.map((row, i) => <Row key={row.id} row={row} place={i + 1} />)}
+          {shown?.map((row, i) => <Row key={row.id} row={row} place={i + 1} onPlay={setPlaying} />)}
         </ol>
 
         <p className="pc-note">
@@ -196,6 +225,8 @@ function Lista() {
           {updated && ` · updated ${updated.toLocaleTimeString('en-GB')}`}
         </p>
       </div>
+
+      {playing && <Player row={playing} onClose={closePlayer} />}
 
       <footer className="pc-foot">
         <Link className="pc-tv" to={staff ? '/clasament?ecran=1&crew=1' : '/clasament?ecran=1'}>Projector view <Icon name="arrow-up-right" size={14} /></Link>

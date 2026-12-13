@@ -37,6 +37,17 @@
 
 .pc-thumb { width: 44px; height: 62px; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
 .pc-thumb img, .pc-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-thumb-play { position: relative; padding: 0; border: 0; cursor: pointer; color: var(--paper); }
+.pc-thumb-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); transition: background 0.15s; }
+.pc-thumb-play:hover .pc-play { background: rgba(0, 0, 0, 0.15); }
+
+.pc-player { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(5, 4, 15, 0.82); backdrop-filter: blur(6px); }
+.pc-player-box { display: flex; flex-direction: column; gap: 10px; width: min(420px, 100%); }
+.pc-player-box video { width: 100%; max-height: calc(100vh - 120px); aspect-ratio: 9 / 16; object-fit: contain; border-radius: var(--radius); background: #000; }
+.pc-player-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--paper); }
+.pc-player-bar strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-player-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--paper); cursor: pointer; }
 
 .pc-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .pc-name { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
